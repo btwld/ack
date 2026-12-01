@@ -183,7 +183,9 @@ final class ListSchema<ItemBoundary extends Object, ItemRuntime extends Object>
     if (identical(this, other)) return true;
     if (other is! ListSchema<ItemBoundary, ItemRuntime>) return false;
 
-    return baseFieldsEqual(other) && itemSchema == other.itemSchema;
+    return runtimeType == other.runtimeType &&
+        baseFieldsEqual(other) &&
+        itemSchema == other.itemSchema;
   }
 
   @override

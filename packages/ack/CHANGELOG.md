@@ -2,6 +2,9 @@
 
 ### Breaking
 
+* **Breaking:** Schema equality is symmetric across generic type arguments.
+  Default collections are snapshotted at construction and compared deeply.
+
 * **Breaking:** `withConstraint` and `withConstraints` reject constraints
   that lack a matching validator, consistent with `constrain`.
 

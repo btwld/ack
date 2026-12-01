@@ -84,6 +84,10 @@ default as input. For example, an omitted object field declared as
 `5`. During object encoding, a codec also decodes then encodes its input
 default for an omitted or null field.
 
+When you configure a list, map, or set default, Ack takes a detached
+snapshot of its collections. Later edits to the source do not affect the
+schema. Collection defaults compare by contents in schema equality.
+
 Defaults change the parsed result; `.optional()` only changes whether an object
 field is required.
 

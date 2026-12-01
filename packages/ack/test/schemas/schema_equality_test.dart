@@ -4,6 +4,72 @@ import 'package:test/test.dart';
 enum TestColor { red, green, blue }
 
 void main() {
+  test('equality is symmetric across generic runtime types', () {
+    final AckSchema<Object, Object> erased = Ack.string();
+    for (final (wide, narrow) in <(Object, Object)>[
+      (Ack.list(erased), Ack.list(Ack.string())),
+      (Ack.map(erased), Ack.map(Ack.string())),
+      (Ack.instance<Object>(), Ack.instance<String>()),
+      (
+        DefaultSchema<Object, Object>(inner: erased, defaultValue: 'a'),
+        Ack.string().withDefault('a'),
+      ),
+      (
+        Ack.enumValues<Enum>(TestColor.values),
+        Ack.enumValues(TestColor.values),
+      ),
+    ]) {
+      expect(
+        wide == narrow,
+        isFalse,
+        reason: '${wide.runtimeType} versus ${narrow.runtimeType}',
+      );
+      expect(
+        narrow == wide,
+        isFalse,
+        reason: '${narrow.runtimeType} versus ${wide.runtimeType}',
+      );
+    }
+  });
+
+  test('list defaults snapshot inputs and compare deeply', () {
+    final schema = Ack.list(Ack.list(Ack.string()));
+    final source = [
+      ['a'],
+    ];
+    final saved = schema.withDefault(source);
+    final equivalent = schema.withDefault([
+      ['a'],
+    ]);
+
+    source.single.add('changed');
+    source.add(['another']);
+    expect(saved.safeParse(null).getOrThrow(), [
+      ['a'],
+    ]);
+    expect(saved, equals(equivalent));
+    expect(saved.hashCode, equivalent.hashCode);
+    expect(() => saved.defaultValue.single.add('late'), throwsUnsupportedError);
+  });
+
+  test('map defaults snapshot inputs and compare deeply', () {
+    final schema = Ack.map(Ack.list(Ack.string()));
+    final source = {
+      'a': ['one'],
+    };
+    final saved = schema.withDefault(source);
+    source['a']!.add('changed');
+    final equivalent = schema.withDefault({
+      'a': ['one'],
+    });
+
+    expect(saved.safeParse(null).getOrThrow(), {
+      'a': ['one'],
+    });
+    expect(saved, equals(equivalent));
+    expect(saved.hashCode, equivalent.hashCode);
+  });
+
   group('Schema Equality', () {
     group('StringSchema', () {
       test('different constraints are not equal', () {
