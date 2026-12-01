@@ -66,8 +66,8 @@ abstract final class CatSchema {
       AckSchemaModelExtension(_catSchema).toSchemaModel();
 }
 
-Cat _$CatFromRuntime(Map<String, Object?> value) =>
-    Cat(id: value['id'] as String, lives: value['lives'] as int);
+Cat _$CatFromRuntime(Map<String, Object?> $ackValue) =>
+    Cat(id: $ackValue['id'] as String, lives: $ackValue['lives'] as int);
 
 Map<String, Object?> _$CatToRuntime(Cat model) => <String, Object?>{
   'id': model.id,
@@ -192,8 +192,8 @@ abstract final class DogSchema {
       AckSchemaModelExtension(_dogSchema).toSchemaModel();
 }
 
-Dog _$DogFromRuntime(Map<String, Object?> value) =>
-    Dog(id: value['id'] as String, breed: value['breed'] as String);
+Dog _$DogFromRuntime(Map<String, Object?> $ackValue) =>
+    Dog(id: $ackValue['id'] as String, breed: $ackValue['breed'] as String);
 
 Map<String, Object?> _$DogToRuntime(Dog model) => <String, Object?>{
   'id': model.id,
@@ -401,10 +401,10 @@ abstract final class AccountSchema {
       AckSchemaModelExtension(_accountSchema).toSchemaModel();
 }
 
-Account _$AccountFromRuntime(Map<String, Object?> value) => Account(
-  displayName: value['display_name'] as String,
-  website: value['website'] as Uri?,
-  role: value['role'] as String? ?? 'member',
+Account _$AccountFromRuntime(Map<String, Object?> $ackValue) => Account(
+  displayName: $ackValue['display_name'] as String,
+  website: $ackValue['website'] as Uri?,
+  role: $ackValue['role'] as String? ?? 'member',
 );
 
 Map<String, Object?> _$AccountToRuntime(Account model) => <String, Object?>{
