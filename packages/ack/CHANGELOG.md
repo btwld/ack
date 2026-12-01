@@ -26,9 +26,11 @@
 
 * **Breaking:** Parse and encode allow up to 100 nested collections along
   the paths they traverse. A depth violation reports `max_collection_depth`
-  at the offending path. Recursive `Ack.lazy` calls use their own `maxDepth`.
-  `deepUnmodifiableCopy` and `deepUnmodifiableJsonMap` throw `ArgumentError`
-  for cycles or excessive depth.
+  at the offending path. Each `Ack.lazy` invocation restarts the limit, so
+  a single recursive reference can traverse up to `maxDepth * 100` nested
+  collections through its invocations. The Dart call stack can overflow
+  before those limits. `deepUnmodifiableCopy` and `deepUnmodifiableJsonMap`
+  throw `ArgumentError` for cycles or excessive depth.
 
 * **Breaking:** `Ack.string().time()` exports a pattern for its
   `HH:MM:SS` rule. Re-imported schemas now accept the same times as

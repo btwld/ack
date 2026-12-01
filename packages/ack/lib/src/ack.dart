@@ -146,10 +146,14 @@ final class Ack {
   /// The [builder] is called once and memoized. [maxDepth] bounds how many
   /// times this lazy schema may recur in its active context chain before
   /// parsing, runtime validation, or encoding fails; it defaults to
-  /// [LazySchema.defaultMaxDepth] and must be at least `1`. Two `Ack.lazy`
-  /// instances are equal only when their `builder` closure is the same
-  /// reference -- pulling the closure into a `final` variable lets two calls
-  /// share equality.
+  /// [LazySchema.defaultMaxDepth] and must be at least `1`. Each invocation
+  /// restarts the 100-collection traversal limit. A single recursive reference
+  /// can therefore traverse up to `maxDepth * 100` nested collections through
+  /// its invocations. The Dart call stack can overflow before those limits.
+  ///
+  /// Two `Ack.lazy` instances are equal only when their `builder` closure is
+  /// the same reference. Reuse a closure in a `final` variable to make two
+  /// calls compare equal.
   ///
   /// `toJsonSchema()` and `toSchemaModel()` export lazy references through
   /// recursive `definitions`/`$ref` JSON Schema definitions. Bare or wrapped

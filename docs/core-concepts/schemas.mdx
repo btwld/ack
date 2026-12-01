@@ -32,8 +32,10 @@ if (result.isOk) {
 Parse and encode allow up to 100 nested collections along each path they
 traverse, including the outermost collection. A depth violation reports a
 `max_collection_depth` constraint failure at the offending path. Recursive
-`Ack.lazy` calls count toward the lazy schema's own `maxDepth` and start a
-new collection depth count.
+`Ack.lazy` calls count toward the lazy schema's own `maxDepth` and restart
+the collection limit. A single recursive reference can traverse up to
+`maxDepth * 100` nested collections through its invocations. The Dart call
+stack can overflow before either configured limit is reached.
 
 ## Schema types
 
