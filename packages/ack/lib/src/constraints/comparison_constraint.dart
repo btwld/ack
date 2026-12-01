@@ -1,4 +1,5 @@
 import 'constraint.dart';
+import 'number_safe_integer_constraint.dart';
 
 /// Type of comparison operation to perform.
 enum ComparisonType { gt, gte, lt, lte, eq, range }
@@ -404,7 +405,7 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
 /// Exact decimal division shared by native `multipleOf` constraints and
 /// imported JSON Schemas. Both numbers must be finite and [divisor] positive.
 bool isExactDecimalMultipleOf(num value, num divisor) {
-  if (value is int && divisor is int) return value % divisor == 0;
+  if (_isSafeInt(value) && _isSafeInt(divisor)) return value % divisor == 0;
   final (coefficient: v, scale: vScale) = decimalParts(value);
   final (coefficient: d, scale: dScale) = decimalParts(divisor);
   final shift = vScale - dScale;
@@ -413,9 +414,14 @@ bool isExactDecimalMultipleOf(num value, num divisor) {
   return scaledValue % scaledDivisor == BigInt.zero;
 }
 
+// dart2js treats large integral doubles as int. Outside the safe integer
+// range their decimal representation is more portable than binary modulo.
+bool _isSafeInt(num value) =>
+    value is int && value >= -maxSafeInteger && value <= maxSafeInteger;
+
 /// Splits a finite number into `coefficient * 10^-scale` with `scale >= 0`.
 ({BigInt coefficient, int scale}) decimalParts(num number) {
-  if (number is int) return (coefficient: BigInt.from(number), scale: 0);
+  if (_isSafeInt(number)) return (coefficient: BigInt.from(number), scale: 0);
   var raw = number.toString().toLowerCase();
   var exponent = 0;
   final expIndex = raw.indexOf('e');

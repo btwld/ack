@@ -230,7 +230,7 @@ Ack.number().lessThan(100) // < 100
 ```
 
 ### `multipleOf(num factor)`
-Requires a value that is a multiple of `factor`. Integer checks are exact; doubles use a small scale-relative tolerance, so round accumulated floating-point sums (or validate integer units such as cents) before parsing.
+Requires a value that is a multiple of `factor`. The check uses exact arithmetic on the decimal representation. Round accumulated floating-point sums or validate integer units such as cents.
 ```dart
 Ack.integer().multipleOf(5) // Must be divisible by 5
 Ack.double().multipleOf(0.5) // Use factors that avoid floating point rounding issues

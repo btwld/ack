@@ -50,6 +50,9 @@
 
 ### Fixed
 
+* Use exact decimal `multipleOf` arithmetic for large numbers on the web,
+  matching the VM. Document the exact comparison for doubles.
+
 * `AckException.toJson()` returns structured JSON even when a value or
   constraint context contains data without a JSON representation.
 
