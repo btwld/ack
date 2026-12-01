@@ -183,8 +183,11 @@ final $backingName = $input.codec<${node.className}>(
     String className,
     AckClassModelMetadata metadata, {
     required String wireName,
-  }) =>
-      '''
+  }) {
+    final validationSchema = metadata.hasStaticSchema
+        ? '$className.schema'
+        : metadata.backingName;
+    return '''
 /// Parses, validates, and encodes [$className] values.
 abstract final class ${metadata.facadeName} {
   /// The typed schema, for composing [$className] into other schemas.
@@ -199,13 +202,13 @@ abstract final class ${metadata.facadeName} {
   ///
   /// Throws an `AckException` when validation fails.
   static $className parse(Object? value, {String? debugName}) =>
-      ${metadata.backingName}.parse(value, debugName: debugName)!;
+      $validationSchema.parse(value, debugName: debugName)!;
 
   /// Validates [value] and returns the model or the validation failure.
   static ${_ack('SchemaResult')}<$className> safeParse(
     Object? value, {
     String? debugName,
-  }) => ${metadata.backingName}.safeParse(value, debugName: debugName);
+  }) => $validationSchema.safeParse(value, debugName: debugName);
 
   /// Validates decoded [json] and creates the model.
   ///
@@ -218,14 +221,14 @@ abstract final class ${metadata.facadeName} {
   static Map<String, Object?> encode(
     $className value, {
     String? debugName,
-  }) => ${metadata.backingName}.encode(value, debugName: debugName)!;
+  }) => $validationSchema.encode(value, debugName: debugName)!;
 
   /// Validates [value] and encodes it as a JSON map, returning the validation
   /// failure instead of throwing.
   static ${_ack('SchemaResult')}<Map<String, Object?>> safeEncode(
     $className value, {
     String? debugName,
-  }) => ${metadata.backingName}.safeEncode(value, debugName: debugName);
+  }) => $validationSchema.safeEncode(value, debugName: debugName);
 
   /// The JSON Schema that describes [$className].
   static Map<String, Object?> toJsonSchema() =>
@@ -235,6 +238,7 @@ abstract final class ${metadata.facadeName} {
   static ${_ack('AckSchemaModel')} toSchemaModel() =>
       ${_ack('AckSchemaModelExtension')}(${metadata.backingName}).toSchemaModel();
 }''';
+  }
 
   String _objectSchema(AckObjectModelNode node) {
     final entries = [

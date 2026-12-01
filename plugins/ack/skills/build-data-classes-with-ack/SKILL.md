@@ -67,7 +67,7 @@ Run `dart run build_runner build`. For a class-first model the build writes `<fi
 
 - Load untrusted input with `Invoice.schema.safeParse(json)` (or `InvoiceSchema.safeParse` when there is no refine) and handle `Fail`. `fromJson` / `parse` throw `AckException`.
 - **A refine lives only on the static you attached it to.** `InvoiceSchema.parse`, `InvoiceSchema.fromJson`, and anything wired to them skip it. Route every load through `Invoice.schema` when the class has a refine. A refine failure is a `SchemaValidationError` at path `#`.
-- **Generated constructors don't validate.** `Invoice(amount: -1, ...)` compiles and runs. For invalid fields, `toJson()` throws and `safeToJson()` returns `Fail`. Until [#263](https://github.com/btwld/ack/issues/263) lands, both encode through `InvoiceSchema` and skip a class-level refine. Use `Invoice.schema.safeEncode(invoice)` to check both field rules and the refine before storing a form or user edit.
+- **Generated constructors don't validate.** `Invoice(amount: -1, ...)` compiles and runs. Generated parse and encode helpers, including `toJson()` and `safeToJson()`, use the declared `Invoice.schema`. A validation failure throws from `toJson()` and returns `Fail` from `safeToJson()`.
 - Build `JsonMaybe` fields with `const JsonMaybe.absent()` (key omitted), `JsonMaybe.value(0.1)`, or `JsonMaybe<double>.value(null)` (explicit `null` on the wire).
 - `copyWith(notes: null)` clears a nullable field; leaving the argument out keeps it.
 - Compose: `Ack.list(Invoice.schema)`, or a field typed `Invoice` inside another `@Schemable` class.
@@ -81,6 +81,6 @@ Run `dart run build_runner build`. For a class-first model the build writes `<fi
 
 - `dart run build_runner build` succeeds and `dart analyze` reports no issues and no ack deprecations.
 - Every model you added or changed has tests that: parse a valid payload and assert typed fields; round-trip `toJson()` back through `Model.schema.parse` to an equal value; and, for each rule annotation, presence choice, and refine, parse a payload that breaks it and assert `isFail` with the expected leaf path (walk `SchemaNestedError.errors`, see `using-ack`; the top `error.path` is `#`). Watch each failing case actually fail.
-- Every load path for a refined model uses the refined `Model.schema`; every encode path that must enforce the refine uses `Model.schema.encode` / `.safeEncode` until [#263](https://github.com/btwld/ack/issues/263) is fixed.
+- Refine the class-owned `Model.schema` to enforce the rule through generated helpers and nested models.
 
 Siblings: `using-ack` (fluent schemas, errors, JSON Schema, migration), `ack-provider-schemas` (schemas for MCP and Gemini).

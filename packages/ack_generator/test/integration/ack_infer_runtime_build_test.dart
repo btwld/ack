@@ -243,6 +243,23 @@ final keywordFieldsSchema = Ack.object({
   'yield': Ack.string(),
 });
 
+@Schemable()
+final class RefinedWindow with _$RefinedWindowAck {
+  const RefinedWindow({required this.start, required this.end});
+  final int start;
+  final int end;
+  static final schema = RefinedWindowSchema.schema.refine(
+    (window) => window.start <= window.end,
+    message: 'start must be before end',
+  );
+}
+
+@Schemable()
+final class RefinedBooking with _$RefinedBookingAck {
+  const RefinedBooking({required this.window});
+  final RefinedWindow window;
+}
+
 @Schemable(discriminatorKey: 'kind', caseStyle: AckCaseStyle.snake)
 sealed class StyleAnimal with _$StyleAnimalAck {
   const StyleAnimal();
@@ -562,6 +579,18 @@ void main() {
     expect(fields.toJson(), json);
     expect(fields.copyWith(required: false).toJson(), {...json, 'required': false});
     expect(KeywordFields.parse({...json}..remove('required')).required, isFalse);
+  });
+
+  test('class-owned refinements apply at every generated boundary', () {
+    const window = RefinedWindow(start: 2, end: 1);
+    const json = {'start': 2, 'end': 1};
+    expect(RefinedWindowSchema.schema.safeEncode(window).isOk, isTrue);
+    expect(RefinedWindow.schema.safeEncode(window).isFail, isTrue);
+    expect(window.toJson, throwsA(isA<AckException>()));
+    expect(window.safeToJson().isFail, isTrue);
+    expect(RefinedWindowSchema.safeEncode(window).isFail, isTrue);
+    expect(RefinedWindowSchema.safeParse(json).isFail, isTrue);
+    expect(RefinedBookingSchema.safeParse({'window': json}).isFail, isTrue);
   });
 
   test('union branches inherit the base style and honor explicit overrides', () {

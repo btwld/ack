@@ -1314,6 +1314,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
       AckClassModelMetadata(
         facadeName: facadeName,
         backingName: backingName,
+        hasStaticSchema: element.getGetter('schema')?.isStatic ?? false,
         copyWithSupertypes: {
           for (final supertype in element.allSupertypes)
             if (supertype.element case final ClassElement parent)

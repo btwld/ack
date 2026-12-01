@@ -2,6 +2,9 @@
 
 ### Breaking
 
+* **Breaking:** Generated helpers and nested fields enforce class-owned
+  schema refinements (#263).
+
 * **Breaking:** Annotated union branches inherit the base case style when
   their own style is omitted. Use `AckCaseStyle.none` to keep Dart names.
 

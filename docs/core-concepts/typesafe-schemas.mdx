@@ -546,6 +546,11 @@ static schema; use `Object?` for an open JSON value.
 Automatic `List<T>` and `Set<T>` inference also requires non-nullable element
 types because `Ack.list` has no nullable-item contract.
 
+The generated parse and encode helpers, including `toJson()` and
+`safeToJson()`, validate with a class's static `schema` when it declares one.
+Nested class-first fields also use that schema. Use `ModelSchema.schema` as the
+raw generated schema when declaring `Model.schema` with refinements.
+
 ### Class-first unions
 
 Every branch inherits the sealed base’s `caseStyle` by default, including
