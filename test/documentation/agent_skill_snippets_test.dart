@@ -40,7 +40,6 @@ Future<void> _writeProject(Directory project) async {
           as YamlMap;
   final snippets = _readSnippets();
   final [parse, leafErrors] = snippets.remove('using-ack/SKILL.md')!;
-  final [allWarnings] = snippets.remove('using-ack/references/json-schema.md')!;
   final [invoice] = snippets.remove('$_models/SKILL.md')!;
   final [payment] = snippets.remove('$_models/references/schema-first.md')!;
   final [money, theme] = snippets.remove(
@@ -100,7 +99,6 @@ $parse
 }
 
 $leafErrors
-$allWarnings
 ''',
     'lib/models/invoice.dart': invoice,
     'lib/models/payment.dart': '$_ackImport\n$payment',

@@ -67,7 +67,7 @@ final schema = Ack.double()
 
 final result = schema.safeParse(-10.0);
 if (result.isFail) {
-  print(result.getError().message); // Price must be greater than zero.
+  print(result.getError().message); // Constraints not met: Price must be greater than zero.
 }
 ```
 

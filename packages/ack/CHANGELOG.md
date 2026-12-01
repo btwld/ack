@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Document the stable URI, list, string length, date codec, constraint error,
+  and JSON Schema export behavior in the guides and agent skills.
 * List the MCP adapter among the related packages.
 
 ### Breaking

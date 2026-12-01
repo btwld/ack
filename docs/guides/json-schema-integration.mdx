@@ -451,7 +451,7 @@ Ack maps its [built-in constraints](../core-concepts/validation.mdx) to correspo
 | [`email()`](../core-concepts/validation.mdx#string-constraints) | `format: email` | String |
 | [`date()`](../core-concepts/validation.mdx#string-constraints) | `format: date` | String |
 | [`datetime()`](../core-concepts/validation.mdx#string-constraints) | `format: date-time` | String |
-| [`time()`](../core-concepts/validation.mdx#string-constraints) | `format: time` | String |
+| [`time()`](../core-concepts/validation.mdx#string-constraints) | `pattern: ^(?:[01][0-9]\|2[0-3]):[0-5][0-9]:[0-5][0-9]$` | String |
 | [`uri()`](../core-concepts/validation.mdx#string-constraints) | `format: uri` | String |
 | [`uuid()`](../core-concepts/validation.mdx#string-constraints) | `format: uuid` | String |
 | [`ipv4()`](../core-concepts/validation.mdx#string-constraints) | `format: ipv4` | String |
@@ -462,8 +462,8 @@ Ack maps its [built-in constraints](../core-concepts/validation.mdx) to correspo
 | [`greaterThan(n)`](../core-concepts/validation.mdx#number-constraints) | `exclusiveMinimum: n` | Number (exclusive) |
 | [`lessThan(n)`](../core-concepts/validation.mdx#number-constraints) | `exclusiveMaximum: n` | Number (exclusive) |
 | [`multipleOf(n)`](../core-concepts/validation.mdx#number-constraints) | `multipleOf: n` | Number |
-| [`minLength(n)`](../core-concepts/validation.mdx#list-constraints) | `minItems: n` | List (array) |
-| [`maxLength(n)`](../core-concepts/validation.mdx#list-constraints) | `maxItems: n` | List (array) |
+| [`minItems(n)`](../core-concepts/validation.mdx#list-constraints) | `minItems: n` | List (array) |
+| [`maxItems(n)`](../core-concepts/validation.mdx#list-constraints) | `maxItems: n` | List (array) |
 | [`unique()`](../core-concepts/validation.mdx#list-constraints) | `uniqueItems: true` | List (array) |
 | [`nullable()`](../core-concepts/schemas.mdx#optional-vs-nullable) | `anyOf: [<schema>, {type: null}]` | Any schema |
 | `withDefault(v)` | `default: v` | JSON/export-safe defaults only in `AckSchemaModel`; unsupported defaults are omitted with a warning |

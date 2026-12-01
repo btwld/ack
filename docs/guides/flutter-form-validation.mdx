@@ -20,7 +20,8 @@ flutter pub add ack:^2.0.0-beta.3
 
 Ack works with Flutter form APIs by running `safeParse` inside
 `TextFormField.validator` and returning a `String?` error message
-(`null` when valid).
+(`null` when valid). For example, an invalid email can produce a message that
+starts with `Constraints not met: Invalid email format`.
 
 ```dart
 import 'package:ack/ack.dart';

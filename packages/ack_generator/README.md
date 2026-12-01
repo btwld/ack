@@ -92,11 +92,9 @@ Validated wrappers do not expose inferred fields or typed `copyWith`.
 
 An integral JSON number beyond Dart's `int` range is a known edge case:
 `Ack.fromJsonSchema` can accept it as an integral `double`, while a typed
-`Ack.integer()` model cannot represent it as an `int`. String length bounds also
-differ for astral Unicode characters (code points in the importer versus UTF-16
-units in the fluent schema). Set `model_mode: validated` when these edge cases
-matter; typed output follows the fluent `Ack.integer()` and `Ack.string()`
-semantics.
+`Ack.integer()` model cannot represent it as an `int`. Set
+`model_mode: validated` when that numeric edge case matters. String length
+bounds count Unicode code points in both typed output and imported schemas.
 
 ## Schema-first usage
 

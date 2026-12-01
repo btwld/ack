@@ -154,7 +154,6 @@ Schema for validating strings. See [String Validation](../core-concepts/validati
 ### Format Validation
 
 - `email()`: Must be valid email format
-- `url()`: Must be valid URL format (alias for `uri()`)
 - `uri()`: Must be a valid absolute URI with a scheme and host
 - `uuid()`: Must be valid UUID format
 - `ip({int? version})`: Must be valid IP address (version 4 or 6)
@@ -532,7 +531,7 @@ reverse direction. See [Codecs](../core-concepts/codecs.mdx).
 
 **Built-in codecs:**
 
-- `Ack.date()` → `CodecSchema<String, DateTime>` (ISO `YYYY-MM-DD` ↔ local-midnight `DateTime`)
+- `Ack.date()` → `CodecSchema<String, DateTime>` (ISO `YYYY-MM-DD` ↔ local `DateTime(year, month, day)`)
 - `Ack.datetime()` → `CodecSchema<String, DateTime>` (ISO 8601 ↔ UTC
   `DateTime`; leap-second strings are rejected because Dart cannot represent
   them)

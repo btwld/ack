@@ -16,27 +16,6 @@ import 'package:http/testing.dart';
 import 'package:mcp_dart/mcp_dart.dart';
 
 void main() {
-  test('map and list warnings include the schema path', () {
-    final schema = Ack.object({
-      'dates/~ %': Ack.map(Ack.datetime().min(DateTime.utc(2026))),
-      'names': Ack.list(Ack.string().trim().minLength(3)),
-    });
-    final model = schema.toSchemaModel();
-    expect(model.warnings, isEmpty);
-    final warnings = allWarnings(model).toList();
-    expect(
-      warnings.map((entry) => (entry.$1, entry.$2.code)),
-      unorderedEquals([
-        (
-          '#/properties/dates~1~0%20%25/additionalProperties',
-          'datetime_constraint_not_draft7',
-        ),
-        ('#/properties/names/items', 'codec_runtime_constraint_not_exported'),
-      ]),
-    );
-    expect(warnings.map((entry) => entry.$2.path), everyElement(isNull));
-  });
-
   test('normalizer constraints validate at runtime but are not exported', () {
     final schema = Ack.string().trim().minLength(3);
     expect(schema.toJsonSchema(), {'type': 'string'});

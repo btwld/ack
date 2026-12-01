@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Clarify that generated string length rules count Unicode code points.
 * Document the generator installation command for Ack projects.
 
 ## 2.0.0-beta.3

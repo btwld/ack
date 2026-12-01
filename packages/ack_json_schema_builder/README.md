@@ -158,7 +158,8 @@ if (errors.isEmpty) {
 
 | ACK Constraint | json_schema_builder | Notes |
 |----------------|---------------------|-------|
-| `.minLength()` / `.maxLength()` | `minLength` / `maxLength` | String and array support |
+| `.minLength()` / `.maxLength()` | `minLength` / `maxLength` | Strings |
+| `.minItems()` / `.maxItems()` | `minItems` / `maxItems` | Arrays |
 | `.min()` / `.max()` | `minimum` / `maximum` | Numeric bounds |
 | `.email()` / `.uuid()` / `.url()` | `format` | Format hints |
 | `.optional()` | Excluded from `required` | Optional fields |
