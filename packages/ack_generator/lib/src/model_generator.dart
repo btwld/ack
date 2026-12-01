@@ -89,10 +89,13 @@ final class AckModelGenerator extends Generator {
 
     ({AckModelGraph graph, String? ackPrefix})? schemaFirst;
     if (annotated.isNotEmpty) {
-      final graph = await SchemaModelGraphBuilder(library).build(annotated);
+      final ackPrefix = _ackRuntimeQualifier(library, annotated.first);
       schemaFirst = (
-        graph: graph,
-        ackPrefix: _ackRuntimeQualifier(library, annotated.first),
+        graph: await SchemaModelGraphBuilder(
+          library,
+          ackPrefix: ackPrefix,
+        ).build(annotated),
+        ackPrefix: ackPrefix,
       );
     }
     ({AckModelGraph graph, String? ackPrefix})? classFirst;

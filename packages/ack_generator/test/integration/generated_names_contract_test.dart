@@ -42,6 +42,56 @@ part 'models.g.dart';
 ''';
 
 void main() {
+  for (final name in [
+    'override',
+    'identical',
+    'bool',
+    'int',
+    'double',
+    'num',
+    'deepEquals',
+    'deepHashCode',
+    'deepUnmodifiableCopy',
+    'deepUnmodifiableJsonMap',
+  ]) {
+    test('rejects keys that shadow the generated reference $name', () async {
+      await _expectFailure(
+        '''
+$_head
+@Schemable()
+final userSchema = Ack.object({'$name': Ack.integer()});
+''',
+        ['userSchema.$name', 'shadows', '"$name"'],
+      );
+    });
+  }
+
+  test('rejects a field that shadows the adapter schema', () async {
+    await _expectFailure(
+      '''
+$_head
+@Schemable()
+final userSchema = Ack.object({'userSchema': Ack.string()});
+''',
+      ['userSchema.userSchema', 'shadows', '"userSchema"'],
+    );
+  });
+
+  test('rejects a discriminator that shadows a generated reference', () async {
+    await _expectFailure(
+      '''
+$_head
+@Schemable()
+final catSchema = Ack.object({});
+@Schemable()
+final petSchema = Ack.discriminated(
+  discriminatorKey: 'identical', schemas: {'cat': catSchema},
+);
+''',
+      ['petSchema.identical', 'shadows', '"identical"'],
+    );
+  });
+
   for (final name in [r'$TitleCopyWith', r'_$TitleCopyWith']) {
     test('rejects value-model helper collision $name', () async {
       await _expectFailure(

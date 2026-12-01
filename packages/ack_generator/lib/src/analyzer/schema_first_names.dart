@@ -1,10 +1,8 @@
 import '../utils/string_literal.dart';
 
-/// Names that conflict with generated APIs or their unqualified type references.
+/// Names that conflict with generated APIs.
 const ackSchemaFirstReservedMembers = {
   r'$ack',
-  // Generated JSON signatures use the unqualified dynamic type.
-  'dynamic',
   'parse',
   'safeParse',
   'fromJson',
@@ -19,6 +17,19 @@ const ackSchemaFirstReservedMembers = {
   'runtimeType',
 };
 
+const _generatedReferences = {
+  'bool',
+  'double',
+  'int',
+  'num',
+  'override',
+  'identical',
+  'deepEquals',
+  'deepHashCode',
+  'deepUnmodifiableCopy',
+  'deepUnmodifiableJsonMap',
+};
+
 /// Why [key] cannot be a schema-first field name, or `null` when it can.
 ///
 /// [capturesExtras] is whether the model stores unknown properties in its
@@ -26,6 +37,7 @@ const ackSchemaFirstReservedMembers = {
 String? ackSchemaFirstFieldNameProblem(
   String key, {
   required bool capturesExtras,
+  Set<String> generatedReferences = const {},
 }) {
   if (key.startsWith('_')) {
     return "cannot start with '_' (private Dart member).";
@@ -38,6 +50,9 @@ String? ackSchemaFirstFieldNameProblem(
   }
   if (key == 'dynamic') {
     return 'shadows the dynamic type used by generated JSON methods.';
+  }
+  if (_generatedReferences.contains(key) || generatedReferences.contains(key)) {
+    return 'shadows the generated reference "$key".';
   }
   if (ackSchemaFirstReservedMembers.contains(key)) {
     return 'conflicts with generated/Object member "$key".';

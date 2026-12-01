@@ -65,7 +65,7 @@ final class _SchemaMetadata {
 
 /// Builds the single normalized graph consumed by Ack model emission.
 final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
-  SchemaModelGraphBuilder(super.library);
+  SchemaModelGraphBuilder(super.library, {super.ackPrefix});
 
   static const _anyOfSchemaChecker = TypeChecker.typeNamed(
     AnyOfSchema,
@@ -455,18 +455,6 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
       );
     }
     final discriminatorName = ackSchemaFirstDiscriminatorName(discriminatorKey);
-    if (ackSchemaFirstFieldNameProblem(
-          discriminatorName,
-          capturesExtras: true,
-        ) !=
-        null) {
-      throw InvalidGenerationSource(
-        '$path.$discriminatorKey conflicts with a generated member or Dart '
-        'keyword.',
-        element: declaration.element,
-      );
-    }
-
     final branches = <String, AckSchemaId>{};
     for (final element in branchesLiteral.elements) {
       if (element is! MapLiteralEntry || element.key is! SimpleStringLiteral) {
@@ -1337,7 +1325,29 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
       final declaration = _declarationsById[node.id];
       if (declaration == null) continue;
 
-      void checkMember(String name) {
+      final references = {
+        if (ackPrefix case final prefix?) prefix,
+        (_unionOwnerByBranch[node.id] ?? node.id).declarationName,
+        if (node is AckObjectModelNode)
+          for (final field in node.fields) ..._typeReferences(field.runtimeRef),
+      };
+
+      void checkMember(
+        String key,
+        String name, {
+        required bool capturesExtras,
+      }) {
+        final problem = ackSchemaFirstFieldNameProblem(
+          name,
+          capturesExtras: capturesExtras,
+          generatedReferences: references,
+        );
+        if (problem != null) {
+          throw InvalidGenerationSource(
+            '${node.id.declarationName}.$key $problem',
+            element: declaration.element,
+          );
+        }
         if (name != node.className) return;
         throw InvalidGenerationSource(
           '${node.id.declarationName}.$name conflicts with the generated '
@@ -1347,25 +1357,27 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
       }
 
       if (node is AckUnionModelNode) {
-        checkMember(ackSchemaFirstDiscriminatorName(node.discriminatorKey));
+        checkMember(
+          node.discriminatorKey,
+          ackSchemaFirstDiscriminatorName(node.discriminatorKey),
+          capturesExtras: true,
+        );
         continue;
       }
       if (node is AckObjectModelNode) {
         for (final field in node.fields) {
-          final problem = ackSchemaFirstFieldNameProblem(
+          checkMember(
+            field.jsonKey,
             field.dartName,
             capturesExtras: node.additionalProperties,
           );
-          if (problem != null) {
-            throw InvalidGenerationSource(
-              '${node.id.declarationName}.${field.jsonKey} $problem',
-              element: declaration.element,
-            );
-          }
-          checkMember(field.dartName);
         }
         if (node.discriminatorKey case final discriminator?) {
-          checkMember(ackSchemaFirstDiscriminatorName(discriminator));
+          checkMember(
+            discriminator,
+            ackSchemaFirstDiscriminatorName(discriminator),
+            capturesExtras: true,
+          );
         }
       }
       validateCopyWithHelperNames(
@@ -1380,6 +1392,37 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
         element: declaration.element,
         localNames: localNames,
       );
+    }
+  }
+
+  Iterable<String> _typeReferences(AckInferRef type) sync* {
+    switch (type) {
+      case AckExternalTypeRef(
+        :final name,
+        :final importPrefix,
+        :final typeArguments,
+      ):
+        yield importPrefix ?? name;
+        for (final argument in typeArguments) {
+          yield* _typeReferences(argument);
+        }
+      case AckModelTypeRef(
+        :final className,
+        :final importPrefix,
+        :final runtimeRef,
+      ):
+        yield importPrefix ?? className;
+        yield* _typeReferences(runtimeRef);
+      case AckListTypeRef(:final elementType) ||
+          AckSetTypeRef(:final elementType):
+        yield* _typeReferences(elementType);
+      case AckMapTypeRef(:final valueType) ||
+          AckJsonMaybeTypeRef(:final valueType):
+        yield* _typeReferences(valueType);
+      case AckNullableTypeRef(:final inner):
+        yield* _typeReferences(inner);
+      case AckScalarTypeRef():
+        break;
     }
   }
 

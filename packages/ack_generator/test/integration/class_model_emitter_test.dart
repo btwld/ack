@@ -696,7 +696,7 @@ const Type otherAddressType = b.Address;
           'test_pkg|lib/order.g.dart': decodedMatches(
             allOf([
               contains("'shipping': a.AddressSchema.schema"),
-              contains("shipping: value['shipping'] as a.Address"),
+              contains("shipping: \$ackValue['shipping'] as a.Address"),
               isNot(contains('b.AddressSchema')),
             ]),
           ),
@@ -993,9 +993,9 @@ final class UserPatch with _$UserPatchAck {
               _containsCode(
                 "'tags': Ack.list(Ack.string()).optional().nullable()",
               ),
-              _containsCode("value.containsKey('nickname')"),
+              _containsCode("\$ackValue.containsKey('nickname')"),
               _containsCode(
-                "JsonMaybe<String>.value(value['nickname'] as String?)",
+                "JsonMaybe<String>.value(\$ackValue['nickname'] as String?)",
               ),
               _containsCode('const JsonMaybe<String>.absent()'),
               _containsCode('const JsonMaybe.absent()'),

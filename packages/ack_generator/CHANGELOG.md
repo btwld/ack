@@ -2,6 +2,9 @@
 
 ### Breaking
 
+* **Breaking:** Reject schema-first field and discriminator names that shadow
+  generated references such as `override` and `identical`.
+
 * **Breaking:** Class-first sealed union bases and branches may declare a
   static `schema` only as a direct alias of their generated facade's schema.
   Apply custom validation at the union level or use a non-union model.
@@ -23,6 +26,9 @@
   their own style is omitted. Use `AckCaseStyle.none` to keep Dart names.
 
 ### Fixed
+
+* Keep generated class-first runtime locals from capturing identifiers used
+  by constructor defaults.
 
 * Suggest `@Schemable()` when a union branch cannot resolve to a model.
 * Document JSON converters for Ack model fields in json_serializable classes.

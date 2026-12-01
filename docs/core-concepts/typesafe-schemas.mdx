@@ -143,6 +143,14 @@ use lowerCamelCase. For example, `first_name` becomes `firstName`, `user-id`
 becomes `userId`, and `_nickname` becomes `nickname`. Generation reports
 reserved words and keys that map to the same field name.
 
+Field and discriminator names also cannot shadow identifiers used by the
+generated class. This includes `bool`, `double`, `dynamic`, `int`, `num`,
+`override`, `identical`, `deepEquals`, `deepHashCode`,
+`deepUnmodifiableCopy`, and `deepUnmodifiableJsonMap`. Generation also checks
+the schema declaration name, the Ack import prefix, and names and import
+prefixes used in field types. Use a class-first model with `@AckKey` to keep
+the wire key and choose a different Dart field name.
+
 ### Schema-first unions
 
 Each branch must be a named `@Schemable()` object schema in the same library:

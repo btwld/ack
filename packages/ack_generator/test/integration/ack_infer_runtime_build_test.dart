@@ -302,6 +302,25 @@ final class StaticDefaults with _$StaticDefaultsAck {
   final int limit;
 }
 
+const value = 20;
+const declared = 21;
+const $ackValue = 22;
+
+@Schemable(unknownProperties: AckUnknownPropertyPolicy.capture)
+final class UnshadowedDefaults with _$UnshadowedDefaultsAck {
+  const UnshadowedDefaults({
+    this.count = value,
+    this.retries = declared,
+    this.limit = $ackValue,
+    this.additionalProperties = const {},
+  });
+
+  final int count;
+  final int retries;
+  final int limit;
+  final Map<String, Object?> additionalProperties;
+}
+
 @Schemable(discriminatorKey: r'$type')
 sealed class SpecialPet with _$SpecialPetAck {
   const SpecialPet();
@@ -653,6 +672,17 @@ void main() {
     expect(model.retries, 21);
     expect(model.limit, 20);
     expect(model.toJson(), {'count': 20, 'retries': 21, 'limit': 20});
+  });
+
+  test('generated runtime locals do not capture constructor defaults', () {
+    final model = UnshadowedDefaultsSchema.parse({'extra': true});
+    expect(model.additionalProperties, {'extra': true});
+    expect(model.toJson(), {
+      'extra': true,
+      'count': 20,
+      'retries': 21,
+      'limit': 22,
+    });
   });
 
   test('discriminator keys can contain literal dollar signs', () {
