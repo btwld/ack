@@ -7,6 +7,12 @@ codec schema from a hand-written class. `@Schemable()`, `@AckKey()`, and the
 all exported from `package:ack/ack.dart`.
 
 
+## Installation
+
+```sh
+dart pub add ack:^2.0.0-beta.3 dev:ack_generator:^2.0.0-beta.3 dev:build_runner
+```
+
 ## Generate models from JSON Schema
 
 The opt-in `ack_json_schema` builder turns a draft 2020-12 JSON Schema into

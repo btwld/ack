@@ -1,5 +1,7 @@
 ## Unreleased
 
+* Add the MCP topic to the pub.dev package metadata.
+
 * Identify discriminated tool roots as `anyOf` and document output schemas
   registered directly with `mcp_dart`.
 
