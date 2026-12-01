@@ -1,6 +1,5 @@
 ## Unreleased
 
-* Document compatible adapter usage and installation alongside Ack.
 
 ## 2.0.0-beta.3
 
