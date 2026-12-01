@@ -13,7 +13,8 @@ Import schemas from sources you trust. The cost of compiling and validating a
 schema can grow with nested composition and repeated references. Reuse the
 compiled validator when checking multiple values against the same schema.
 A `$dynamicRef` cycle or a schema nested several thousand levels deep can
-throw `StackOverflowError` during import (tracked for 2.0.x).
+throw `StackOverflowError` during import
+([tracked for 2.0.x in #279](https://github.com/btwld/ack/issues/279)).
 
 Use strict `Ack.fromJsonSchema()` to turn a decoded JSON Schema document
 (a map or boolean, not a JSON string) into an
