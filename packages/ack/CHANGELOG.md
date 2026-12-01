@@ -2,6 +2,9 @@
 
 ### Breaking
 
+* **Breaking:** Draft-7 import rejects `dependencies` with
+  `unsupported_keyword` instead of silently ignoring the assertion.
+
 * **Breaking:** International hostname and email format checks no longer
   apply NFKC normalization by default. Pass `unicodeNormalizer: nfkc` from
   `package:unorm_dart` to `Ack.fromJsonSchema()` to keep the earlier

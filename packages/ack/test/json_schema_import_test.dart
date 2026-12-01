@@ -2,6 +2,24 @@ import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('Draft-7 dependencies cannot be silently ignored', () {
+    expect(
+      () => Ack.fromJsonSchema({
+        r'$schema': 'http://json-schema.org/draft-07/schema#',
+        'dependencies': {
+          'a': ['b'],
+        },
+      }),
+      throwsA(
+        isA<JsonSchemaImportException>().having(
+          (error) => error.toString(),
+          'diagnostic',
+          allOf(contains('unsupported_keyword'), contains('#/dependencies')),
+        ),
+      ),
+    );
+  });
+
   group('Ack.fromJsonSchema', () {
     test('rejects conflicting documents with equivalent retrieval URIs', () {
       final base = Uri.parse('https://example.test/root.json');

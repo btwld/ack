@@ -799,6 +799,15 @@ final class _JsonSchemaCompiler {
           _fail(node, key, 'Expected a positive finite number.');
         }
         node.keywords[key] = node.multipleOf = value;
+      } else if (key == 'dependencies' &&
+          draft7Dialects.contains(node.dialectUri)) {
+        _fail(
+          node,
+          key,
+          'Draft-7 dependencies are unsupported. In Draft 2020-12, use '
+          'dependentRequired for property lists and dependentSchemas for schemas.',
+          code: 'unsupported_keyword',
+        );
       } else if (key == 'uniqueItems') {
         if (value is! bool) _fail(node, key, 'Expected a boolean.');
         node.keywords[key] = node.uniqueItems = value;
