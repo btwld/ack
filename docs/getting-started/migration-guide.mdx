@@ -12,6 +12,7 @@ This guide summarizes **what exists in Ack today**, **what changed in 1.7 and 2.
 | --- | --- | --- |
 | A custom static `schema` on a class-first sealed union base or branch | `2.0.0` | Expose the generated facade's `schema` directly. Apply custom validation at the union level or use a non-union model. |
 | Schema-first keys that shadow a generated reference, such as `override` or `identical` | `2.0.0` | Use a class-first model with `@AckKey` to preserve the wire key and give the Dart field a different name. |
+| Schema-first keys and discriminators that generate different Dart names in 2.0 | `2.0.0` | Regenerate and update Dart callers. Keys that worked in beta.3 can now fail if they map to a reserved word such as `Default` → `default` or collide with another key. Use a class-first model with `@AckKey` for those keys. |
 
 ## Beta.2 to beta.3: `Is…`/`Has…` rule annotations
 

@@ -63,31 +63,29 @@ String? ackSchemaFirstFieldNameProblem(
   return null;
 }
 
+final _wordBoundary = RegExp(
+  r'[^A-Za-z0-9]+|(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])(?![A-Z]s(?![a-z]))',
+);
+
+// The last alternative splits HTTPServer before Server while keeping a plural
+// acronym such as URLs together.
+Iterable<String> _words(String key) =>
+    key.split(_wordBoundary).where((word) => word.isNotEmpty);
+
+String _upperInitial(String word) =>
+    '${word[0].toUpperCase()}${word.substring(1)}';
+
 /// UpperCamelCase segment for a generated model name derived from a key.
-String ackSchemaFirstTypeNameSegment(String key) => key
-    .split(RegExp(r'[^A-Za-z0-9]+'))
-    .where((segment) => segment.isNotEmpty)
-    .map((segment) => '${segment[0].toUpperCase()}${segment.substring(1)}')
-    .join();
+String ackSchemaFirstTypeNameSegment(String key) =>
+    _words(key).map(_upperInitial).join();
 
 /// Dart field name for a schema-first wire key.
 String ackSchemaFirstDartFieldName(String key) {
-  final words = key.split(RegExp(r'[_-]+')).where((word) => word.isNotEmpty);
+  final words = _words(key).map((word) => word.toLowerCase());
   if (words.isEmpty) return '';
-
-  String lowerInitial(String word) => word.replaceFirstMapped(
-    RegExp(r'^[A-Z]+(?=[A-Z][a-z]|[^A-Za-z]|$)|^[A-Z]'),
-    (match) => match[0]!.toLowerCase(),
-  );
-
-  final first = lowerInitial(words.first);
-  final rest = words.skip(1).map((word) {
-    final normalized = lowerInitial(word);
-    return '${normalized[0].toUpperCase()}${normalized.substring(1)}';
-  });
-  return first + rest.join();
+  return words.first + words.skip(1).map(_upperInitial).join();
 }
 
 /// Dart getter name corresponding to a schema-first union's wire discriminator.
 String ackSchemaFirstDiscriminatorName(String key) =>
-    ackSchemaFirstDartFieldName(key.replaceFirst(RegExp(r'^@+'), ''));
+    ackSchemaFirstDartFieldName(key);

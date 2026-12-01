@@ -17,7 +17,10 @@
   Schema-first discriminator getters use lowerCamelCase.
 
 * **Breaking:** Generate lowerCamelCase Dart fields from schema-first JSON
-  keys. Wire keys keep their original spelling.
+  keys. One naming rule handles field names, discriminator getters, and inline
+  JSON Schema type names. For example, `UserID` maps to `userId`, `URLs` maps
+  to `urls`, and punctuation separates words. Generation rejects invalid or
+  colliding Dart names. Wire keys keep their original spelling.
 
 * **Breaking:** Generated helpers and nested fields enforce class-owned
   schema refinements (#263).

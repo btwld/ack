@@ -736,9 +736,13 @@ void main() {
     }
   });
 
-  test('toString keeps dollar signs in field names literal', () {
-    final names = DollarNames.parse({r'$id': 'a', r'cost$usd': 2});
-    expect(names.toString(), r'DollarNames($id: a, cost$usd: 2)');
+  test('dollar signs separate Dart words and round-trip on the wire', () {
+    const json = {r'$id': 'a', r'cost$usd': 2};
+    final names = DollarNames.parse(json);
+    expect(names.id, 'a');
+    expect(names.costUsd, 2);
+    expect(names.toString(), 'DollarNames(id: a, costUsd: 2)');
+    expect(names.toJson(), json);
   });
 
   test('constructor snapshots Object-valued option maps without validating them', () {

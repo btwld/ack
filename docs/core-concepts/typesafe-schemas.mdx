@@ -138,10 +138,21 @@ Generation also rejects nullable roots, `Ack.any()` and `Ack.map()` roots,
 `Ack.anyOf()`, bare `Ack.instance<T>()`, anonymous inline object fields,
 unresolved dynamic schema factories, and cross-library union branches.
 
-Schema-first JSON keys keep their spelling on the wire. Generated Dart fields
-use lowerCamelCase. For example, `first_name` becomes `firstName`, `user-id`
-becomes `userId`, and `_nickname` becomes `nickname`. Generation reports
-reserved words and keys that map to the same field name.
+Schema-first JSON keys keep their spelling on the wire. Fields, discriminator
+getters, and inline JSON Schema model name segments use the same word boundaries.
+The generator splits at characters other than ASCII letters and digits
+(including `_`, `-`, `.`, `$`, `@`, and non-ASCII characters). It also
+splits between a lowercase and an uppercase letter and before a capitalized
+word following an acronym, as in `HTTPServer`. An uppercase run and its
+optional plural `s` stay together.
+
+Fields and discriminator getters lowercase each word, capitalize words after
+the first, and join them. For example, `UserID` becomes `userId`, `URLs` becomes
+`urls`, `user.id` becomes `userId`, and `address_2` becomes `address2`.
+Type name segments capitalize each word's first letter and preserve the
+remaining letters, so `api_URL` contributes `ApiURL` to a type name.
+Generation rejects empty names, names that start with a digit, Dart reserved
+words such as `default`, and keys that produce the same Dart member.
 
 Field and discriminator names also cannot shadow identifiers used by the
 generated class. This includes `bool`, `double`, `dynamic`, `int`, `num`,
