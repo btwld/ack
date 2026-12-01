@@ -33,6 +33,8 @@
 * Derive UpperCamelCase model names for inline objects under snake_case keys.
 
 * Qualify references to class statics in generated constructor defaults.
+* Preserve constructor defaults inherited through super parameters, including
+  defaults that refer to statics on the declaring class.
 
 * Escape literal dollar signs and quotes in generated discriminator messages.
 

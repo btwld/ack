@@ -573,7 +573,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
         );
       }
       parameters[fieldName] = parameter;
-      final defaultExpression = _defaultExpression(element, parameter);
+      final defaultExpression = await _defaultExpression(parameter);
       defaultExpressions[fieldName] = defaultExpression;
       constructorParameters.add(
         AckConstructorParameter(
@@ -1370,30 +1370,47 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     );
   }
 
-  String? _defaultExpression(
-    ClassElement owner,
-    FormalParameterElement parameter,
-  ) {
+  Future<String?> _defaultExpression(FormalParameterElement parameter) async {
     final original = parameter.defaultValueCode;
     if (original == null) return null;
-    final declaration = inputResolved?.getFragmentDeclaration(
-      parameter.firstFragment,
-    );
-    final content = declaration?.resolvedUnit?.content;
-    final node = declaration?.node;
-    if (content == null || node is! FormalParameter) return original;
-    final value = node.defaultClause?.value;
-    if (value == null) return original;
-    final visitor = _ClassStaticReferences(owner);
-    value.accept(visitor);
-    if (visitor.offsets.isEmpty) return original;
 
-    var qualified = content.substring(value.offset, value.end);
-    for (final offset in visitor.offsets.reversed) {
-      final relative = offset - value.offset;
-      qualified = qualified.replaceRange(relative, relative, '${owner.name}.');
+    for (
+      FormalParameterElement? source = parameter;
+      source != null;
+      source = source is SuperFormalParameterElement
+          ? source.superConstructorParameter
+          : null
+    ) {
+      final owner = source.enclosingElement?.enclosingElement;
+      if (owner is! ClassElement) return original;
+      final resolved = await resolvedLibraryFor(owner.library);
+      final declaration = resolved.getFragmentDeclaration(source.firstFragment);
+      final content = declaration?.resolvedUnit?.content;
+      final node = declaration?.node;
+      if (content == null || node is! FormalParameter) return original;
+      final value = node.defaultClause?.value;
+      if (value == null) continue;
+
+      final visitor = _ClassStaticReferences(owner);
+      value.accept(visitor);
+      if (visitor.offsets.isEmpty) return original;
+      final visibleOwner = visibleTypeNameFor(
+        owner.thisType,
+        path: '${owner.name}.${source.name}',
+        context: parameter,
+      );
+      var qualified = content.substring(value.offset, value.end);
+      for (final offset in visitor.offsets.reversed) {
+        final relative = offset - value.offset;
+        qualified = qualified.replaceRange(
+          relative,
+          relative,
+          '$visibleOwner.',
+        );
+      }
+      return qualified;
     }
-    return qualified;
+    return original;
   }
 
   _ModelOptions? _options(

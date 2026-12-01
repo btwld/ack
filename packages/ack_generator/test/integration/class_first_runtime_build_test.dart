@@ -517,6 +517,26 @@ final class BabyRabbit extends Rabbit with _$BabyRabbitAck {
   final String? note;
 }
 
+@Schemable(discriminatorKey: 'kind')
+sealed class NamedAnimal with _$NamedAnimalAck {
+  const NamedAnimal({this.name = defaultName});
+  static const defaultName = 'animal';
+  final String name;
+}
+
+final class NamedDog extends NamedAnimal with _$NamedDogAck {
+  const NamedDog({super.name});
+}
+
+final class NamedPuppy extends NamedDog with _$NamedPuppyAck {
+  const NamedPuppy({super.name});
+}
+
+final class NamedCat extends NamedAnimal with _$NamedCatAck {
+  const NamedCat({super.name = defaultName});
+  static const defaultName = 'cat';
+}
+
 @Schemable()
 final class Parent with _$ParentAck {
   const Parent({required this.id});
@@ -1187,6 +1207,16 @@ void main() {
     final direct = PetCatSchema.parse({'id': 'c2', 'lives': 7});
     expect(direct.toJson(), {'type': 'cat', 'id': 'c2', 'lives': 7});
     expect(PetSchema.safeParse({'id': 'c2', 'lives': 7}).isFail, isTrue);
+  });
+
+  test('super parameters use the default from their declaring constructor', () {
+    expect(NamedDogSchema.parse({}).name, 'animal');
+    expect(NamedPuppySchema.parse({}).name, 'animal');
+    expect(NamedCatSchema.parse({}).name, 'cat');
+    expect(NamedAnimalSchema.parse({'kind': 'NamedPuppy'}).toJson(), {
+      'kind': 'NamedPuppy',
+      'name': 'animal',
+    });
   });
 
   test('explicit descriptions and tags describe class-first object schemas', () {
