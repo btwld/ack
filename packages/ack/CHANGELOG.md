@@ -22,9 +22,11 @@
   For example, lists use `array` and the date-time codec uses `string`.
   The `debugName` override still applies.
 
-* **Breaking:** Parsing rejects inputs with more than 100 lists or maps
-  along a path. Deep and cyclic collections fail validation before recursive
-  validation or copying can overflow the stack.
+* **Breaking:** Parse and encode allow up to 100 nested collections along
+  the paths they traverse. A depth violation reports `max_collection_depth`
+  at the offending path. Recursive `Ack.lazy` calls use their own `maxDepth`.
+  Collection snapshots taken by `deepUnmodifiableCopy` and
+  `deepUnmodifiableJsonMap` also enforce the limit.
 
 * **Breaking:** `Ack.string().time()` exports a pattern for its
   `HH:MM:SS` rule. Re-imported schemas now accept the same times as

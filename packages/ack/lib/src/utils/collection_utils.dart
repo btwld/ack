@@ -1,58 +1,142 @@
+import 'dart:collection';
+
 import '../common_types.dart';
 
-/// Maximum number of list or map containers on one path through parse input.
+/// Maximum number of traversed collections on one path outside lazy recursion.
 const maxInputCollectionDepth = 100;
-
-/// Checks depth before any parser or collection copy recurses into the input.
-bool exceedsInputCollectionDepth(Object? value, [int depth = 0]) {
-  final children = switch (value) {
-    List<Object?>() => value,
-    Map<Object?, Object?>() => value.values,
-    _ => null,
-  };
-  return children != null &&
-      (depth == maxInputCollectionDepth ||
-          children.any(
-            (child) => exceedsInputCollectionDepth(child, depth + 1),
-          ));
-}
 
 /// Returns a detached, recursively unmodifiable snapshot of [value].
 ///
 /// Nested maps, lists, and sets are copied without validating their contents.
 JsonMap deepUnmodifiableJsonMap(JsonMap value) =>
-    Map<String, Object?>.unmodifiable(
-      value.map((key, item) => MapEntry(key, deepUnmodifiableCopy(item))),
-    );
+    deepUnmodifiableCopy(value) as JsonMap;
 
 /// Returns a detached, recursively unmodifiable snapshot of [value].
 ///
 /// Maps retain their keys while their values are copied. Lists and sets are
 /// copied recursively. Other objects, including opaque codec values, retain
 /// their identity. This does not validate data; schemas still validate it at
-/// parse and encode boundaries. Inputs must be acyclic.
-Object? deepUnmodifiableCopy(Object? value) {
-  if (value is Map) {
-    if (value.keys.every((key) => key is String)) {
-      return Map<String, Object?>.unmodifiable(
-        value.map(
-          (key, item) => MapEntry(key as String, deepUnmodifiableCopy(item)),
-        ),
-      );
+/// parse and encode boundaries. Inputs must be acyclic and may contain at most
+/// 100 nested collections along a path.
+Object? deepUnmodifiableCopy(Object? value) => copyInputCollections(value, 0);
+
+Object? copyInputCollections(Object? value, int depth) =>
+    _CollectionWalker(copy: true, jsonOnly: false).walk(value, depth);
+
+final nonJsonCollectionValue = Object();
+
+/// Validates JSON collections and optionally makes an immutable snapshot.
+Object? walkJsonCollections(
+  Object? value, {
+  required bool copy,
+  required int depth,
+}) => _CollectionWalker(copy: copy, jsonOnly: true).walk(value, depth);
+
+final class CollectionDepthException implements Exception {
+  CollectionDepthException(this.value, this.path);
+
+  final Object value;
+  final List<Object?> path;
+
+  @override
+  String toString() =>
+      'Input exceeds the maximum collection depth of $maxInputCollectionDepth.';
+}
+
+final class _CollectionWalker {
+  _CollectionWalker({required this.copy, required this.jsonOnly});
+
+  final bool copy;
+  final bool jsonOnly;
+  final _active = HashSet<Object>.identity();
+  final _completed = HashMap<Object, (int, Object)>.identity();
+  final _path = <Object?>[];
+
+  Object? walk(Object? value, int depth) {
+    if (value is List || value is Map || (!jsonOnly && value is Set)) {
+      return _walkCollection(value!, depth);
     }
-
-    return Map<Object?, Object?>.unmodifiable(
-      value.map((key, item) => MapEntry(key, deepUnmodifiableCopy(item))),
-    );
-  }
-  if (value is List) {
-    return List<Object?>.unmodifiable(value.map(deepUnmodifiableCopy));
-  }
-  if (value is Set) {
-    return Set<Object?>.unmodifiable(value.map(deepUnmodifiableCopy));
+    if (!jsonOnly ||
+        value == null ||
+        value is String ||
+        value is bool ||
+        (value is num && value.isFinite)) {
+      return value;
+    }
+    return nonJsonCollectionValue;
   }
 
-  return value;
+  Object _walkCollection(Object value, int depth) {
+    if (depth >= maxInputCollectionDepth) {
+      throw CollectionDepthException(value, List.of(_path));
+    }
+    // A shared subtree checked at a greater depth also fits at this depth.
+    if (_completed[value] case (final checkedDepth, final result)
+        when depth <= checkedDepth) {
+      return result;
+    }
+    if (jsonOnly && !_active.add(value)) return nonJsonCollectionValue;
+    try {
+      final result = switch (value) {
+        List() => _walkItems(value, depth, asSet: false),
+        Set() => _walkItems(value, depth, asSet: true),
+        Map() => _walkMap(value, depth),
+        _ => throw StateError('Expected a collection'),
+      };
+      if (!identical(result, nonJsonCollectionValue)) {
+        _completed[value] = (depth, result);
+      }
+      return result;
+    } finally {
+      if (jsonOnly) _active.remove(value);
+    }
+  }
+
+  Object? _walkChild(Object? value, Object? segment, int depth) {
+    if (value is! List && value is! Map && (jsonOnly || value is! Set)) {
+      return walk(value, depth);
+    }
+    _path.add(segment);
+    try {
+      return _walkCollection(value!, depth);
+    } finally {
+      _path.removeLast();
+    }
+  }
+
+  Object _walkItems(Iterable<Object?> value, int depth, {required bool asSet}) {
+    final items = copy ? <Object?>[] : null;
+    var index = 0;
+    for (final item in value) {
+      final result = _walkChild(item, index++, depth + 1);
+      if (identical(result, nonJsonCollectionValue))
+        return nonJsonCollectionValue;
+      items?.add(result);
+    }
+    if (items == null) return value;
+    return asSet
+        ? Set<Object?>.unmodifiable(items)
+        : List<Object?>.unmodifiable(items);
+  }
+
+  Object _walkMap(Map<Object?, Object?> value, int depth) {
+    final entries = copy ? <Object?, Object?>{} : null;
+    var stringKeys = true;
+    for (final MapEntry(:key, :value) in value.entries) {
+      if (key is! String) {
+        if (jsonOnly) return nonJsonCollectionValue;
+        stringKeys = false;
+      }
+      final result = _walkChild(value, key, depth + 1);
+      if (identical(result, nonJsonCollectionValue))
+        return nonJsonCollectionValue;
+      entries?[key] = result;
+    }
+    if (entries == null) return value;
+    return stringKeys
+        ? Map<String, Object?>.unmodifiable(entries.cast<String, Object?>())
+        : Map<Object?, Object?>.unmodifiable(entries);
+  }
 }
 
 /// Performs deep equality comparison between two values.

@@ -54,6 +54,11 @@ final class MapSchema<ValueBoundary extends Object, ValueRuntime extends Object>
       );
     }
 
+    final depthFailure = _checkCollectionDepth<Map<String, ValueRuntime?>>(
+      context,
+    );
+    if (depthFailure != null) return depthFailure;
+
     final isEncode = context.operation == SchemaOperation.encode;
     final typed = <String, ValueRuntime?>{};
     final errors = <SchemaError>[];

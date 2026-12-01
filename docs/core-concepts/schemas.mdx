@@ -29,10 +29,11 @@ if (result.isOk) {
 }
 ```
 
-Parsing accepts up to 100 nested lists or maps along any input path,
-including the outermost collection. Inputs above that limit produce a
-`SchemaValidationError`. A recursive schema can also set its own limit with
-`Ack.lazy`.
+Parse and encode allow up to 100 nested collections along each path they
+traverse, including the outermost collection. A depth violation reports a
+`max_collection_depth` constraint failure at the offending path. Recursive
+`Ack.lazy` calls count toward the lazy schema's own `maxDepth` and start a
+new collection depth count.
 
 ## Schema types
 

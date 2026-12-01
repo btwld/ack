@@ -420,16 +420,6 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
       operation: SchemaOperation.parse,
     );
     try {
-      if (exceedsInputCollectionDepth(value)) {
-        return SchemaResult.fail(
-          SchemaValidationError(
-            message:
-                'Input exceeds the maximum collection depth of '
-                '$maxInputCollectionDepth.',
-            context: context,
-          ),
-        );
-      }
       return parseWithContext(value, context);
     } catch (error, stackTrace) {
       return _failFromThrown('Validation failed.', context, error, stackTrace);
@@ -625,28 +615,89 @@ final class _ConstraintMessageOverride<T extends Object> extends Constraint<T>
   int get hashCode => Object.hash(runtimeType, inner, customMessage);
 }
 
-/// Returns `true` if [value] is composed entirely of JSON-safe primitives
-/// (`null`, finite `num`, `bool`, `String`, `List`, string-keyed `Map`),
-/// recursively without allocating intermediate collections.
-bool _isJsonSafe(Object? value) {
-  if (value == null) return true;
-  if (value is num) return value.isFinite;
-  if (value is bool || value is String) return true;
-  if (value is List) {
-    for (final item in value) {
-      if (!_isJsonSafe(item)) return false;
-    }
-    return true;
+// Wrapper contexts stay at the same input path. A lazy invocation restarts
+// the collection count because its own maxDepth bounds recursive invocations.
+int _collectionDepth(SchemaContext context) {
+  var depth = 0;
+  for (
+    var current = context;
+    current.parent != null;
+    current = current.parent!
+  ) {
+    if (current is _LazyRecursionContext) break;
+    if (!current.omitPathSegment) depth++;
   }
-  if (value is Map) {
-    for (final entry in value.entries) {
-      if (entry.key is! String || !_isJsonSafe(entry.value)) {
-        return false;
-      }
+  return depth;
+}
+
+SchemaResult<T>? _checkCollectionDepth<T extends Object>(
+  SchemaContext context,
+) => _collectionDepth(context) < maxInputCollectionDepth
+    ? null
+    : SchemaResult.fail(_collectionDepthError(context));
+
+SchemaError _collectionDepthError(
+  SchemaContext context, [
+  CollectionDepthException? failure,
+]) {
+  if (failure != null) {
+    var value = context.value;
+    for (final (index, segment) in failure.path.indexed) {
+      value = switch (value) {
+        final Map map => map[segment],
+        final List list => list[segment as int],
+        _ => null,
+      };
+      context = context.createChild(
+        name: '$segment',
+        schema: context.schema,
+        value: index == failure.path.length - 1 ? failure.value : value,
+      );
     }
-    return true;
   }
-  return false;
+  return SchemaConstraintsError(
+    constraints: [
+      ConstraintError(
+        constraint: const _MaxCollectionDepthConstraint(),
+        message:
+            'Input exceeds the maximum collection depth of '
+            '$maxInputCollectionDepth.',
+        context: {'maxDepth': maxInputCollectionDepth},
+      ),
+    ],
+    context: context,
+  );
+}
+
+final class _MaxCollectionDepthConstraint extends Constraint<Object> {
+  const _MaxCollectionDepthConstraint()
+    : super(
+        constraintKey: 'max_collection_depth',
+        description: 'Maximum collection nesting depth.',
+      );
+}
+
+SchemaResult<Object> _checkJsonCollections(
+  Object value,
+  SchemaContext context, {
+  required bool copy,
+  required String invalidMessage,
+}) {
+  try {
+    final result = walkJsonCollections(
+      value,
+      copy: copy,
+      depth: _collectionDepth(context),
+    );
+    if (!identical(result, nonJsonCollectionValue)) {
+      return SchemaResult.ok(result);
+    }
+    return SchemaResult.fail(
+      SchemaValidationError(message: invalidMessage, context: context),
+    );
+  } on CollectionDepthException catch (error) {
+    return SchemaResult.fail(_collectionDepthError(context, error));
+  }
 }
 
 /// Safely converts a value into a [JsonMap]. Returns `null` if the value is

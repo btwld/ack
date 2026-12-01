@@ -48,6 +48,9 @@ final class ListSchema<ItemBoundary extends Object, ItemRuntime extends Object>
       );
     }
 
+    final depthFailure = _checkCollectionDepth<List<ItemRuntime>>(context);
+    if (depthFailure != null) return depthFailure;
+
     final typed = <ItemRuntime>[];
     final errors = <SchemaError>[];
     for (var i = 0; i < value.length; i++) {

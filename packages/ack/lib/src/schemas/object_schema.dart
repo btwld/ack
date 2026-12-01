@@ -55,6 +55,9 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
       );
     }
 
+    final depthFailure = _checkCollectionDepth<JsonMap>(context);
+    if (depthFailure != null) return depthFailure;
+
     final validatedMap = <String, Object?>{};
     final errors = <SchemaError>[];
 
@@ -160,6 +163,9 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
     }
 
     final errors = <SchemaError>[];
+    final depthFailure = _checkCollectionDepth<JsonMap>(context);
+    if (depthFailure != null) return depthFailure;
+
     final isEncode = context.operation == SchemaOperation.encode;
 
     for (final entry in properties.entries) {
@@ -283,6 +289,9 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
     JsonMap value,
     SchemaContext context,
   ) {
+    final depthFailure = _checkCollectionDepth<JsonMap>(context);
+    if (depthFailure != null) return depthFailure;
+
     final encoded = <String, Object?>{};
     final errors = <SchemaError>[];
 

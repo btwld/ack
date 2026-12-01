@@ -170,7 +170,7 @@ and errors:
 | `Ack.enumCodec(MyEnum.values)` | `2.0.0` | `Ack.enumValues(MyEnum.values)` |
 | UTF-16 code-unit counts in string `minLength`, `maxLength`, and `length` | `2.0.0` | Adjust limits to count Unicode code points. Use a custom refinement based on `String.length` if a protocol measures UTF-16 code units. |
 | JSON Schema `format: time` from `Ack.string().time()` | `2.0.0` | Read the exported `pattern`. To require RFC 3339 time with an offset, import a schema with `format: time` and pass `assertFormats: true`. |
-| Parse input with more than 100 nested lists or maps | `2.0.0` | Flatten or parse input in smaller subtrees. Ack reports a validation failure at the root for inputs above the limit. |
+| Parse or encode traversing more than 100 nested collections | `2.0.0` | Flatten the input or process it in smaller subtrees. A `max_collection_depth` failure identifies the path. For recursive schemas, configure `Ack.lazy` with `maxDepth`. The exported collection snapshot helpers also cap nesting at 100. |
 | Dart runtime-type names in root validation errors | `2.0.0` | Read `schemaTypeName` for the default root name or pass `debugName` to keep a caller-defined name. |
 | Regular expressions passed to `StringSchema.contains(pattern)` | `2.0.0` | Move regular expressions to `matches(pattern)`. Pass literal substrings to `contains(substring)`. |
 | Input values and callback exception text in validation error messages | `2.0.0` | Use `SchemaError.value`, `cause`, and `stackTrace` when you need those details. Nested `toString()` prints one line per leaf with its JSON Pointer. |
