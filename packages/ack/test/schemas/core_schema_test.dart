@@ -109,6 +109,9 @@ void main() {
         (Ack.list(Ack.string()), 'array'),
         (Ack.list(Ack.integer()), 'array'),
         (Ack.datetime(), 'string'),
+        (Ack.anyOf([Ack.string(), Ack.integer()]), 'anyOf'),
+        (Ack.double(), 'number'),
+        (Ack.preserveBoundary(Ack.object({})), 'object'),
       ]) {
         expect(schema.safeParse(true).getError().name, name);
         expect(
@@ -139,6 +142,13 @@ void main() {
 
         expect(result.isOk, isTrue);
         expect(result.getOrNull(), equals(42));
+      });
+
+      test('safeParseAs accepts a mapper that returns null', () {
+        final result = Ack.string().safeParseAs<int>('valid', (_) => null);
+
+        expect(result.isOk, isTrue);
+        expect(result.getOrThrow(), isNull);
       });
 
       test('safeParseAs keeps validation failures and does not run mapper', () {

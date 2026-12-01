@@ -8,6 +8,8 @@
 
 * **Breaking:** `withDefault` validates and caches its runtime default at
   construction. It throws `ArgumentError` for an invalid default.
+  `DefaultSchema.defaultValue` exposes the cached, unmodifiable collection
+  snapshot where the runtime type supports it.
 
 * **Breaking:** `withConstraint` and `withConstraints` reject constraints
   that lack a matching validator, consistent with `constrain`.
@@ -23,7 +25,8 @@
   an escaped JSON Schema pattern. Use `matches` for regular expressions.
 
 * **Breaking:** Root errors use the schema type name on every platform.
-  For example, lists use `array` and the date-time codec uses `string`.
+  `anyof` becomes `anyOf`, `double` becomes `number`, and `boundary` becomes
+  `object`. Lists use `array` and the date-time codec uses `string`.
   The `debugName` override still applies.
 
 * **Breaking:** Parse and encode allow up to 100 nested collections along
@@ -48,7 +51,13 @@
   pass. This includes `xn--` A-labels in plain `hostname` and `email` values.
   Other ASCII hostnames and email addresses are not affected.
 
+* **Breaking:** An object field with `withDefault` before a transform or
+  codec is omitted from the exported JSON Schema `required` list.
+
 ### Changed
+
+* `safeParseAs` accepts a mapper that returns `null` and returns a successful
+  result with that value.
 
 * Remove the `punycoder` and `unorm_dart` dependencies. Ack now has only
   `meta` and `collection` as runtime dependencies. Punycode conversion for
