@@ -1,5 +1,10 @@
 ## Unreleased
 
+### Breaking
+
+* **Breaking:** Annotated union branches inherit the base case style when
+  their own style is omitted. Use `AckCaseStyle.none` to keep Dart names.
+
 ### Fixed
 
 * Qualify references to class statics in generated constructor defaults.

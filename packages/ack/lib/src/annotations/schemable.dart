@@ -38,13 +38,14 @@ final class Schemable {
     this.name,
     this.schemaName,
     this.description,
-    this.caseStyle = AckCaseStyle.none,
+    AckCaseStyle? caseStyle,
     this.discriminatorKey,
     this.discriminatorValue,
     this.unknownProperties = AckUnknownPropertyPolicy.reject,
     this.captureField = 'additionalProperties',
     this.schemas,
-  });
+  }) : caseStyle = caseStyle ?? AckCaseStyle.none,
+       _caseStyleWasSet = caseStyle != null;
 
   /// Exact generated model name for a top-level schema declaration.
   final String? name;
@@ -59,7 +60,14 @@ final class Schemable {
   final String? description;
 
   /// JSON field-name style for a class declaration.
+  ///
+  /// An omitted style inherits the base style for a sealed union branch.
+  /// Use [AckCaseStyle.none] to keep the branch's Dart field names as-is.
   final AckCaseStyle caseStyle;
+
+  // The generator distinguishes omission from an explicit none override.
+  // ignore: unused_field
+  final bool _caseStyleWasSet;
 
   /// Discriminator key for a sealed class declaration.
   final String? discriminatorKey;

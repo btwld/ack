@@ -548,6 +548,11 @@ types because `Ack.list` has no nullable-item contract.
 
 ### Class-first unions
 
+Every branch inherits the sealed base’s `caseStyle` by default, including
+branches with `@Schemable(discriminatorValue: ...)`. Set a branch’s own
+`caseStyle` to override the base. Use `AckCaseStyle.none` to preserve the
+branch’s Dart field names.
+
 Annotate a sealed base with a discriminator key. Concrete branches in the same
 library are included automatically, and inherited constructor fields may use
 super parameters:

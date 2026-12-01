@@ -389,7 +389,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     final valueOwners = <String, ClassElement>{};
     for (final branch in candidates) {
       final branchOptions =
-          _options(branch) ??
+          _options(branch, inheritedCaseStyle: baseOptions.caseStyle) ??
           (
             schemaName: null,
             description: null,
@@ -1353,17 +1353,27 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     return qualified;
   }
 
-  _ModelOptions? _options(ClassElement element) {
+  _ModelOptions? _options(
+    ClassElement element, {
+    annotations.AckCaseStyle inheritedCaseStyle = annotations.AckCaseStyle.none,
+  }) {
     final annotation = ModelGraphBuilderBase.schemableChecker
         .firstAnnotationOfExact(element);
     if (annotation == null) return null;
     final reader = ConstantReader(annotation);
-    final caseStyle = reader.read('caseStyle').objectValue;
-    final caseIndex = caseStyle.getField('index')!.toIntValue()!;
+    final caseStyleWasSet =
+        annotation.getField('_caseStyleWasSet')?.toBoolValue() ?? true;
+    final caseIndex = reader
+        .read('caseStyle')
+        .objectValue
+        .getField('index')!
+        .toIntValue()!;
     return (
       schemaName: _nullableString(reader, 'schemaName'),
       description: _nullableString(reader, 'description'),
-      caseStyle: annotations.AckCaseStyle.values[caseIndex],
+      caseStyle: caseStyleWasSet
+          ? annotations.AckCaseStyle.values[caseIndex]
+          : inheritedCaseStyle,
       discriminatorKey: _nullableString(reader, 'discriminatorKey'),
       discriminatorValue: _nullableString(reader, 'discriminatorValue'),
       unknownProperties:

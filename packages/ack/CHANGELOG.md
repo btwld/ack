@@ -2,6 +2,9 @@
 
 ### Breaking
 
+* **Breaking:** Annotated union branches inherit the base case style when
+  their own style is omitted. Use `AckCaseStyle.none` to keep Dart names.
+
 * **Breaking:** International hostname and email format checks no longer
   apply NFKC normalization by default. Pass `unicodeNormalizer: nfkc` from
   `package:unorm_dart` to `Ack.fromJsonSchema()` to keep the earlier

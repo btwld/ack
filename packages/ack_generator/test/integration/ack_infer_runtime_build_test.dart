@@ -243,6 +243,34 @@ final keywordFieldsSchema = Ack.object({
   'yield': Ack.string(),
 });
 
+@Schemable(discriminatorKey: 'kind', caseStyle: AckCaseStyle.snake)
+sealed class StyleAnimal with _$StyleAnimalAck {
+  const StyleAnimal();
+}
+
+@Schemable(discriminatorValue: 'cat')
+final class StyleCat extends StyleAnimal with _$StyleCatAck {
+  const StyleCat({required this.livesLeft});
+  final int livesLeft;
+}
+
+final class StyleDog extends StyleAnimal with _$StyleDogAck {
+  const StyleDog({required this.furColor});
+  final String furColor;
+}
+
+@Schemable(discriminatorValue: 'bird', caseStyle: AckCaseStyle.none)
+final class StyleBird extends StyleAnimal with _$StyleBirdAck {
+  const StyleBird({required this.wingCount});
+  final int wingCount;
+}
+
+@Schemable(discriminatorValue: 'fish', caseStyle: AckCaseStyle.pascal)
+final class StyleFish extends StyleAnimal with _$StyleFishAck {
+  const StyleFish({required this.finCount});
+  final int finCount;
+}
+
 @Schemable()
 final class StaticDefaults with _$StaticDefaultsAck {
   const StaticDefaults({
@@ -534,6 +562,16 @@ void main() {
     expect(fields.toJson(), json);
     expect(fields.copyWith(required: false).toJson(), {...json, 'required': false});
     expect(KeywordFields.parse({...json}..remove('required')).required, isFalse);
+  });
+
+  test('union branches inherit the base style and honor explicit overrides', () {
+    expect(const StyleCat(livesLeft: 9).toJson(), {'kind': 'cat', 'lives_left': 9});
+    expect(
+      const StyleDog(furColor: 'black').toJson(),
+      {'kind': 'StyleDog', 'fur_color': 'black'},
+    );
+    expect(const StyleBird(wingCount: 2).toJson(), {'kind': 'bird', 'wingCount': 2});
+    expect(const StyleFish(finCount: 2).toJson(), {'kind': 'fish', 'FinCount': 2});
   });
 
   test('constructor defaults can use unqualified class statics', () {
