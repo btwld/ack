@@ -1,3 +1,8 @@
+## Unreleased
+
+* Identify discriminated tool roots as `anyOf` and document output schemas
+  registered directly with `mcp_dart`.
+
 ## 2.0.0-beta.3
 
 ### Breaking

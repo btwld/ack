@@ -1,5 +1,8 @@
 ## Unreleased
 
+* Document the target dependency range and how converter exports handle
+  custom refinements.
+
 * Import the target validation extension in the README example.
 
 ## 2.0.0-beta.3

@@ -55,7 +55,7 @@ server.registerTool(
   'report',
   description: 'Current weather',
   inputSchema: reportInput.toMcpToolInputSchema(),
-  outputSchema: reportOutput.toMcpToolInputSchema(), // same JsonObject type; enforces an object root
+  outputSchema: JsonObject.fromJson(reportOutput.toJsonSchema()),
   callback: (args, extra) {
     final parsed = parseMcpToolArguments(reportInput, args, debugName: 'report');
     if (parsed case Fail(:final error)) {

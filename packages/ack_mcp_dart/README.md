@@ -154,7 +154,7 @@ New emitted keywords require revisiting this dialect assumption.
 | Nullable or discriminated root | Rejected at registration; renders as composition (`anyOf` in ACK) |
 | Primitive, list, or other composition root | Rejected at registration |
 | Nullable, union, discriminated, recursive, or codec **fields** | Supported inside an object |
-| Output schemas | Out of scope |
+| Output schemas | Declare them directly with `mcp_dart` |
 | Transport and session controls | Use `mcp_dart` directly |
 
 ## Runnable example

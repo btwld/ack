@@ -60,7 +60,7 @@ dependencies:
 ### Compatibility
 
 Requires `ack: ^2.0.0-beta.2` and
-`json_schema_builder: >=0.1.3 <1.0.0` as peer dependencies. Report
+`json_schema_builder: ^0.1.3` as peer dependencies. Report
 [compatibility issues](https://github.com/btwld/ack/issues).
 
 ## Conversion Model
@@ -83,20 +83,16 @@ metadata, composition, and discriminated-union branches follow
 **Read this first** - json_schema_builder schema conversion has important
 constraints:
 
-### Custom Refinements Not Supported
+### Custom refinements
 
-Custom validation logic cannot be expressed in JSON Schema format.
+Conversion succeeds and omits custom refinements from the generated JSON
+Schema. Validate data with the original Ack schema when those rules matter.
 
 ```dart
-// Cannot convert
 final schema = Ack.string().refine((s) => s.startsWith('ACK_'));
-
-// Validate with ACK schema instead
+final jsonSchema = schema.toJsonSchemaBuilder();
 final result = schema.safeParse(data);
 ```
-
-ACK still remains the authoritative runtime validator for refinements and
-other logic that JSON Schema cannot represent.
 
 ### Target Schema Support
 

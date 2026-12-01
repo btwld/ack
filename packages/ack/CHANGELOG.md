@@ -1,5 +1,7 @@
 ## Unreleased
 
+* List the MCP adapter among the related packages.
+
 ### Breaking
 
 * **Breaking:** International hostname and email format checks no longer
