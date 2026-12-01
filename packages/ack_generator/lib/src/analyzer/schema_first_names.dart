@@ -30,9 +30,11 @@ String? ackSchemaFirstFieldNameProblem(
   if (key.startsWith('_')) {
     return "cannot start with '_' (private Dart member).";
   }
-  if (!RegExp(r'^[A-Za-z$][A-Za-z0-9_$]*$').hasMatch(key) ||
-      isDartReservedWord(key)) {
+  if (!RegExp(r'^[A-Za-z$][A-Za-z0-9_$]*$').hasMatch(key)) {
     return 'cannot be represented as a Dart field name.';
+  }
+  if (isDartReservedWord(key)) {
+    return 'maps to the reserved Dart word "$key".';
   }
   if (key == 'dynamic') {
     return 'shadows the dynamic type used by generated JSON methods.';

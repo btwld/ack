@@ -1031,7 +1031,7 @@ $_head
 @Schemable()
 final userSchema = Ack.object({'_class': Ack.string()});
 ''',
-      ['userSchema._class', 'cannot be represented as a Dart field name'],
+      ['userSchema._class', 'reserved Dart word'],
     );
   });
 

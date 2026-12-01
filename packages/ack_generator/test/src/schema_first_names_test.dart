@@ -34,7 +34,7 @@ void main() {
       if (!entry.value.isReservedWord) continue;
       expect(
         ackSchemaFirstFieldNameProblem(entry.key, capturesExtras: false),
-        'cannot be represented as a Dart field name.',
+        startsWith('maps to the reserved Dart word'),
         reason: entry.key,
       );
     }

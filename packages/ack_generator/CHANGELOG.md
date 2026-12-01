@@ -2,6 +2,9 @@
 
 ### Breaking
 
+* **Breaking:** Use the configured shared part builder instead of the
+  generator's old direct `ackModelBuilder` export.
+
 * **Breaking:** Generated `Set<T>` fields reject duplicate JSON values.
 * **Breaking:** A stored discriminator uses its configured JSON key once.
   Schema-first discriminator getters use lowerCamelCase.
