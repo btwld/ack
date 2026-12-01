@@ -144,6 +144,10 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
     SchemaContext context,
   ) => validateRuntimeWithContext(value, context);
 
+  /// The default that can supply this schema's input on parse.
+  @internal
+  DefaultSchema<Boundary, Object>? get parseDefault => null;
+
   /// Validates that [value] is a valid runtime value for this schema.
   ///
   /// This is the single source of truth for runtime invariants. Subclasses
@@ -190,7 +194,7 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
         if (violation != null) constraintViolations.add(violation);
       } catch (error, stackTrace) {
         return _failFromThrown(
-          'Constraint "${constraint.constraintKey}" threw: $error',
+          'Constraint "${constraint.constraintKey}" failed.',
           context,
           error,
           stackTrace,
@@ -219,7 +223,7 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
         isValid = refinement.validate(value);
       } catch (error, stackTrace) {
         return _failFromThrown(
-          'Refinement threw: $error',
+          'Refinement failed.',
           context,
           error,
           stackTrace,
@@ -329,21 +333,13 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   });
 
   /// Marks the schema as nullable.
-  AckSchema<Boundary, Runtime> nullable({bool value = true}) {
-    if (isNullable == value) return this;
-    return withRuntimeConfig(isNullable: value);
-  }
+  AckSchema<Boundary, Runtime> nullable({bool value = true});
 
   /// Marks the schema as optional so the field can be omitted from an object.
-  AckSchema<Boundary, Runtime> optional({bool value = true}) {
-    if (isOptional == value) return this;
-    return withRuntimeConfig(isOptional: value);
-  }
+  AckSchema<Boundary, Runtime> optional({bool value = true});
 
   /// Sets the description for the schema.
-  AckSchema<Boundary, Runtime> describe(String description) {
-    return withRuntimeConfig(description: description);
-  }
+  AckSchema<Boundary, Runtime> describe(String description);
 
   /// Wraps this schema in a [DefaultSchema] that supplies [defaultValue] when
   /// the parse input is `null`.
@@ -359,41 +355,38 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   }
 
   /// Adds a validation constraint to the schema.
-  AckSchema<Boundary, Runtime> withConstraint(Constraint<Runtime> constraint) {
-    return withRuntimeConfig(constraints: [...constraints, constraint]);
-  }
+  AckSchema<Boundary, Runtime> withConstraint(Constraint<Runtime> constraint);
 
   /// Adds validation constraints to the schema.
   AckSchema<Boundary, Runtime> withConstraints(
     List<Constraint<Runtime>> newConstraints,
-  ) {
-    return withRuntimeConfig(constraints: [...constraints, ...newConstraints]);
-  }
+  );
 
   /// Adds a custom validation check that runs after all other validations have
   /// passed for this schema.
   AckSchema<Boundary, Runtime> refine(
     bool Function(Runtime value) validate, {
     String message = 'The value did not pass the custom validation.',
-  }) {
-    final newRefinement = (validate: validate, message: message);
-    return withRuntimeConfig(refinements: [...refinements, newRefinement]);
-  }
+  });
 
   /// Adds a raw [constraint] to the schema.
   AckSchema<Boundary, Runtime> constrain(
     Constraint<Runtime> constraint, {
     String? message,
   }) {
+    _requireValidator(constraint);
+    final effectiveConstraint = message == null
+        ? constraint
+        : _ConstraintMessageOverride<Runtime>(constraint, message);
+    return withConstraint(effectiveConstraint);
+  }
+
+  void _requireValidator(Constraint<Runtime> constraint) {
     if (constraint is! Validator<Runtime>) {
       throw ArgumentError(
         'Constraint ${constraint.runtimeType} must implement Validator<Runtime>.',
       );
     }
-    final effectiveConstraint = message == null
-        ? constraint
-        : _ConstraintMessageOverride<Runtime>(constraint, message);
-    return withConstraint(effectiveConstraint);
   }
 
   // ---------------------------------------------------------------------------
@@ -426,19 +419,14 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
     try {
       return parseWithContext(value, context);
     } catch (error, stackTrace) {
-      return _failFromThrown(
-        'Validation threw: $error',
-        context,
-        error,
-        stackTrace,
-      );
+      return _failFromThrown('Validation failed.', context, error, stackTrace);
     }
   }
 
   /// Parses and validates a value, then maps the validated value to [TOut].
   SchemaResult<TOut> safeParseAs<TOut extends Object>(
     Object? value,
-    TOut Function(Runtime? validated) map, {
+    TOut? Function(Runtime? validated) map, {
     String? debugName,
   }) {
     final result = safeParse(value, debugName: debugName);
@@ -453,7 +441,7 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
       _rethrowIfError(e, st);
       return SchemaResult.fail(
         SchemaTransformError(
-          message: 'Transformation failed: ${e.toString()}',
+          message: 'Transformation failed.',
           context: _createRootContext(
             value,
             debugName: debugName,
@@ -488,7 +476,7 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
       _rethrowIfError(e, st);
       return SchemaResult.fail(
         SchemaEncodeError.encoderThrew(
-          message: 'Encoder threw: ${e.toString()}',
+          message: 'Encoder failed.',
           context: context,
           cause: e,
           stackTrace: st,
@@ -509,22 +497,13 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
     return result.getOrThrow();
   }
 
-  static final _rootNames = <Type, String>{};
-
   SchemaContext _createRootContext(
     Object? value, {
     String? debugName,
     required SchemaOperation operation,
   }) {
     return SchemaContext(
-      name:
-          debugName ??
-          _rootNames.putIfAbsent(
-            runtimeType,
-            () => '$runtimeType'
-                .replaceFirst(RegExp(r'Schema$'), '')
-                .toLowerCase(),
-          ),
+      name: debugName ?? schemaTypeName,
       schema: this,
       value: value,
       operation: operation,
@@ -542,7 +521,8 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   @protected
   bool baseFieldsEqual(AckSchema<dynamic, dynamic> other) {
     const iterableEq = IterableEquality<Object?>();
-    return isNullable == other.isNullable &&
+    return runtimeType == other.runtimeType &&
+        isNullable == other.isNullable &&
         isOptional == other.isOptional &&
         description == other.description &&
         iterableEq.equals(
@@ -633,28 +613,91 @@ final class _ConstraintMessageOverride<T extends Object> extends Constraint<T>
   int get hashCode => Object.hash(runtimeType, inner, customMessage);
 }
 
-/// Returns `true` if [value] is composed entirely of JSON-safe primitives
-/// (`null`, finite `num`, `bool`, `String`, `List`, string-keyed `Map`),
-/// recursively without allocating intermediate collections.
-bool _isJsonSafe(Object? value) {
-  if (value == null) return true;
-  if (value is num) return value.isFinite;
-  if (value is bool || value is String) return true;
-  if (value is List) {
-    for (final item in value) {
-      if (!_isJsonSafe(item)) return false;
-    }
-    return true;
+// Wrapper contexts stay at the same input path. A lazy invocation restarts
+// the collection count because its own maxDepth bounds recursive invocations.
+int _collectionDepth(SchemaContext context) {
+  var depth = 0;
+  for (
+    var current = context;
+    current.parent != null;
+    current = current.parent!
+  ) {
+    if (current is _LazyRecursionContext) break;
+    if (!current.omitPathSegment) depth++;
   }
-  if (value is Map) {
-    for (final entry in value.entries) {
-      if (entry.key is! String || !_isJsonSafe(entry.value)) {
-        return false;
-      }
+  return depth;
+}
+
+SchemaResult<T>? _checkCollectionDepth<T extends Object>(
+  SchemaContext context,
+) => _collectionDepth(context) < maxInputCollectionDepth
+    ? null
+    : SchemaResult.fail(_collectionDepthError(context));
+
+SchemaError _collectionDepthError(
+  SchemaContext context, [
+  CollectionDepthException? failure,
+]) {
+  if (failure != null) {
+    if (failure.path.isEmpty && !identical(context.value, failure.value)) {
+      context = context.createChild(
+        name: context.name,
+        schema: context.schema,
+        value: failure.value,
+        omitPathSegment: true,
+      );
     }
-    return true;
+    for (final (segment, value) in failure.path) {
+      context = context.createChild(
+        name: '$segment',
+        schema: context.schema,
+        value: value,
+      );
+    }
   }
-  return false;
+  return SchemaConstraintsError(
+    constraints: [
+      ConstraintError(
+        constraint: const _MaxCollectionDepthConstraint(),
+        message:
+            'Input exceeds the maximum collection depth of '
+            '$maxInputCollectionDepth.',
+        context: {'maxDepth': maxInputCollectionDepth},
+      ),
+    ],
+    context: context,
+  );
+}
+
+final class _MaxCollectionDepthConstraint extends Constraint<Object> {
+  const _MaxCollectionDepthConstraint()
+    : super(
+        constraintKey: 'max_collection_depth',
+        description: 'Maximum collection nesting depth.',
+      );
+}
+
+SchemaResult<Object> _checkJsonCollections(
+  Object value,
+  SchemaContext context, {
+  required bool copy,
+  required String invalidMessage,
+}) {
+  try {
+    final result = walkJsonCollections(
+      value,
+      copy: copy,
+      depth: _collectionDepth(context),
+    );
+    if (!identical(result, nonJsonCollectionValue)) {
+      return SchemaResult.ok(result);
+    }
+    return SchemaResult.fail(
+      SchemaValidationError(message: invalidMessage, context: context),
+    );
+  } on CollectionDepthException catch (error) {
+    return SchemaResult.fail(_collectionDepthError(context, error));
+  }
 }
 
 /// Safely converts a value into a [JsonMap]. Returns `null` if the value is

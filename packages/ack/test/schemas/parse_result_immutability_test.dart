@@ -1,6 +1,8 @@
 import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
+enum _Color { red, green }
+
 void main() {
   group('Parse Result Immutability', () {
     group('ObjectSchema', () {
@@ -98,6 +100,103 @@ void main() {
 
         expect(() => result.add({}), throwsUnsupportedError);
         expect(() => first['name'] = 'Other', throwsUnsupportedError);
+      });
+    });
+
+    group('Defaults', () {
+      final nestedList = Ack.list(Ack.list(Ack.integer())).withDefault([
+        [1, 2],
+      ]);
+
+      void expectImmutableNestedList(Object? value) {
+        expect(value, isA<List<List<int>>>());
+        final list = value as List<List<int>>;
+        expect(list, [
+          [1, 2],
+        ]);
+        expect(() => list.add([3]), throwsUnsupportedError);
+        expect(() => list.single.add(3), throwsUnsupportedError);
+        expect(() => list.single[0] = 3, throwsUnsupportedError);
+      }
+
+      test('root defaults preserve immutable nested list types', () {
+        expectImmutableNestedList(nestedList.parse(null));
+      });
+
+      test('enum list defaults preserve their element type', () {
+        final schema = Ack.list(Ack.enumValues(_Color.values))
+            .withDefault([_Color.red]);
+        final result = schema.parse(null)!;
+
+        expect(result, isA<List<_Color>>());
+        expect(() => result.add(_Color.green), throwsUnsupportedError);
+      });
+
+      test('omitted object fields receive deeply immutable defaults', () {
+        final result = Ack.object({'field': nestedList}).parse({})!;
+        expectImmutableNestedList(result['field']);
+      });
+
+      test('map values receive deeply immutable defaults', () {
+        final result = Ack.map(nestedList).parse({'field': null})!;
+        expectImmutableNestedList(result['field']);
+      });
+
+      test('list items receive deeply immutable defaults', () {
+        final result = Ack.list(nestedList).parse([null])!;
+        expectImmutableNestedList(result.single);
+      });
+
+      test('typed map defaults keep immutable nested values', () {
+        final schema = Ack.map(Ack.list(Ack.list(Ack.integer()))).withDefault({
+          'field': [
+            [1, 2],
+          ],
+        });
+        final result = schema.parse(null)!;
+
+        expect(result, isA<Map<String, List<List<int>>?>>());
+        expect(() => result.clear(), throwsUnsupportedError);
+        expectImmutableNestedList(result['field']);
+      });
+
+      test('codec defaults preserve the immutable output schema result', () {
+        final schema = Ack.string()
+            .codec<List<List<int>>>(
+              decode: (_) => [
+                [1, 2],
+              ],
+              encode: (_) => 'value',
+              output: Ack.list(Ack.list(Ack.integer())),
+            )
+            .withDefault([
+              [1, 2],
+            ]);
+
+        expectImmutableNestedList(schema.parse(null));
+      });
+
+      test('identity codecs keep the typed immutable input default', () {
+        final schema = nestedList.codec<List<List<int>>>(
+          decode: (value) => value,
+          encode: (value) => value,
+        );
+
+        expectImmutableNestedList(schema.parse(null));
+      });
+
+      test('collections decoded from input defaults are unmodifiable', () {
+        final decoded = <int>[1];
+        final schema = Ack.list(Ack.integer())
+            .withDefault([1])
+            .codec<List<int>>(decode: (_) => decoded, encode: (value) => value);
+        final result = schema.parse(null)!;
+
+        expect(result, isA<List<int>>());
+        expect(() => result.add(2), throwsUnsupportedError);
+        expect(() => result[0] = 2, throwsUnsupportedError);
+        decoded[0] = 3;
+        expect(result, [1]);
       });
     });
 

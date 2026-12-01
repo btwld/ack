@@ -37,6 +37,11 @@ requires a nullable property; encoding writes the default for a missing or
 null defaulted field. This keeps omission and null distinct on the wire, at the
 cost of a beta.2 break for schemas that relied on null selecting the default.
 
+A codec or transform applied to a defaulted schema passes the input default
+through its decoder. The enclosing object still decides when omission or
+explicit null triggers the default. Generated field wrappers continue to use
+the field declaration's presence policy.
+
 Refines: [field presence and unknown keys](#field-presence-and-unknown-keys).
 Contract: [default values](docs/core-concepts/configuration.mdx#default-values).
 

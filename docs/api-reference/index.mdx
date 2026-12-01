@@ -147,7 +147,7 @@ Schema for validating strings. See [String Validation](../core-concepts/validati
 ### Pattern Matching
 
 - `matches(String pattern, {String? example, String? message})`: Must match a regex pattern. Patterns are not automatically anchored — use `^...$` for full-string matching. See [String validation](../core-concepts/validation.mdx#string-constraints) for details.
-- `contains(String pattern, {String? example, String? message})`: Must contain the pattern anywhere in the string.
+- `contains(String substring, {String? example, String? message})`: Must contain the literal substring.
 - `startsWith(String value)`: Must start with `value`.
 - `endsWith(String value)`: Must end with `value`.
 

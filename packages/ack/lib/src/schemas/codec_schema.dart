@@ -96,17 +96,22 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
   }
 
   @override
+  DefaultSchema<Boundary, Object>? get parseDefault =>
+      isGeneratedField ? null : inputSchema.parseDefault;
+
+  @override
   @protected
   SchemaResult<Runtime> parseWithContext(Object? value, SchemaContext context) {
     final nullResult = handleNullInput(value, context);
-    if (nullResult != null) return nullResult;
+    if (nullResult != null && parseDefault == null) return nullResult;
 
     final inputResult = inputSchema.parseWithContext(value, context);
     if (inputResult.isFail) {
       return SchemaResult.fail(inputResult.getError());
     }
 
-    final intermediate = inputResult.getOrNull()!;
+    final intermediate = inputResult.getOrNull();
+    if (intermediate == null) return SchemaResult.ok(null);
 
     final Runtime runtime;
     try {
@@ -115,7 +120,7 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
       _rethrowIfError(e, st);
       return SchemaResult.fail(
         SchemaTransformError(
-          message: 'Codec decode failed: ${e.toString()}',
+          message: 'Codec decode failed.',
           context: context,
           cause: e,
           stackTrace: st,
@@ -123,7 +128,23 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
       );
     }
 
-    return validateRuntimeWithContext(runtime, context);
+    if (value != null || identical(runtime, intermediate)) {
+      return validateRuntimeWithContext(runtime, context);
+    }
+
+    try {
+      final copy = copyDecodedDefaultCollections(runtime);
+      // Opaque codec outputs can require a type the generic copier cannot
+      // preserve. The declared output schema still governs those values.
+      return validateRuntimeWithContext(
+        copy is Runtime ? copy : runtime,
+        context,
+      );
+    } on CollectionCopyException catch (error) {
+      return SchemaResult.fail(
+        SchemaValidationError(message: error.toString(), context: context),
+      );
+    }
   }
 
   @override
@@ -180,7 +201,7 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
       _rethrowIfError(e, st);
       return SchemaResult.fail(
         SchemaEncodeError.encoderThrew(
-          message: 'Codec encode failed: ${e.toString()}',
+          message: 'Codec encode failed.',
           context: context,
           cause: e,
           stackTrace: st,

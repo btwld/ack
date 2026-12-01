@@ -108,7 +108,7 @@ void main() {
       expect(result.isFail, isTrue);
       final error = result.getError();
       expect(error, isA<SchemaValidationError>());
-      expect(error.message, contains('Refinement threw'));
+      expect(error.message, 'Refinement failed.');
       expect(error.name, 'explosiveField');
       expect(error.value, 'value');
       expect(error.cause, isA<FormatException>());

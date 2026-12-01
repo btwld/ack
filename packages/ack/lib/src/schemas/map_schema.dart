@@ -54,6 +54,11 @@ final class MapSchema<ValueBoundary extends Object, ValueRuntime extends Object>
       );
     }
 
+    final depthFailure = _checkCollectionDepth<Map<String, ValueRuntime?>>(
+      context,
+    );
+    if (depthFailure != null) return depthFailure;
+
     final isEncode = context.operation == SchemaOperation.encode;
     final typed = <String, ValueRuntime?>{};
     final errors = <SchemaError>[];
@@ -140,7 +145,7 @@ final class MapSchema<ValueBoundary extends Object, ValueRuntime extends Object>
         _rethrowIfError(e, st);
         errors.add(
           SchemaEncodeError.encoderThrew(
-            message: 'Map value "$key" encoder threw: $e',
+            message: 'Map value "$key" encoder failed.',
             context: itemCtx,
             cause: e,
             stackTrace: st,

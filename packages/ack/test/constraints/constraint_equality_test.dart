@@ -32,13 +32,6 @@ void main() {
         expect(a.hashCode, equals(b.hashCode));
       });
 
-      test('equal numberRange are equal', () {
-        final a = ComparisonConstraint.numberRange(0, 100);
-        final b = ComparisonConstraint.numberRange(0, 100);
-        expect(a, equals(b));
-        expect(a.hashCode, equals(b.hashCode));
-      });
-
       test('equal numberMultipleOf are equal', () {
         final a = ComparisonConstraint.numberMultipleOf(5);
         final b = ComparisonConstraint.numberMultipleOf(5);

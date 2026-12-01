@@ -826,8 +826,10 @@ void main() {
     }
   });
 
-  test('constructor defaults retain their original runtime constraints', () {
-    expect(InvalidDefaultSchema.safeParse({}).isFail, isTrue);
+  test('generated defaults retain their runtime constraints when resolved', () {
+    final parse = InvalidDefaultSchema.safeParse({});
+    expect(parse.isFail, isTrue);
+    expect(parse.getError().toString(), contains('Too short. Minimum 5 characters, got 1.'));
     expect(InvalidDefaultSchema.safeEncode(InvalidDefault()).isFail, isTrue);
   });
 

@@ -16,7 +16,9 @@ Applies a custom `Constraint<T>` that also implements `Validator<T>`. See the [C
 
 ## String constraints
 
-Apply these to [`Ack.string()`](./schemas.mdx#string) schemas.
+Apply these to [`Ack.string()`](./schemas.mdx#string) schemas. Length
+constraints count Unicode code points. For example, `😀` counts as one,
+and a base letter followed by a combining mark counts as two.
 
 ### `minLength(int min)`
 Requires at least `min` characters.
@@ -59,14 +61,12 @@ Ack.string()
 Ack.string().matches(r'[0-9]+')  // Matches "abc123xyz" ⚠️
 ```
 
-### `contains(String pattern, {String? example, String? message})`
-Requires `pattern` to appear somewhere in the string.
-```dart
-// Password must contain at least one uppercase letter
-Ack.string().contains(r'[A-Z]')
+### `contains(String substring, {String? example, String? message})`
+Requires a literal substring. Use `matches` for regular expressions.
 
-// Password must contain at least one digit
-Ack.string().contains(r'[0-9]')
+```dart
+Ack.string().contains('.') // Matches "a.b"
+Ack.string().matches(r'[A-Z]') // Matches "Password"
 ```
 
 ### `email()`
@@ -91,7 +91,8 @@ Ack.string().datetime()
 ```
 
 ### `time()`
-Requires a valid time string in `HH:MM:SS` format.
+Requires a 24-hour time string in `HH:MM:SS` format with no offset or
+fractional seconds. JSON Schema export uses a `pattern` for this same rule.
 ```dart
 Ack.string().time()
 ```
@@ -229,7 +230,7 @@ Ack.number().lessThan(100) // < 100
 ```
 
 ### `multipleOf(num factor)`
-Requires a value that is a multiple of `factor`. Integer checks are exact; doubles use a small scale-relative tolerance, so round accumulated floating-point sums (or validate integer units such as cents) before parsing.
+Requires a value that is a multiple of `factor`. The check uses exact arithmetic on the decimal representation. Round accumulated floating-point sums or validate integer units such as cents.
 ```dart
 Ack.integer().multipleOf(5) // Must be divisible by 5
 Ack.double().multipleOf(0.5) // Use factors that avoid floating point rounding issues

@@ -18,7 +18,7 @@ void main() {
               .constraints
               .first
               .message,
-          'Must be greater than 5, got 5.',
+          'Must be greater than 5.',
         );
       });
 
@@ -31,7 +31,7 @@ void main() {
               .constraints
               .first
               .message,
-          'Must be greater than 5, got 4.',
+          'Must be greater than 5.',
         );
       });
     });
@@ -56,7 +56,7 @@ void main() {
               .constraints
               .first
               .message,
-          'Must be at least 5, got 4.',
+          'Must be at least 5.',
         );
       });
     });
@@ -76,7 +76,7 @@ void main() {
               .constraints
               .first
               .message,
-          'Must be less than 5, got 5.',
+          'Must be less than 5.',
         );
       });
 
@@ -89,7 +89,7 @@ void main() {
               .constraints
               .first
               .message,
-          'Must be less than 5, got 6.',
+          'Must be less than 5.',
         );
       });
     });
@@ -114,7 +114,7 @@ void main() {
               .constraints
               .first
               .message,
-          'Must be at most 5, got 6.',
+          'Must be at most 5.',
         );
       });
     });
@@ -134,7 +134,7 @@ void main() {
               .constraints
               .first
               .message,
-          'Must be positive, but got 0.',
+          'Must be positive.',
         );
       });
 
@@ -147,7 +147,7 @@ void main() {
               .constraints
               .first
               .message,
-          'Must be positive, but got -1.',
+          'Must be positive.',
         );
       });
     });
@@ -167,7 +167,7 @@ void main() {
               .constraints
               .first
               .message,
-          'Must be negative, but got 0.',
+          'Must be negative.',
         );
       });
 
@@ -180,7 +180,7 @@ void main() {
               .constraints
               .first
               .message,
-          'Must be negative, but got 1.',
+          'Must be negative.',
         );
       });
     });
@@ -200,7 +200,7 @@ void main() {
               .constraints
               .first
               .message,
-          'Must be a multiple of 5. 11 is not.',
+          'Must be a multiple of 5.',
         );
       });
 
@@ -406,7 +406,7 @@ void main() {
               .constraints
               .first
               .message,
-          'Value must be between -$maxSafeInteger and $maxSafeInteger, but was ${maxSafeInteger + 1}.',
+          'Value must be between -$maxSafeInteger and $maxSafeInteger.',
         );
       });
 

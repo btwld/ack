@@ -16,6 +16,7 @@ final class DiscriminatedObjectSchema<T extends Object>
     with FluentSchema<JsonMap, T, DiscriminatedObjectSchema<T>> {
   final String discriminatorKey;
   final Map<String, AckSchema<JsonMap, T>> schemas;
+  final _effectiveBranches = <(String, bool), AckSchema<JsonMap, T>>{};
 
   DiscriminatedObjectSchema({
     required this.discriminatorKey,
@@ -157,7 +158,7 @@ final class DiscriminatedObjectSchema<T extends Object>
           SchemaValidationError(
             message:
                 'Discriminated branch "$discValue" decoded a map runtime with '
-                'conflicting "$discriminatorKey" value: $existing.',
+                'conflicting "$discriminatorKey" value.',
             context: context,
           ),
         );
@@ -241,7 +242,7 @@ final class DiscriminatedObjectSchema<T extends Object>
 
       return SchemaResult.fail(
         SchemaEncodeError.encoderThrew(
-          message: 'Discriminated branch "$discValue" threw: $e',
+          message: 'Discriminated branch "$discValue" encoder failed.',
           context: branchCtx,
           cause: e,
           stackTrace: st,
@@ -257,7 +258,7 @@ final class DiscriminatedObjectSchema<T extends Object>
         SchemaEncodeError.typeMismatch(
           message:
               'Discriminated branch "$discValue" emitted a '
-              'conflicting "$discriminatorKey" value: $existing.',
+              'conflicting "$discriminatorKey" value.',
           context: branchCtx,
         ),
       );
@@ -292,14 +293,19 @@ final class DiscriminatedObjectSchema<T extends Object>
       );
     }
 
-    final effective = effectiveDiscriminatedBranch(
-      discriminatorKey: discriminatorKey,
-      discriminatorValue: discriminatorValue,
-      branchSchema: branchSchema,
-      optionalDiscriminator: optionalDiscriminator,
+    return _effectiveBranches.putIfAbsent(
+      (discriminatorValue, optionalDiscriminator),
+      () {
+        final effective = effectiveDiscriminatedBranch(
+          discriminatorKey: discriminatorKey,
+          discriminatorValue: discriminatorValue,
+          branchSchema: branchSchema,
+          optionalDiscriminator: optionalDiscriminator,
+        );
+        return _withRuntimeDiscriminator(effective, discriminatorValue)
+            as AckSchema<JsonMap, T>;
+      },
     );
-    return _withRuntimeDiscriminator(effective, discriminatorValue)
-        as AckSchema<JsonMap, T>;
   }
 
   AnyAckSchema _withRuntimeDiscriminator(

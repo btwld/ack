@@ -30,7 +30,7 @@ Ack ships codecs for the most common boundary conversions:
 
 | Factory | Boundary ↔ Runtime | Runtime invariant |
 | --- | --- | --- |
-| `Ack.date()` | ISO `YYYY-MM-DD` `String` ↔ `DateTime` | local midnight (no time-of-day) |
+| `Ack.date()` | ISO `YYYY-MM-DD` `String` ↔ `DateTime` | local `DateTime(year, month, day)` |
 | `Ack.datetime()` | ISO 8601 `String` ↔ `DateTime` | must be UTC; leap-second strings are rejected |
 | `Ack.uri()` | `String` ↔ `Uri` | absolute URI (scheme + host) |
 | `Ack.duration()` | milliseconds `int` ↔ `Duration` | whole milliseconds |
@@ -84,6 +84,10 @@ final trimmed = Ack.string().codec<String>(
   encode: (s) => s,
 );
 ```
+
+`Ack.date()` and its `min()` and `max()` bounds accept the value from
+`DateTime(year, month, day)` in the local time zone. On days that skip
+midnight, Dart may construct this value with a later time of day.
 
 ## Encoding back to the boundary
 

@@ -28,11 +28,13 @@ sealed class SchemaError {
     return '$message at path: $path';
   }
 
+  /// Serializes the error for diagnostics, including the input and cause.
   Map<String, Object?> toMap() {
     return {
       'message': message,
       'name': name,
       'value': value,
+      'cause': cause?.toString(),
       'schemaType': schema.schemaTypeName,
       'path': path,
     };
@@ -40,13 +42,81 @@ sealed class SchemaError {
 
   @override
   String toString() {
-    final loc = context.name;
-    final val = context.value;
-    final trace = stackTrace != null ? '\n$stackTrace' : '';
-    final causeMsg = cause != null ? '\nCaused by: $cause' : '';
-
-    return 'Validation failed for "$loc" with value "${val ?? 'null'}": $message$causeMsg$trace';
+    final detail = cause == null ? '' : ' (callback threw)';
+    return _singleLine('$path: $message$detail');
   }
+
+  static String _singleLine(String text) =>
+      text.replaceAll('\r', r'\r').replaceAll('\n', r'\n');
+}
+
+/// Reuses a cached failure at a different validation site.
+@internal
+SchemaError rebaseSchemaError(
+  SchemaError error,
+  SchemaContext root,
+  SchemaContext replacement,
+) {
+  final contexts = Map<SchemaContext, SchemaContext>.identity()
+    ..[root] = replacement;
+
+  SchemaContext rebaseContext(SchemaContext context) {
+    final cached = contexts[context];
+    if (cached != null) return cached;
+    final parent = context.parent;
+    if (parent == null) return replacement;
+    final rebased = rebaseContext(parent).createChild(
+      name: context.name,
+      schema: context.schema,
+      value: context.value,
+      pathSegment: context.pathSegment,
+      omitPathSegment: context.omitPathSegment,
+    );
+    contexts[context] = rebased;
+    return rebased;
+  }
+
+  SchemaError rebase(SchemaError error) {
+    final context = rebaseContext(error.context);
+    return switch (error) {
+      TypeMismatchError() => TypeMismatchError(
+        expectedType: error._expectedJsonType,
+        actualType: error._actualJsonType,
+        context: context,
+      ),
+      SchemaConstraintsError() => SchemaConstraintsError(
+        constraints: error.constraints,
+        context: context,
+      ),
+      SchemaNestedError() => SchemaNestedError(
+        errors: [for (final child in error.errors) rebase(child)],
+        context: context,
+      ),
+      SchemaTransformError() => SchemaTransformError(
+        message: error.message,
+        cause: error.cause,
+        stackTrace: error.stackTrace,
+        context: context,
+      ),
+      SchemaEncodeError() => SchemaEncodeError._(
+        kind: error.kind,
+        message: error.message,
+        cause: error.cause,
+        stackTrace: error.stackTrace,
+        propertyKey: error.propertyKey,
+        context: context,
+      ),
+      JsonSchemaValidationError() => error.withContext(context),
+      SchemaValidationError() => SchemaValidationError(
+        message: error.message,
+        cause: error.cause,
+        stackTrace: error.stackTrace,
+        context: context,
+      ),
+    };
+  }
+
+  return rebase(error);
 }
 
 @immutable
@@ -116,6 +186,20 @@ final class SchemaNestedError extends SchemaError {
 
   const SchemaNestedError({required this.errors, required super.context})
     : super('One or more nested schemas failed validation.');
+
+  Iterable<String> _leafLines() sync* {
+    for (final error in errors) {
+      if (error is SchemaNestedError && error.errors.isNotEmpty) {
+        yield* error._leafLines();
+      } else {
+        yield error.toString();
+      }
+    }
+  }
+
+  @override
+  String toString() =>
+      errors.isEmpty ? super.toString() : _leafLines().join('\n');
 
   @override
   Map<String, Object?> toMap() {

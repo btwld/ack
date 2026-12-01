@@ -57,7 +57,14 @@ final class BoundarySchema extends AckSchema<JsonMap, JsonMap>
     if (result.isFail) return SchemaResult.fail(result.getError());
 
     // Copying also canonicalizes any string-keyed map to a JsonMap.
-    final copy = deepUnmodifiableCopy(value);
+    final Object? copy;
+    try {
+      copy = copyValidatedCollections(value);
+    } on CollectionCycleException catch (error) {
+      return SchemaResult.fail(
+        SchemaValidationError(message: error.toString(), context: context),
+      );
+    }
     if (copy is! JsonMap) {
       return SchemaResult.fail(
         _buildTypeMismatch(

@@ -91,7 +91,7 @@ final class EnumSchema<T extends Enum> extends AckSchema<String, T>
     if (!values.contains(value)) {
       return SchemaResult.fail(
         SchemaValidationError(
-          message: 'Enum value $value is not part of the schema values.',
+          message: 'Value is not part of the schema enum.',
           context: context,
         ),
       );

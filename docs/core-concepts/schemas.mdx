@@ -29,6 +29,14 @@ if (result.isOk) {
 }
 ```
 
+Parse and encode allow up to 100 nested collections along each path they
+traverse, including the outermost collection. A depth violation reports a
+`max_collection_depth` constraint failure at the offending path. Recursive
+`Ack.lazy` calls count toward the lazy schema's own `maxDepth` and restart
+the collection limit. A single recursive reference can traverse up to
+`maxDepth * 100` nested collections through its invocations. The Dart call
+stack can overflow before either configured limit is reached.
+
 ## Schema types
 
 ### String
@@ -308,6 +316,12 @@ defaulted fields. Parsing a present null still requires a nullable property.
 > **Distinguishing omitted vs. `null` in generated models (`JsonMaybe<T>`):** In raw map schemas (`Ack.object`), `map.containsKey('bio')` tells you whether `'bio'` was omitted or set to `null`. In class-first `@Schemable()` models, declare the field as `JsonMaybe<String>` (`JsonAbsent` when omitted, `JsonValue(null)` when explicitly `null`, `JsonValue('...')` when present) so `PATCH` requests round-trip both states accurately. See [Model Code Generation](./typesafe-schemas.mdx).
 
 ## Object schema operations
+
+Shape an object before calling `refine()`. The `pick`, `omit`, `partial`,
+`merge`, and `extend` methods throw `ArgumentError` if an operand already has
+an object-level refinement. When merging, the receiving schema determines the
+additional-property policy. Apply `strict()` or `passthrough()` to the
+result to set it explicitly.
 
 ### Extension
 

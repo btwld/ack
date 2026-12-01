@@ -16,6 +16,24 @@ final class _Dog {
 }
 
 void main() {
+  test('reuses the required and optional forms of an effective branch', () {
+    final schema = Ack.discriminated(
+      discriminatorKey: 'type',
+      schemas: {
+        'cat': Ack.object({'name': Ack.string()}),
+      },
+    );
+
+    final required = schema.effectiveBranch('cat');
+    final optional = schema.effectiveBranch('cat', optionalDiscriminator: true);
+    expect(schema.effectiveBranch('cat'), same(required));
+    expect(
+      schema.effectiveBranch('cat', optionalDiscriminator: true),
+      same(optional),
+    );
+    expect(required, isNot(same(optional)));
+  });
+
   group('DiscriminatedObjectSchema', () {
     late ObjectSchema catSchema;
     late ObjectSchema dogSchema;
@@ -290,7 +308,7 @@ void main() {
           expect(error, isA<SchemaValidationError>());
           expect(
             (error as SchemaValidationError).message,
-            contains('conflicting "type" value: dog'),
+            contains('conflicting "type" value'),
           );
         },
       );
@@ -737,7 +755,7 @@ void main() {
     });
 
     group('Equality', () {
-      test('supports equality across different generic type arguments', () {
+      test('equality requires the same generic type arguments', () {
         final branch = Ack.object({
           'type': Ack.literal('cat'),
           'name': Ack.string(),
@@ -754,9 +772,17 @@ void main() {
 
         expect(() => mapTyped == objectTyped, returnsNormally);
         expect(() => objectTyped == mapTyped, returnsNormally);
-        expect(mapTyped == objectTyped, isTrue);
-        expect(objectTyped == mapTyped, isTrue);
-        expect(mapTyped.hashCode, equals(objectTyped.hashCode));
+        expect(mapTyped == objectTyped, isFalse);
+        expect(objectTyped == mapTyped, isFalse);
+        expect(
+          mapTyped,
+          equals(
+            Ack.discriminated<JsonMap>(
+              discriminatorKey: 'type',
+              schemas: {'cat': branch},
+            ),
+          ),
+        );
       });
     });
 

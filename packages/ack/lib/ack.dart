@@ -75,6 +75,6 @@ export 'src/utils/collection_utils.dart'
         deepUnmodifiableCopy,
         deepUnmodifiableJsonMap;
 export 'src/validation/ack_exception.dart';
-export 'src/validation/schema_error.dart';
+export 'src/validation/schema_error.dart' hide rebaseSchemaError;
 // Validation results
 export 'src/validation/schema_result.dart';
