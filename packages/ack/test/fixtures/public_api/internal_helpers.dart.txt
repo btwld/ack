@@ -17,11 +17,4 @@ void main() {
   final parent = SchemaContext(name: 'root', schema: schema, value: 'value');
   parent.createChild(name: 'child', schema: schema, value: 'value');
   schema.toSchemaModel().withJsonSchemaKeywords({'title': 'item'});
-  SchemaContext.transparent(
-    name: 'item',
-    schema: schema,
-    value: 'value',
-    parent: parent,
-    operation: SchemaOperation.parse,
-  );
 }

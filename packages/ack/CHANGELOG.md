@@ -5,6 +5,9 @@
 * **Breaking:** `SchemaContext` is a `base` class and `createChild` is internal.
   Read the context from `SchemaError.context` when handling validation errors.
 
+* **Breaking:** `SchemaContext.transparent` is private. Ack creates transparent
+  contexts when validating wrapper schemas.
+
 * **Breaking:** Use `constrain(constraint)` to attach a custom constraint.
   `withConstraint` and `withConstraints` are now marked `@internal`.
   Chain `constrain` calls to attach multiple constraints.

@@ -88,6 +88,11 @@ void main() {
       result.stderr,
       contains("The getter 'omitPathSegment' isn't defined"),
     );
+    expect(result.stderr, contains("The getter 'isTransparent' isn't defined"));
+    expect(
+      result.stderr,
+      contains("Member not found: 'SchemaContext.transparent'"),
+    );
   });
 
   test('schema model rendering helpers are private', () async {
@@ -107,7 +112,6 @@ void main() {
       unorderedEquals([
         for (final name in [
           'withJsonSchemaKeywords',
-          'SchemaContext.transparent',
           'createChild',
           // Calls through StringSchema reach the mixin declarations.
           'withConstraint',

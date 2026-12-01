@@ -18,6 +18,14 @@ void checkChild(SchemaContext root) {
 
 void checkGetter(SchemaContext root) {
   print(root.omitPathSegment);
+  print(root.isTransparent);
+  SchemaContext.transparent(
+    name: 'wrapper',
+    schema: Ack.string(),
+    value: 'value',
+    parent: root,
+    operation: SchemaOperation.parse,
+  );
 }
 
 void main() {

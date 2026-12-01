@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
 import 'schemas/schema.dart';
+import 'utils/json_utils.dart';
 
 /// Represents the context in which a schema operation is occurring.
 @immutable
@@ -25,8 +26,7 @@ base class SchemaContext {
   }) : _omitPathSegment = false;
 
   /// Creates an internal wrapper context without adding a JSON Pointer token.
-  @internal
-  const SchemaContext.transparent({
+  const SchemaContext._transparent({
     required this.name,
     required this.schema,
     required this.value,
@@ -34,11 +34,6 @@ base class SchemaContext {
     required this.operation,
   }) : pathSegment = null,
        _omitPathSegment = true;
-
-  /// Escapes a JSON Pointer segment per RFC 6901.
-  static String _escapeJsonPointerSegment(String segment) {
-    return segment.replaceAll('~', '~0').replaceAll('/', '~1');
-  }
 
   /// The full JSON Pointer path (RFC 6901) from root to this context.
   String get path {
@@ -53,7 +48,7 @@ base class SchemaContext {
     }
 
     final segment = pathSegment ?? name;
-    final escapedSegment = _escapeJsonPointerSegment(segment);
+    final escapedSegment = escapeJsonPointerToken(segment);
 
     return parentPath == '#'
         ? '#/$escapedSegment'
@@ -90,19 +85,54 @@ base class SchemaContext {
   }
 }
 
+/// Marks an active lazy invocation separately from other wrapper contexts.
+final class _LazyRecursionContext extends SchemaContext {
+  const _LazyRecursionContext({
+    required super.name,
+    required super.schema,
+    required super.value,
+    required SchemaContext super.parent,
+    required super.operation,
+    required this.recursionToken,
+  }) : super._transparent();
+
+  final Object recursionToken;
+}
+
 /// Shared path plumbing for internal wrapper schemas.
 @internal
 extension SchemaContextTraversal on SchemaContext {
+  bool get isTransparent => _omitPathSegment;
+
+  Object? get lazyRecursionToken => switch (this) {
+    _LazyRecursionContext(:final recursionToken) => recursionToken,
+    _ => null,
+  };
+
   SchemaContext createTransparentChild({
     required String name,
     required AnyAckSchema schema,
     required Object? value,
     SchemaOperation? operation,
-  }) => SchemaContext.transparent(
-    name: name,
-    schema: schema,
-    value: value,
-    parent: this,
-    operation: operation ?? this.operation,
-  );
+    Object? lazyRecursionToken,
+  }) {
+    final childOperation = operation ?? this.operation;
+    if (lazyRecursionToken != null) {
+      return _LazyRecursionContext(
+        name: name,
+        schema: schema,
+        value: value,
+        parent: this,
+        operation: childOperation,
+        recursionToken: lazyRecursionToken,
+      );
+    }
+    return SchemaContext._transparent(
+      name: name,
+      schema: schema,
+      value: value,
+      parent: this,
+      operation: childOperation,
+    );
+  }
 }
