@@ -62,4 +62,12 @@ void main() {
       );
     },
   );
+
+  test('migration guide gives the NFKC opt-in for international formats', () {
+    final guide = _read('docs/getting-started/migration-guide.mdx');
+    final row = guide.split('\n').singleWhere((line) => line.contains('NFKC'));
+    expect(row, startsWith('|'));
+    expect(row, contains('`unicodeNormalizer: nfkc`'));
+    expect(row, contains('`package:unorm_dart`'));
+  });
 }
