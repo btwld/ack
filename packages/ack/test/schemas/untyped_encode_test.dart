@@ -28,7 +28,6 @@ void main() {
       {'values': {}},
       {'values': <String, String>{}},
     ),
-    ('list', Ack.list(erased), [[]], [<String>[]]),
     ('map', Ack.map(erased), {'a': []}, {'a': <String>[]}),
     ('anyOf list branch', Ack.anyOf([erased, Ack.string()]), [], <String>[]),
     (
@@ -57,6 +56,15 @@ void main() {
       expect(schema.safeEncode(decoded).getOrThrow(), expected);
     });
   }
+
+  test('list encodes an untyped literal item', () {
+    expect(Ack.list(erased).safeEncode([[]]).getOrThrow(), [<String>[]]);
+  });
+
+  test('list encodes a JSON-decoded item', () {
+    final decoded = (jsonDecode('[[]]') as List).cast<Object>();
+    expect(Ack.list(erased).safeEncode(decoded).getOrThrow(), [<String>[]]);
+  });
 
   test('an invalid nested runtime value remains a failure', () {
     final result = object.safeEncode({

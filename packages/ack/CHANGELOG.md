@@ -24,8 +24,8 @@
 * Object and discriminated object constraints and refinements receive
   validated runtime values during encoding, including coerced numbers and
   typed nested collections.
-* `safeEncode` validates untyped list and map inputs, including collections
-  from `jsonDecode`. Encode-time numeric coercion now works in nested schemas
+* `encode` and `safeEncode` validate untyped nested lists and maps, including
+  collections from `jsonDecode`, and apply numeric coercions in nested schemas
   on both the VM and the web.
 
 * Report a nonproductive JSON Schema reference cycle at the `$ref` that

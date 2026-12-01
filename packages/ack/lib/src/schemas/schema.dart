@@ -472,7 +472,7 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   /// non-null values. The null gate consults [acceptsNull] so subclasses
   /// with branch-level null policies (e.g. [AnyOfSchema]) can participate
   /// without overriding this public wrapper.
-  SchemaResult<Boundary> safeEncode(Object? value, {String? debugName}) {
+  SchemaResult<Boundary> safeEncode(Runtime? value, {String? debugName}) {
     final context = _createRootContext(
       value,
       debugName: debugName,
