@@ -103,7 +103,7 @@ void main() {
       } catch (e) {
         expect(e, isA<AckException>());
         final message = e.toString();
-        expect(message, contains('Validation failed'));
+        expect(message, '#: Constraints not met: Must be at least 0.');
       }
     });
 
