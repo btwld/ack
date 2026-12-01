@@ -71,8 +71,8 @@ final result = userSchema.safeParse(invalidData);
 
 if (result.isFail) {
   final error = result.getError();
-  print('Error Name: ${error.name}');         // Example: 'address'
-  print('Error Path: ${error.path}');         // Example: '#/address/city'
+  print('Error Name: ${error.name}');         // 'object' at the root
+  print('Error Path: ${error.path}');         // '#' at the root
   print('Failed Value: ${error.value}');      // Example: the invalid data
   print('Full Error: $error');               // Complete error details
 

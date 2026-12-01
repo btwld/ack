@@ -18,6 +18,8 @@
 
 ### Fixed
 
+* Show the root schema error name and JSON Pointer in the error-handling guide.
+
 * Compile public Dart examples and correct nullable result access.
 
 * Show the actual JSON Schema export and explain unknown keyword handling.
