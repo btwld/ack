@@ -2,6 +2,24 @@ import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('nullable raw schemas do not require a resource ID', () {
+    const model = AckRawSchemaModel(schema: {'type': 'string'}, nullable: true);
+    expect(model.toJsonSchema(), {
+      'anyOf': [
+        {'type': 'string'},
+        {'type': 'null'},
+      ],
+    });
+  });
+
+  test('nested schema model warnings report their JSON Pointer', () {
+    final model = Ack.object({
+      'a/b~c': Ack.object({'x': Ack.any()}),
+    }).toSchemaModel();
+    expect(model.allWarnings.single.path, '#/properties/a~1b~0c/properties/x');
+    expect(model.allWarnings.single.message, contains('JSON-safe values'));
+  });
+
   group('AckSchemaModel sealed variants', () {
     test('renders string constraints and const literals', () {
       const model = AckStringSchemaModel(

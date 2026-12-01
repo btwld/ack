@@ -148,8 +148,55 @@ sealed class AckSchemaModel {
   final String? description;
   final bool nullable;
   final Object? defaultValue;
+
+  /// Warnings attached directly to this schema model.
   final List<AckSchemaModelWarning> warnings;
   final Map<String, Object?> extensions;
+
+  /// Export warnings for this model and its descendants, with JSON Pointers
+  /// relative to this model's exported schema.
+  Iterable<AckSchemaModelWarning> get allWarnings => _warningsAt('#');
+
+  Iterable<AckSchemaModelWarning> _warningsAt(String path) sync* {
+    for (final warning in warnings) {
+      final localPath = warning.path;
+      yield AckSchemaModelWarning(
+        code: warning.code,
+        message: warning.message,
+        context: warning.context,
+        path: localPath == null
+            ? path
+            : localPath.startsWith('#')
+            ? '$path${localPath.substring(1)}'
+            : localPath,
+      );
+    }
+    switch (this) {
+      case AckObjectSchemaModel(:final properties, :final additionalProperties):
+        for (final entry in properties?.entries ?? const []) {
+          final key = escapeJsonPointerToken(entry.key);
+          yield* entry.value._warningsAt('$path/properties/$key');
+        }
+        if (additionalProperties case AckAdditionalPropertiesSchema(
+          :final schema,
+        )) {
+          yield* schema._warningsAt('$path/additionalProperties');
+        }
+      case AckArraySchemaModel(:final items?):
+        yield* items._warningsAt('$path/items');
+      case _AckCompositionSchemaModel(:final schemas):
+        final keyword = switch (this) {
+          AckAllOfSchemaModel() => 'allOf',
+          AckOneOfSchemaModel() => 'oneOf',
+          _ => 'anyOf',
+        };
+        for (var i = 0; i < schemas.length; i++) {
+          yield* schemas[i]._warningsAt('$path/$keyword/$i');
+        }
+      default:
+        break;
+    }
+  }
 
   _AckSchemaModelCommon get _common => _AckSchemaModelCommon(
     title: title,
@@ -299,14 +346,22 @@ sealed class AckSchemaModel {
 final class AckRawSchemaModel extends AckSchemaModel {
   const AckRawSchemaModel({
     required this.schema,
-    this._indexedSchemas = const {},
     super.title,
     super.description,
     super.nullable,
     super.defaultValue,
     super.warnings,
     super.extensions,
-  });
+  }) : _indexedSchemas = const {};
+
+  /// Creates a model for a resource already indexed by the importer.
+  @internal
+  const AckRawSchemaModel.indexed({
+    required this.schema,
+    required Set<Map<String, Object?>> indexedSchemas,
+    super.description,
+    super.nullable,
+  }) : _indexedSchemas = indexedSchemas;
 
   AckRawSchemaModel._(
     _AckSchemaModelCommon common, {
@@ -330,7 +385,7 @@ final class AckRawSchemaModel extends AckSchemaModel {
     const resourceKeywords = {r'$schema', r'$id', r'$defs', 'definitions'};
     final relocated = _relocateRootPointers(
       body,
-      Uri.parse(body[r'$id'] as String),
+      Uri.parse(body[r'$id'] as String? ?? ''),
       resourceKeywords,
       _indexedSchemas,
     );

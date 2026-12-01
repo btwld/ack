@@ -2,6 +2,9 @@
 
 ### Breaking
 
+* **Breaking:** The public `AckRawSchemaModel` constructor no longer accepts
+  the importer’s internal schema index.
+
 * **Breaking:** Imported `email` and `idn-email` format assertions now
   reject malformed quoting in the local part.
 
@@ -23,6 +26,11 @@
   `xn--` labels is built in.
 
 ### Fixed
+
+* Collect nested JSON Schema export warnings with JSON Pointers through
+  `AckSchemaModel.allWarnings`.
+* Export nullable raw schema models without a resource ID, and clarify why
+  an imported nullable item schema cannot be passed to `Ack.list`.
 
 * Accept year `0000` in imported `date` assertions, matching `date-time`.
 

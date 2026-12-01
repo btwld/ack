@@ -217,7 +217,7 @@ final class _SchemaModelBuilder {
         );
         return AckAllOfSchemaModel(
           schemas: [
-            AckRawSchemaModel(
+            AckRawSchemaModel.indexed(
               schema: _shareImportedResources(document, indexedSchemas),
               indexedSchemas: indexedSchemas,
             ),
@@ -230,7 +230,7 @@ final class _SchemaModelBuilder {
           },
         );
       }
-      return AckRawSchemaModel(
+      return AckRawSchemaModel.indexed(
         schema: schema.export2020Document(
           importIndex: importIndex,
           onSchema: indexedSchemas.add,
@@ -616,7 +616,9 @@ final class _SchemaModelBuilder {
 bool _admitsNull(AckSchemaModel model) {
   if (model.nullable || model.extensions.isNotEmpty) return true;
   return switch (model) {
-    AckRefSchemaModel() || AckRawSchemaModel() || AckNullSchemaModel() => true,
+    AckRefSchemaModel() ||
+    AckRawSchemaModel() ||
+    AckNullSchemaModel() => true,
     AckAnyOfSchemaModel(:final schemas) ||
     AckOneOfSchemaModel(:final schemas) => schemas.any(_admitsNull),
     AckAllOfSchemaModel(:final schemas) => schemas.every(_admitsNull),

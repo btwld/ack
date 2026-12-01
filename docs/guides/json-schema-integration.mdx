@@ -356,7 +356,7 @@ Use `toSchemaModel()` for a reusable, target-independent view of an Ack schema:
 final model = userSchema.toSchemaModel();
 final jsonSchemaMap = model.toJsonSchema();
 
-for (final warning in model.warnings) {
+for (final warning in model.allWarnings) {
   print('${warning.code}: ${warning.message}');
 }
 ```
@@ -543,9 +543,11 @@ The nested nullable-union shape is intentional for generic Draft-7 output and ma
 -   **Date/time range constraints:** Draft-7 has no standard `formatMinimum` or
     `formatMaximum` keywords. ACK validates `.min()` and `.max()` at runtime and
     records schema-model warnings instead of rendering non-standard keywords.
--   **List item nullability:** `Ack.list(...)` does not support nullable item
-    schemas yet. Make the list itself nullable with `Ack.list(item).nullable()`
-    when the whole field may be null.
+-   **List item nullability:** `Ack.list(item)` requires a schema that rejects
+    null items. An imported schema without an explicit non-null type may admit
+    null. Use `Ack.list(item.nullable(value: false))` to explicitly reject null elements,
+    or import the entire array schema to preserve nullable item behavior.
+    Use `Ack.list(item).nullable()` when the whole list may be null.
 -   **Discriminated branches:** `Ack.discriminated(...)` owns the discriminator.
     Branches may omit the discriminator field; compatible `Ack.literal(...)` or
     `Ack.enumString(...)` fields are accepted; generated branches expose the
