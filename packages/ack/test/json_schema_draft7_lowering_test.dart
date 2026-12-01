@@ -30,6 +30,41 @@ void main() {
     );
   });
 
+  for (final referenced in [false, true]) {
+    test(
+      'lowering rejects dependencies ${referenced ? 'behind a reference' : 'at the root'}',
+      () {
+        final document = {
+          'dependencies': {
+            'a': ['b'],
+          },
+        };
+        final schema = Ack.fromJsonSchema(
+          referenced
+              ? {
+                  r'$defs': {'a/b': document},
+                  r'$ref': r'#/$defs/a~1b',
+                }
+              : document,
+        );
+        expect(schema.safeParse({'a': 1}).isOk, isTrue);
+        final pointer = referenced
+            ? r'#/$defs/a~1b/dependencies'
+            : '#/dependencies';
+        expect(
+          schema.toJsonSchemaDraft7,
+          throwsA(
+            isA<UnsupportedError>().having(
+              (error) => error.message,
+              'message',
+              contains('"dependencies" at $pointer'),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   final cases =
       <
         ({

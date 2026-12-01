@@ -176,11 +176,11 @@ final class _ImportedNode {
   /// The Draft-7 representation of an imported node, used by
   /// `toJsonSchemaDraft7()`. 2020-12 assertions that cannot be lowered fail.
   Map<String, Object?> renderDraft7(String Function(_ImportedNode) refOf) {
-    // Draft-7 silently ignores these keywords (and applies `items` to the
-    // entire array instead of only the suffix after `prefixItems`). Until a
-    // semantics-preserving lowering exists, fail instead of changing which
-    // instances the exported schema accepts.
+    // Draft-7 treats `dependencies` as an assertion and ignores the 2020-12
+    // keywords below. It also applies `items` to the entire array when
+    // `prefixItems` is present. Reject lowering that would change validation.
     const unsupportedKeywords = {
+      'dependencies',
       'prefixItems',
       'dependentRequired',
       'dependentSchemas',

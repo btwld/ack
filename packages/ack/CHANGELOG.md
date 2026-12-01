@@ -10,6 +10,8 @@
 
 * **Breaking:** Draft-7 import rejects `dependencies` with
   `unsupported_keyword` instead of silently ignoring the assertion.
+  Draft-7 lowering also rejects `dependencies` in imported 2020-12 schemas
+  and reports the keyword's JSON Pointer.
 
 * **Breaking:** International hostname and email format checks no longer
   apply NFKC normalization by default. Pass `unicodeNormalizer: nfkc` from
