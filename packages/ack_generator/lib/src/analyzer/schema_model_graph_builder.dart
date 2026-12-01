@@ -363,6 +363,13 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
         );
       }
       final jsonKey = (entry.key as SimpleStringLiteral).value;
+      final fieldPath = '$path.$jsonKey';
+      if (ackSchemaFirstWireKeyProblem(jsonKey) case final problem?) {
+        throw InvalidGenerationSource(
+          '$fieldPath $problem',
+          element: declaration.element,
+        );
+      }
       if (!declaredKeys.add(jsonKey)) {
         throw InvalidGenerationSource(
           '$path.$jsonKey is a duplicate object field. Declare each key once.',
@@ -379,7 +386,6 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
         );
       }
       wireKeysByFieldName[dartName] = jsonKey;
-      final fieldPath = '$path.$jsonKey';
       final fieldChain = parseSchemaChain(entry.value);
       final fieldMetadata = await _schemaMetadata(
         entry.value,
@@ -450,6 +456,12 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
     if (discriminatorKey == null || branchesLiteral == null) {
       throw InvalidGenerationSource(
         '$path must provide literal discriminatorKey and schemas arguments.',
+        element: declaration.element,
+      );
+    }
+    if (ackSchemaFirstWireKeyProblem(discriminatorKey) case final problem?) {
+      throw InvalidGenerationSource(
+        '$path.$discriminatorKey $problem',
         element: declaration.element,
       );
     }

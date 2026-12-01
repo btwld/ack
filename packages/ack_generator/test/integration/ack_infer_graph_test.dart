@@ -412,6 +412,29 @@ final userSchema = Ack.object({'firstName': Ack.string()});
     );
   });
 
+  test('rejects non-ASCII letters in schema-first wire names', () async {
+    for (final (key, declaration) in [
+      ('café', "final modelSchema = Ack.object({'café': Ack.string()});"),
+      (
+        'já_ok',
+        "final modelSchema = Ack.discriminated(discriminatorKey: 'já_ok', "
+            "schemas: {'choice': choiceSchema});",
+      ),
+    ]) {
+      await _expectFailure(
+        '''
+$_head
+@Schemable()
+final choiceSchema = Ack.object({'name': Ack.string()});
+
+@Schemable()
+$declaration
+''',
+        [key, 'non-ASCII letters', 'class-first model with @AckKey'],
+      );
+    }
+  });
+
   test('rejects dynamic additionalProperties expressions', () async {
     await _expectFailure(
       '''

@@ -63,14 +63,25 @@ String? ackSchemaFirstFieldNameProblem(
   return null;
 }
 
+final _nonAsciiLetter = RegExp(r'(?![A-Za-z])\p{L}', unicode: true);
+
+/// Why a wire key cannot be converted to a schema-first Dart name.
+String? ackSchemaFirstWireKeyProblem(String key) =>
+    _nonAsciiLetter.hasMatch(key)
+    ? 'contains non-ASCII letters. Use a class-first model with @AckKey to '
+          'keep the wire key and choose its Dart name.'
+    : null;
+
 final _wordBoundary = RegExp(
-  r'[^A-Za-z0-9]+|(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])(?![A-Z]s(?![a-z]))',
+  r'[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])|'
+  // Split HTTPServer and URLIsValid while keeping the plural s in URLs.
+  r'(?<=[A-Z])(?=[A-Z][a-z])(?![A-HJ-Z]s(?![a-z]))',
 );
 
-// The last alternative splits HTTPServer before Server while keeping a plural
-// acronym such as URLs together.
-Iterable<String> _words(String key) =>
-    key.split(_wordBoundary).where((word) => word.isNotEmpty);
+Iterable<String> _words(String key) => key
+    .split(_wordBoundary)
+    .where((word) => word.isNotEmpty)
+    .map((word) => word.toLowerCase());
 
 String _upperInitial(String word) =>
     '${word[0].toUpperCase()}${word.substring(1)}';
@@ -81,7 +92,7 @@ String ackSchemaFirstTypeNameSegment(String key) =>
 
 /// Dart field name for a schema-first wire key.
 String ackSchemaFirstDartFieldName(String key) {
-  final words = _words(key).map((word) => word.toLowerCase());
+  final words = _words(key);
   if (words.isEmpty) return '';
   return words.first + words.skip(1).map(_upperInitial).join();
 }

@@ -20,8 +20,10 @@
 * **Breaking:** Generate lowerCamelCase Dart fields from schema-first JSON
   keys. One naming rule handles field names, discriminator getters, and inline
   JSON Schema type names. For example, `UserID` maps to `userId`, `URLs` maps
-  to `urls`, and punctuation separates words. Generation rejects invalid or
-  colliding Dart names. Wire keys keep their original spelling.
+  to `urls`, and `ipv4Address` retains its case boundary. Inline type segments
+  normalize acronyms too, such as `UserID` to `UserId`. Generation rejects keys
+  containing non-ASCII letters and invalid or colliding Dart names. Wire keys
+  keep their original spelling.
 
 * **Breaking:** Generated helpers and nested fields enforce class-owned
   schema refinements (#263).

@@ -140,19 +140,21 @@ unresolved dynamic schema factories, and cross-library union branches.
 
 Schema-first JSON keys keep their spelling on the wire. Fields, discriminator
 getters, and inline JSON Schema model name segments use the same word boundaries.
-The generator splits at characters other than ASCII letters and digits
-(including `_`, `-`, `.`, `$`, `@`, and non-ASCII characters). It also
-splits between a lowercase and an uppercase letter and before a capitalized
-word following an acronym, as in `HTTPServer`. An uppercase run and its
-optional plural `s` stay together.
+The generator splits at punctuation, spaces, and other characters outside
+ASCII letters and digits. It also starts a word at an uppercase letter after
+a lowercase letter or digit, as in `ipv4Address` and `sha256Hash`, and before
+a capitalized word following an acronym, as in `HTTPServer` and `URLIsValid`.
+A plural acronym such as `URLs` stays together.
 
-Fields and discriminator getters lowercase each word, capitalize words after
-the first, and join them. For example, `UserID` becomes `userId`, `URLs` becomes
-`urls`, `user.id` becomes `userId`, and `address_2` becomes `address2`.
-Type name segments capitalize each word's first letter and preserve the
-remaining letters, so `api_URL` contributes `ApiURL` to a type name.
-Generation rejects empty names, names that start with a digit, Dart reserved
-words such as `default`, and keys that produce the same Dart member.
+Each word is lowercased, then capitalized where required by the target name.
+Fields and discriminator getters leave the first word lowercase. Type name
+segments capitalize it too. For example, `UserID`, `userID`, and `user_id`
+all become `userId` as a field and `UserId` as a type name segment. `URLs`
+becomes `urls` or `Urls`, and `address_2` becomes `address2` or `Address2`.
+Generation rejects keys containing non-ASCII letters, such as `café` and
+`já_ok`, as well as empty names, field names that start with a digit, Dart
+reserved words, and keys that produce the same Dart member. Use a class-first
+model with `@AckKey` to keep a key and choose its Dart field name.
 
 Field and discriminator names also cannot shadow identifiers used by the
 generated class. This includes `bool`, `double`, `dynamic`, `int`, `num`,

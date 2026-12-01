@@ -5,12 +5,18 @@ import 'package:test/test.dart';
 
 void main() {
   const names = [
-    ('ID', 'id', 'ID'),
-    ('UserID', 'userId', 'UserID'),
-    ('HTTPServer', 'httpServer', 'HTTPServer'),
-    ('URLs', 'urls', 'URLs'),
-    ('URLsParser', 'urlsParser', 'URLsParser'),
-    ('api_URL', 'apiUrl', 'ApiURL'),
+    ('ID', 'id', 'Id'),
+    ('UserID', 'userId', 'UserId'),
+    ('userID', 'userId', 'UserId'),
+    ('user_id', 'userId', 'UserId'),
+    ('HTTPServer', 'httpServer', 'HttpServer'),
+    ('URLIsValid', 'urlIsValid', 'UrlIsValid'),
+    ('URLs', 'urls', 'Urls'),
+    ('URLsParser', 'urlsParser', 'UrlsParser'),
+    ('api_URL', 'apiUrl', 'ApiUrl'),
+    ('ipv4Address', 'ipv4Address', 'Ipv4Address'),
+    ('sha256Hash', 'sha256Hash', 'Sha256Hash'),
+    ('OAuth2Token', 'oAuth2Token', 'OAuth2Token'),
     ('address_2', 'address2', 'Address2'),
     ('user.id', 'userId', 'UserId'),
     ('x_1_2', 'x12', 'X12'),
@@ -22,11 +28,9 @@ void main() {
     (r'$id', 'id', 'Id'),
     (r'cost$usd', 'costUsd', 'CostUsd'),
     ('@type', 'type', 'Type'),
-    ('@HTTPStatus', 'httpStatus', 'HTTPStatus'),
+    ('@HTTPStatus', 'httpStatus', 'HttpStatus'),
     ('1st_place', '1stPlace', '1stPlace'),
     ('123', '123', '123'),
-    ('naïve_name', 'naVeName', 'NaVeName'),
-    ('東京', '', ''),
     ('Default', 'default', 'Default'),
     ('_class', 'class', 'Class'),
   ];
@@ -38,10 +42,21 @@ void main() {
     });
   }
 
+  test('rejects non-ASCII letters before splitting words', () {
+    for (final key in ['café', 'já_ok', 'naïve_name', '東京']) {
+      expect(
+        ackSchemaFirstWireKeyProblem(key),
+        allOf(contains('non-ASCII letters'), contains('@AckKey')),
+        reason: key,
+      );
+    }
+    expect(ackSchemaFirstWireKeyProblem('😀_hello'), isNull);
+  });
+
   test(
     'rejects empty, digit-led, and reserved field names after conversion',
     () {
-      for (final key in ['東京', '123', '1st_place', 'Default', '_class']) {
+      for (final key in ['123', '1st_place', 'Default', '_class']) {
         expect(
           ackSchemaFirstFieldNameProblem(
             ackSchemaFirstDartFieldName(key),
