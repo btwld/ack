@@ -2,6 +2,9 @@
 
 ### Breaking
 
+* **Breaking:** Object shape operations reject refined operands. Use
+  `pick`, `omit`, `partial`, `merge`, or `extend` before calling `refine`.
+
 * **Breaking:** `SchemaError.toString()` omits input, causes, and stack
   traces. Nested errors print one `path: message` line per leaf. Built-in
   messages no longer interpolate raw input or thrown exception text.

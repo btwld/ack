@@ -314,6 +314,12 @@ defaulted fields. Parsing a present null still requires a nullable property.
 
 ## Object schema operations
 
+Shape an object before calling `refine()`. The `pick`, `omit`, `partial`,
+`merge`, and `extend` methods throw `ArgumentError` if an operand already has
+an object-level refinement. When merging, the receiving schema determines the
+additional-property policy. Apply `strict()` or `passthrough()` to the
+result to set it explicitly.
+
 ### Extension
 
 Add or override properties:
