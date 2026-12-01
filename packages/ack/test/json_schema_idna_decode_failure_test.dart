@@ -15,13 +15,27 @@ void main() {
         expect(schema.safeEncode(input).isOk, isTrue, reason: input);
       }
       expect(schema.safeParse('${prefix}xn--j4f.example').isFail, isTrue);
-      if (format.startsWith('idn-')) {
-        expect(schema.safeParse('$prefix\u1c90.example').isOk, isTrue);
-      }
     });
   }
 
   for (final format in ['idn-hostname', 'idn-email']) {
+    for (final (rune, valid) in [
+      (0x0524, false), // Cyrillic capital Pe with descender.
+      (0x104b0, false), // Osage capital A.
+      (0x13af, true), // Cherokee letter Tli is PVALID.
+      (0x1c90, false), // Georgian Mtavruli capital An.
+    ]) {
+      test('$format uses IDNA2008 for U+${rune.toRadixString(16)}', () {
+        final schema = Ack.fromJsonSchema({
+          'format': format,
+        }, assertFormats: true);
+        final prefix = format.endsWith('email') ? 'user@' : '';
+        final input = '$prefix${String.fromCharCode(rune)}.EXAMPLE';
+        expect(schema.safeParse(input).isOk, valid);
+        expect(schema.safeEncode(input).isOk, valid);
+      });
+    }
+
     test('$format rejects oversized Unicode labels', () {
       final schema = Ack.fromJsonSchema({
         'format': format,

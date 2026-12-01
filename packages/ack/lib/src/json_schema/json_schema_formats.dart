@@ -234,21 +234,10 @@ bool _isRegex(String value) {
   }
 }
 
-// Preserve code points already admitted by the IDNA data. Platform case
-// mappings can otherwise change a valid Cherokee letter into a disallowed one.
+// Let the IDNA2008 data decide whether non-ASCII code points are valid.
 String _lowercaseIdna(String value) => String.fromCharCodes([
   for (final rune in value.runes)
-    if (rune >= 0x41 && rune <= 0x5a)
-      rune + 0x20
-    else if (rune < 0x80 || _idnaProperty(rune) == _IdnaProperty.pvalid)
-      rune
-    // Older Dart VM Unicode tables lack the Georgian Mtavruli lowercase
-    // mappings. Both their Mkhedruli forms and this mapping predate Unicode 12.
-    else if ((rune >= 0x1c90 && rune <= 0x1cba) ||
-        (rune >= 0x1cbd && rune <= 0x1cbf))
-      rune - 0xbc0
-    else
-      ...String.fromCharCode(rune).toLowerCase().runes,
+    if (rune >= 0x41 && rune <= 0x5a) rune + 0x20 else rune,
 ]);
 
 // Without a normalizer, Unicode input is checked as given: IDNA2008 code point

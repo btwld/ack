@@ -21,6 +21,11 @@
   pass. This includes `xn--` A-labels in plain `hostname` and `email` values.
   Other ASCII hostnames and email addresses are not affected.
 
+* **Breaking:** International hostname and email domain assertions lowercase
+  ASCII letters only. After optional NFKC normalization, non-ASCII uppercase
+  letters disallowed by IDNA2008 are rejected on every platform. IDNA-valid
+  Cherokee letters remain valid.
+
 ### Added
 
 * Add the `@internal` constructor `AckRawSchemaModel.indexed` for resources
@@ -47,9 +52,6 @@
 
 * Preserve format annotations when lowering an imported schema to Draft-7.
   An asserted format reports its keyword and JSON Pointer.
-
-* Preserve IDNA-valid code points when lowercasing international hostnames
-  and decoded A-labels, including Cherokee letters on the web.
 
 * Reject hostname labels over 63 Unicode code points before Punycode
   conversion in hostname and email format assertions.
