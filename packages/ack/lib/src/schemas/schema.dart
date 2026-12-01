@@ -522,22 +522,13 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
     return result.getOrThrow();
   }
 
-  static final _rootNames = <Type, String>{};
-
   SchemaContext _createRootContext(
     Object? value, {
     String? debugName,
     required SchemaOperation operation,
   }) {
     return SchemaContext(
-      name:
-          debugName ??
-          _rootNames.putIfAbsent(
-            runtimeType,
-            () => '$runtimeType'
-                .replaceFirst(RegExp(r'Schema$'), '')
-                .toLowerCase(),
-          ),
+      name: debugName ?? schemaTypeName,
       schema: this,
       value: value,
       operation: operation,

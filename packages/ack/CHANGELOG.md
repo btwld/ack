@@ -2,6 +2,10 @@
 
 ### Breaking
 
+* **Breaking:** Root errors use the schema type name on every platform.
+  For example, lists use `array` and the date-time codec uses `string`.
+  The `debugName` override still applies.
+
 * **Breaking:** Parsing rejects inputs with more than 100 lists or maps
   along a path. Deep and cyclic collections fail validation before recursive
   validation or copying can overflow the stack.

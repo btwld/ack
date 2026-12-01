@@ -45,7 +45,7 @@ if (result.isFail) {
 
 `SchemaError` contains details about the validation failure.
 
-- `error.name`: The context name at the failure point (for example, a field name or the `debugName` passed to `safeParse`).
+- `error.name`: The context name at the failure point. For a root error, this defaults to `schemaTypeName` (for example, `object` or `array`). Pass `debugName` to choose the root name.
 - `error.value`: The value that failed validation.
 - `error.schema`: The schema being validated against.
 - `error.path`: The RFC 6901 JSON Pointer path to the failure (for example, `#/address/city`).

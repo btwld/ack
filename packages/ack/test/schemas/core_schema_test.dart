@@ -115,9 +115,9 @@ void main() {
       for (final (schema, name) in <(AckSchema, String)>[
         (Ack.string(), 'string'),
         (Ack.integer(), 'integer'),
-        (Ack.list(Ack.string()), 'listschema<string, string>'),
-        (Ack.list(Ack.integer()), 'listschema<int, int>'),
-        (Ack.string(), 'string'),
+        (Ack.list(Ack.string()), 'array'),
+        (Ack.list(Ack.integer()), 'array'),
+        (Ack.datetime(), 'string'),
       ]) {
         expect(schema.safeParse(true).getError().name, name);
         expect(
