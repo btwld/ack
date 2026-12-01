@@ -825,9 +825,19 @@ void main() {
     }
   });
 
-  test('constructor defaults retain their original runtime constraints', () {
-    expect(InvalidDefaultSchema.safeParse({}).isFail, isTrue);
-    expect(InvalidDefaultSchema.safeEncode(InvalidDefault()).isFail, isTrue);
+  test('generated schemas reject invalid constructor defaults at initialization', () {
+    final invalidDefault = throwsA(
+      isA<ArgumentError>().having(
+        (error) => error.message,
+        'message',
+        contains('Too short. Minimum 5 characters, got 1.'),
+      ),
+    );
+    expect(() => InvalidDefaultSchema.safeParse({}), invalidDefault);
+    expect(
+      () => InvalidDefaultSchema.safeEncode(InvalidDefault()),
+      invalidDefault,
+    );
   });
 
   test('nullable constructor defaults apply to missing and null values', () {
