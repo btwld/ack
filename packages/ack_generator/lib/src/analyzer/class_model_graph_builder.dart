@@ -267,8 +267,9 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
       propertyDeclaration(member),
     );
     if (member is GetterElement &&
+        element.getSetter('schema')?.isStatic != true &&
         expression?.unParenthesized.toSource() == facadeSchema) {
-      _validateStaticSchema(element);
+      // The facade in a clean build has no resolved type yet.
       return;
     }
 
