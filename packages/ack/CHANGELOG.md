@@ -26,11 +26,6 @@
   letters disallowed by IDNA2008 are rejected on every platform. IDNA-valid
   Cherokee letters remain valid.
 
-### Added
-
-* Add the `@internal` constructor `AckRawSchemaModel.indexed` for resources
-  already indexed by the JSON Schema importer.
-
 ### Changed
 
 * Document trusted sources and validator reuse for JSON Schema imports, the
@@ -54,6 +49,8 @@
 
 * Preserve format annotations when lowering an imported schema to Draft-7.
   An asserted format reports its keyword and JSON Pointer.
+* Include the retrieval URI in Draft-7 lowering errors for external documents
+  and report unsupported property conversions with a single error prefix.
 
 * Export `Ack.string().ip()` with `anyOf` so valid IPv4 and IPv6 addresses
   pass when `format` is an annotation.
@@ -67,6 +64,11 @@
 * Keep an empty-string member key in error paths as the JSON Pointer `#/`.
   Wrapper contexts such as anyOf, lazy, boundary, and discriminated objects
   still add no path segment.
+
+### Internal
+
+* Add the `@internal` constructor `AckRawSchemaModel.indexed` for resources
+  already indexed by the JSON Schema importer.
 
 ## 2.0.0-beta.3
 

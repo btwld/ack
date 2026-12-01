@@ -58,12 +58,52 @@ void main() {
           'message',
           allOf(
             contains('"format"'),
-            contains('#/properties/contact~1email/format'),
+            contains(' at #/properties/contact~1email/format'),
           ),
         ),
       ),
     );
   });
+
+  for (final (keyword, value) in [
+    ('unevaluatedItems', false),
+    ('format', 'email'),
+  ]) {
+    test('lowering names the external document and pointer for $keyword', () {
+      final retrievalUri = Uri.parse('https://example.test/retrieved.json');
+      final imported = Ack.fromJsonSchema(
+        {r'$ref': retrievalUri.toString()},
+        baseUri: Uri.parse('https://example.test/root.json'),
+        documents: {
+          retrievalUri: {
+            r'$id': 'https://example.test/canonical.json',
+            'properties': {
+              'a/b': {keyword: value},
+            },
+          },
+        },
+        assertFormats: true,
+      );
+
+      final schema = Ack.object({'remote': imported});
+      expect(
+        schema.toJsonSchemaDraft7,
+        throwsA(
+          isA<UnsupportedError>().having(
+            (error) => error.toString(),
+            'message',
+            allOf(
+              startsWith(
+                'Unsupported operation: Error converting property "remote": '
+                'Cannot lower',
+              ),
+              contains(' at $retrievalUri#/properties/a~1b/$keyword'),
+            ),
+          ),
+        ),
+      );
+    });
+  }
 
   for (final referenced in [false, true]) {
     test(

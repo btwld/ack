@@ -175,7 +175,15 @@ final class _ImportedNode {
 
   /// The Draft-7 representation of an imported node, used by
   /// `toJsonSchemaDraft7()`. 2020-12 assertions that cannot be lowered fail.
-  Map<String, Object?> renderDraft7(String Function(_ImportedNode) refOf) {
+  Map<String, Object?> renderDraft7(
+    String Function(_ImportedNode) refOf, {
+    required Uri rootDocumentUri,
+  }) {
+    String location(String keyword) {
+      final pointer = _keywordPointer(this, keyword);
+      return documentUri == rootDocumentUri ? pointer : '$documentUri$pointer';
+    }
+
     // Draft-7 treats `dependencies` as an assertion and ignores the 2020-12
     // keywords below. It also applies `items` to the entire array when
     // `prefixItems` is present. Reject lowering that would change validation.
@@ -193,7 +201,7 @@ final class _ImportedNode {
       for (final keyword in unsupportedKeywords) {
         if (isKeywordActive(keyword) && document.containsKey(keyword)) {
           throw UnsupportedError(
-            'Cannot lower "$keyword" at ${_keywordPointer(this, keyword)} '
+            'Cannot lower "$keyword" at ${location(keyword)} '
             'with toJsonSchemaDraft7(); use toJsonSchema() for 2020-12 semantics.',
           );
         }
@@ -201,7 +209,7 @@ final class _ImportedNode {
     }
     if (formatAssertion && format != null) {
       throw UnsupportedError(
-        'Cannot lower asserted "format" at ${_keywordPointer(this, 'format')} '
+        'Cannot lower asserted "format" at ${location('format')} '
         'with toJsonSchemaDraft7(); use toJsonSchema() to preserve the assertion.',
       );
     }

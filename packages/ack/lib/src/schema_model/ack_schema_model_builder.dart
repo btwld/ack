@@ -800,7 +800,9 @@ T _wrapPropertyConversion<T>(String key, T Function() fn) {
   try {
     return fn();
   } catch (e, st) {
-    final msg = 'Error converting property "$key": $e';
+    final detail = e is UnsupportedError ? e.message : e;
+    final context = 'Error converting property "$key"';
+    final msg = detail == null ? context : '$context: $detail';
     if (e is UnsupportedError) {
       Error.throwWithStackTrace(UnsupportedError(msg), st);
     } else if (e is ArgumentError) {
