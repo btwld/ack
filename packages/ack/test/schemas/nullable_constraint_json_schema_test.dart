@@ -1,5 +1,4 @@
 import 'package:ack/ack.dart';
-import 'package:ack/src/constraints/comparison_constraint.dart';
 import 'package:meta/meta.dart';
 import 'package:test/test.dart';
 
@@ -8,37 +7,41 @@ import 'package:test/test.dart';
 /// Used to verify that constraints are properly merged in JSON Schema output
 /// for AnyOfSchema, which uses `AckSchema<Object>` and has no natural
 /// JsonSchemaSpec constraints.
-class _TestAckSchemaModelConstraint extends Constraint<Object>
-    with Validator<Object>, JsonSchemaSpec<Object> {
-  const _TestAckSchemaModelConstraint()
-    : super(
-        constraintKey: 'test_marker',
-        description: 'Test constraint for JSON Schema merging verification',
-      );
+class _TestAckSchemaModelConstraint<T> extends Constraint<T>
+    with Validator<T>, JsonSchemaSpec<T> {
+  const _TestAckSchemaModelConstraint([
+    String keyword = 'x-test-marker',
+    this.value = true,
+  ]) : super(constraintKey: keyword, description: 'Test JSON Schema keyword');
+
+  final Object value;
 
   @override
   @protected
-  bool isValid(Object value) => true; // Always passes
+  bool isValid(T value) => true;
 
   @override
   @protected
-  String buildMessage(Object value) => 'Test constraint failed';
+  String buildMessage(T value) => 'Test constraint failed';
 
   @override
-  Map<String, Object?> toJsonSchema() => {'x-test-marker': true};
+  Map<String, Object?> toJsonSchema() => {constraintKey: value};
 }
 
 void main() {
   group('Nullable Schema Constraint JSON Schema Merging', () {
     group('DiscriminatedObjectSchema', () {
       test('non-nullable merges constraints in JSON Schema', () {
-        final schema = Ack.discriminated(
-          discriminatorKey: 'type',
-          schemas: {
-            'a': Ack.object({'type': Ack.literal('a')}),
-            'b': Ack.object({'type': Ack.literal('b')}),
-          },
-        ).withConstraint(ComparisonConstraint.objectMinProperties(1));
+        final schema =
+            Ack.discriminated(
+              discriminatorKey: 'type',
+              schemas: {
+                'a': Ack.object({'type': Ack.literal('a')}),
+                'b': Ack.object({'type': Ack.literal('b')}),
+              },
+            ).withConstraint(
+              const _TestAckSchemaModelConstraint<JsonMap>('minProperties', 1),
+            );
 
         final jsonSchema = schema.toJsonSchema();
 
@@ -56,7 +59,7 @@ void main() {
                 'b': Ack.object({'type': Ack.literal('b')}),
               },
             ).nullable().withConstraint(
-              ComparisonConstraint.objectMinProperties(1),
+              const _TestAckSchemaModelConstraint<JsonMap>('minProperties', 1),
             );
 
         final jsonSchema = schema.toJsonSchema();
@@ -86,8 +89,18 @@ void main() {
                   },
                 )
                 .nullable()
-                .withConstraint(ComparisonConstraint.objectMinProperties(1))
-                .withConstraint(ComparisonConstraint.objectMaxProperties(10));
+                .withConstraint(
+                  const _TestAckSchemaModelConstraint<JsonMap>(
+                    'minProperties',
+                    1,
+                  ),
+                )
+                .withConstraint(
+                  const _TestAckSchemaModelConstraint<JsonMap>(
+                    'maxProperties',
+                    10,
+                  ),
+                );
 
         final jsonSchema = schema.toJsonSchema();
 
