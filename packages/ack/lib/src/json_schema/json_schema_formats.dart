@@ -234,6 +234,23 @@ bool _isRegex(String value) {
   }
 }
 
+// Preserve code points already admitted by the IDNA data. Platform case
+// mappings can otherwise change a valid Cherokee letter into a disallowed one.
+String _lowercaseIdna(String value) => String.fromCharCodes([
+  for (final rune in value.runes)
+    if (rune >= 0x41 && rune <= 0x5a)
+      rune + 0x20
+    else if (rune < 0x80 || _idnaProperty(rune) == _IdnaProperty.pvalid)
+      rune
+    // Older Dart VM Unicode tables lack the Georgian Mtavruli lowercase
+    // mappings. Both their Mkhedruli forms and this mapping predate Unicode 12.
+    else if ((rune >= 0x1c90 && rune <= 0x1cba) ||
+        (rune >= 0x1cbd && rune <= 0x1cbf))
+      rune - 0xbc0
+    else
+      ...String.fromCharCode(rune).toLowerCase().runes,
+]);
+
 // Without a normalizer, Unicode input is checked as given: IDNA2008 code point
 // rules, CONTEXTJ/CONTEXTO and Bidi rules still apply, but compatibility
 // mappings (such as full-width letters) and composition are not applied.
@@ -245,8 +262,9 @@ bool _isHostname(
   if (!international && value.runes.any((rune) => rune > 127)) return false;
   final nfkc = normalizer ?? _identityNormalizer;
   final mapped = international
-      ? nfkc(value.replaceAll(RegExp('[。．｡]'), '.').replaceAll('\u200b', ''))
-            .toLowerCase()
+      ? _lowercaseIdna(
+          nfkc(value.replaceAll(RegExp('[。．｡]'), '.').replaceAll('\u200b', '')),
+        )
       : value.toLowerCase();
   if (mapped.isEmpty) return false;
   final asciiLabels = <String>[];
@@ -271,7 +289,7 @@ bool _isHostname(
       if (label.isEmpty || label.runes.every((rune) => rune < 128)) {
         return false;
       }
-      label = nfkc(label).toLowerCase();
+      label = _lowercaseIdna(nfkc(label));
       if (_punycodeEncode(label) != rawLabel.substring(4)) {
         return false;
       }

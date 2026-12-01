@@ -21,6 +21,12 @@
 
 ### Fixed
 
+* Preserve format annotations when lowering an imported schema to Draft-7.
+  An asserted format reports its keyword and JSON Pointer.
+
+* Preserve IDNA-valid code points when lowercasing international hostnames
+  and decoded A-labels, including Cherokee letters on the web.
+
 * Reject ASCII-compatible hostname labels over 63 characters before
   Punycode decoding in hostname and email format assertions.
 
