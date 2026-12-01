@@ -244,6 +244,19 @@ final keywordFieldsSchema = Ack.object({
 });
 
 @Schemable()
+final scopedNamesSchema = Ack.object({
+  'other': Ack.string(),
+  'declared': Ack.string(),
+  'value': Ack.string(),
+  'entry': Ack.string(),
+  'model': Ack.string(),
+  'self': Ack.string(),
+  'item': Ack.string(),
+  'fieldValue': Ack.string(),
+  'key': Ack.string(),
+}).passthrough();
+
+@Schemable()
 final dollarNamesSchema = Ack.object({
   r'$id': Ack.string(),
   r'cost$usd': Ack.integer(),
@@ -484,6 +497,27 @@ void main() {
     expect(fields.toJson(), json);
     expect(fields.copyWith(required: false).toJson(), {...json, 'required': false});
     expect(KeywordFields.parse({...json}..remove('required')).required, isFalse);
+  });
+
+  test('generated local and parameter names can also be model fields', () {
+    const fields = ['other', 'declared', 'value', 'entry', 'model', 'self',
+      'item', 'fieldValue', 'key'];
+    final json = {
+      for (final field in fields) field: field,
+      'extra': 'captured',
+    };
+    final first = ScopedNames.parse(json);
+    final second = ScopedNames.parse(json);
+    expect(first, second);
+    expect(first.hashCode, second.hashCode);
+    expect(first.toJson(), json);
+    expect(first.copyWith().toJson(), json);
+    expect(first.copyWith(declared: 'updated').toJson(), {
+      ...json, 'declared': 'updated',
+    });
+    for (final field in fields) {
+      expect(first.toString(), contains('$field: $field'));
+    }
   });
 
   test('toString keeps dollar signs in field names literal', () {

@@ -646,7 +646,7 @@ ${_ack('AckModelAdapter')}(
     final allArguments = [
       ...arguments,
       'additionalProperties: Map<String, Object?>.fromEntries(\n'
-          '    value.entries.where((entry) => !declared.contains(entry.key)),\n'
+          '    value.entries.where((entry) => !_ackDeclaredKeys.contains(entry.key)),\n'
           '  )',
     ];
     return Method(
@@ -662,7 +662,7 @@ ${_ack('AckModelAdapter')}(
           ),
         )
         ..body = Code('''
-const declared = ${_dataClasses.declaredKeysLiteral(keys)};
+const _ackDeclaredKeys = ${_dataClasses.declaredKeysLiteral(keys)};
 return ${node.className}(
   ${allArguments.join(',\n  ')},
 );'''),
@@ -701,11 +701,11 @@ return ${node.className}(
       );
       final allEntries = <String>[
         'for (final entry in additionalProperties.entries)\n'
-            '    if (!declared.contains(entry.key)) entry.key: entry.value',
+            '    if (!_ackDeclaredKeys.contains(entry.key)) entry.key: entry.value',
         ...entries,
       ];
       m.body = Code('''
-const declared = $declaredLiteral;
+const _ackDeclaredKeys = $declaredLiteral;
 return $_runtimeMapLiteral{
   ${allEntries.join(',\n  ')},
 };''');
@@ -731,7 +731,7 @@ return $_runtimeMapLiteral{
 
   String _encodeField(AckFieldNode field) => _dataClasses.encodeField(
     field.runtimeRef,
-    field.dartName,
+    'this.${field.dartName}',
     nullable: !field.isRequired || field.nullable,
   );
 

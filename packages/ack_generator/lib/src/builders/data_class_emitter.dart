@@ -313,7 +313,7 @@ ${_ack('SchemaResult')}<Map<String, Object?>> safeToJson() =>
       'other is $className',
       'runtimeType == other.runtimeType',
       for (final field in fields)
-        _equals(field.dartName, 'other.${field.dartName}'),
+        _equals('this.${field.dartName}', 'other.${field.dartName}'),
     ];
     return 'identical(this, other) || (${comparisons.join(' && ')})';
   }

@@ -1,3 +1,10 @@
+## Unreleased
+
+### Fixed
+
+* Generated models compare declared fields and encode passthrough JSON
+  correctly when field names overlap with generator parameters or locals.
+
 ## 2.0.0-beta.3
 
 ### Breaking
