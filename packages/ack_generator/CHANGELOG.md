@@ -2,6 +2,10 @@
 
 ### Breaking
 
+* **Breaking:** Inherited constructor defaults from another library must use
+  declarations visible to the generated part. Import the referenced names or
+  give the super parameter an explicit default.
+
 * **Breaking:** Reject schema-first field and discriminator names that shadow
   generated references such as `override` and `identical`.
 

@@ -1002,6 +1002,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     final resolved = inputResolved;
     if (resolved == null) return null;
     for (final element in [field, ?parameter]) {
+      if (element.library != library.element) continue;
       final node = declarationNode(resolved, element);
       if (node is FormalParameter) {
         final comment = node.documentationComment;
@@ -1384,30 +1385,33 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     ) {
       final owner = source.enclosingElement?.enclosingElement;
       if (owner is! ClassElement) return original;
+      final external = owner.library != library.element;
       final resolved = await resolvedLibraryFor(owner.library);
       final declaration = resolved.getFragmentDeclaration(source.firstFragment);
       final content = declaration?.resolvedUnit?.content;
       final node = declaration?.node;
-      if (content == null || node is! FormalParameter) return original;
+      if (content == null || node is! FormalParameter) {
+        if (external) throw _inaccessibleDefault(parameter, owner.name!);
+        return original;
+      }
       final value = node.defaultClause?.value;
       if (value == null) continue;
 
-      final visitor = _ClassStaticReferences(owner);
+      final visitor = _ConstructorDefaultReferences(owner, external: external);
       value.accept(visitor);
       if (visitor.references.isEmpty) return original;
-      final visibleOwner = visibleTypeNameFor(
-        owner.thisType,
-        path: '${owner.name}.${source.name}',
-        context: parameter,
-      );
       var qualified = content.substring(value.offset, value.end);
       for (final reference in visitor.references.reversed) {
-        final qualifiedName = '$visibleOwner.${reference.name}';
-        final parent = reference.parent;
+        final name = external
+            ? _visibleDefaultName(parameter, reference.target)
+            : reference.target.name!;
+        final qualifiedName = reference.member == null
+            ? name
+            : '$name.${reference.member}';
         qualified = qualified.replaceRange(
           reference.offset - value.offset,
           reference.end - value.offset,
-          parent is InterpolationExpression && parent.rightBracket == null
+          reference.shortInterpolation && qualifiedName.contains('.')
               ? '{$qualifiedName}'
               : qualifiedName,
         );
@@ -1416,6 +1420,32 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     }
     return original;
   }
+
+  String _visibleDefaultName(FormalParameterElement parameter, Element target) {
+    final name = target.name!;
+    final String? prefix;
+    try {
+      prefix = visiblePrefixFor(target, path: name, context: parameter);
+    } on InvalidGenerationSource {
+      throw _inaccessibleDefault(parameter, name);
+    }
+    if (prefix == null &&
+        library.element.firstFragment.scope.lookup(name).getter?.baseElement !=
+            target.baseElement) {
+      throw _inaccessibleDefault(parameter, name);
+    }
+    return qualifySymbol(prefix, name);
+  }
+
+  InvalidGenerationSource _inaccessibleDefault(
+    FormalParameterElement parameter,
+    String reference,
+  ) => InvalidGenerationSource(
+    '${parameter.enclosingElement?.enclosingElement?.name}.${parameter.name} '
+    'inherits a default that references "$reference", which cannot be '
+    'resolved in this library. Declare an explicit default for this parameter.',
+    element: parameter,
+  );
 
   _ModelOptions? _options(
     ClassElement element, {
@@ -1589,29 +1619,79 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
   );
 }
 
-/// Marks unqualified references that need the class name in the generated part.
-final class _ClassStaticReferences extends RecursiveAstVisitor<void> {
-  _ClassStaticReferences(this.owner);
+typedef _DefaultReference = ({
+  Element target,
+  String? member,
+  int offset,
+  int end,
+  bool shortInterpolation,
+});
+
+/// Finds references whose spelling can depend on the declaring scope.
+final class _ConstructorDefaultReferences extends RecursiveAstVisitor<void> {
+  _ConstructorDefaultReferences(this.owner, {required this.external});
 
   final ClassElement owner;
-  final references = <SimpleIdentifier>[];
+  final bool external;
+  final references = <_DefaultReference>[];
+
+  void _add(AstNode node, Element target, {String? member, int? end}) {
+    final parent = node.parent;
+    references.add((
+      target: target,
+      member: member,
+      offset: node.offset,
+      end: end ?? node.end,
+      shortInterpolation:
+          parent is InterpolationExpression && parent.rightBracket == null,
+    ));
+  }
+
+  @override
+  void visitNamedType(NamedType node) {
+    final target = node.element;
+    if (external && target?.enclosingElement is LibraryElement) {
+      _add(node, target!, end: node.name.end);
+    }
+    super.visitNamedType(node);
+  }
+
+  @override
+  void visitPrefixedIdentifier(PrefixedIdentifier node) {
+    final target = node.identifier.element;
+    if (external && node.prefix.element is PrefixElement && target != null) {
+      _add(node, target);
+      return;
+    }
+    super.visitPrefixedIdentifier(node);
+  }
 
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {
     final element = node.element;
-    if (element is! ExecutableElement ||
-        !element.isStatic ||
-        element.enclosingElement != owner) {
-      return;
-    }
+    if (element == null) return;
     final parent = node.parent;
-    if (parent is PrefixedIdentifier && identical(parent.identifier, node) ||
+    final isMember =
+        parent is PrefixedIdentifier && identical(parent.identifier, node) ||
         parent is PropertyAccess && identical(parent.propertyName, node) ||
         parent is MethodInvocation &&
             parent.target != null &&
-            identical(parent.methodName, node)) {
+            identical(parent.methodName, node) ||
+        parent is ConstructorName && identical(parent.name, node);
+    if (isMember) {
+      if (external && node.name.startsWith('_')) _add(node, element);
       return;
     }
-    references.add(node);
+    if (element is ExecutableElement &&
+        element.isStatic &&
+        element.enclosingElement == owner) {
+      if (external && node.name.startsWith('_')) {
+        _add(node, element);
+      } else {
+        _add(node, owner, member: node.name);
+      }
+    } else if (external && element.enclosingElement is LibraryElement) {
+      _add(node, element);
+    }
   }
 }

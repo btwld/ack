@@ -51,6 +51,35 @@ part 'model.g.dart';
 ''';
 
 void main() {
+  test('reports a hidden constant used by a super-parameter default', () async {
+    await _expectFailure(
+      r'''
+const kRole = 'wrong';
+
+@Schemable()
+final class Model extends Base with _$ModelAck {
+  const Model({super.role});
+}
+''',
+      ['Model.role', 'kRole', 'explicit default'],
+      head: '''
+import 'package:ack/ack.dart';
+import 'base.dart' show Base;
+part 'model.g.dart';
+''',
+      extraSources: {
+        'base.dart': '''
+const kRole = 'right';
+
+class Base {
+  const Base({this.role = kRole});
+  final String role;
+}
+''',
+      },
+    );
+  });
+
   for (final (owner, baseSchema, branchSchema) in [
     (
       'Shape',

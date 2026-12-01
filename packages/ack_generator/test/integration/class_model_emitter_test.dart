@@ -41,6 +41,47 @@ import 'package:ack/annotations.dart';
 ''';
 
 void main() {
+  test('qualifies inherited defaults through the consumer imports', () async {
+    await _build(
+      {
+        'base.dart': r'''
+import 'values.dart' as source;
+
+const kRole = 'original';
+class Base {
+  const Base({this.role = kRole, this.title = source.kTitle, this.ids = const <int>[]});
+  final String role;
+  final String title;
+  final List<int> ids;
+}
+''',
+        'values.dart': "const kTitle = 'title';",
+        'model.dart': r'''
+import 'package:ack/ack.dart';
+import 'base.dart' as origin show Base, kRole;
+import 'values.dart' as values;
+part 'model.g.dart';
+
+const kRole = 'wrong';
+
+@Schemable()
+final class Model extends origin.Base with _$ModelAck {
+  const Model({super.role, super.title, super.ids});
+}
+''',
+      },
+      outputs: {
+        'test_pkg|lib/model.g.dart': decodedMatches(
+          allOf([
+            _containsCode('.withDefault(origin.kRole)'),
+            _containsCode('.withDefault(values.kTitle)'),
+            _containsCode('.withDefault(const <int>[])'),
+          ]),
+        ),
+      },
+    );
+  });
+
   test(
     'braces qualified class statics in constructor default interpolation',
     () async {
