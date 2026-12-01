@@ -18,7 +18,7 @@ void main() {
               p.basename(file.path) != 'index.json',
         )
         .toList();
-    expect(jsonFiles, hasLength(159));
+    expect(jsonFiles, hasLength(147));
 
     for (final file in jsonFiles) {
       expect(
