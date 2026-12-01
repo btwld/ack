@@ -172,6 +172,7 @@ and errors:
 | `StringSchema.url()` | Use `StringSchema.uri()` for the same validation and schema export. |
 | Code matching a dotted built-in constraint key | `string.startsWith` → `string_starts_with`, `string.endsWith` → `string_ends_with`, `string.ip` → `string_ip`, `list.unique` → `list_unique`, `number.isFinite` → `number_is_finite`, `integer.isSafe` → `integer_is_safe`. |
 | `AckRule` from `package:ack/annotations.dart` | Use the concrete rule annotation type for rule-specific data, or `Object` for a mixed list. |
+| `AckSchemaModel.withJsonSchemaKeywords`, `finishTypeJson`, or `finishCompositionJson` | Render the public model with `toJsonSchema()` and apply any custom JSON Schema keywords to the resulting map. |
 | `schema.toMap()` | `2.0.0` | `schema.toJsonSchema()` or `schema.toSchemaModel()` |
 | `server.registerAckModelTool(...)` (`ack_mcp_dart`) | `2.0.0` | `server.registerAckTool(name, input: Model.schema, callback: ...)`; return a `CallToolResult` from the callback |
 | `convertAckSchemaModelToBuilder(model)` (`ack_json_schema_builder`) | `2.0.0` | `schema.toJsonSchemaBuilder()` |
