@@ -18,6 +18,10 @@
 
 ### Fixed
 
+* Allow dates that begin after midnight because of a time zone transition.
+  The `Ack.date()` codec and its bounds use the value returned by the local
+  `DateTime(year, month, day)` constructor.
+
 * Report a nonproductive JSON Schema reference cycle at the `$ref` that
   closes it. The diagnostic pointer no longer names a `$ref` on the schema
   the reference points to when that schema does not contain one.

@@ -3,6 +3,7 @@ import 'constraints/pattern_constraint.dart';
 import 'constraints/string_literal_constraint.dart';
 import 'schemas/extensions/string_schema_extensions.dart';
 import 'schemas/schema.dart';
+import 'utils/datetime_utils.dart';
 
 /// The main entry point for creating schemas with the Ack validation library.
 final class Ack {
@@ -192,17 +193,16 @@ final class Ack {
   }
 
   /// Creates a bidirectional date codec between ISO 8601 `YYYY-MM-DD` strings
-  /// and local midnight `DateTime` runtime values.
+  /// and local `DateTime(year, month, day)` runtime values.
   ///
-  /// Runtime invariant: the encoded `DateTime` must be local midnight
-  /// (year/month/day only). Values with non-zero time-of-day fail
-  /// `safeEncode` and `validateRuntimeWithContext`.
+  /// The runtime value must equal the local date constructor for its calendar
+  /// day, even when a time zone transition skips midnight.
   static CodecSchema<String, DateTime> date() {
     return createCodecSchemaInternal<String, String, DateTime>(
       inputSchema: string().date(),
       outputSchema: InstanceSchema<DateTime>().refine(
-        _isLocalMidnightDate,
-        message: 'Expected a local DateTime at midnight (00:00:00.000).',
+        isLocalCalendarDate,
+        message: 'Expected the local DateTime constructed from the year, month, and day.',
       ),
       decoder: DateTime.parse,
       encoder: _encodeIsoDate,
@@ -272,15 +272,6 @@ final class Ack {
       projectsConstraintsToBoundary: true,
     );
   }
-}
-
-bool _isLocalMidnightDate(DateTime value) {
-  if (value.isUtc) return false;
-  return value.hour == 0 &&
-      value.minute == 0 &&
-      value.second == 0 &&
-      value.millisecond == 0 &&
-      value.microsecond == 0;
 }
 
 bool _isUtcDateTime(DateTime value) => value.isUtc;
