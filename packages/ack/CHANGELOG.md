@@ -33,6 +33,9 @@
 
 * Document the ordering, escaping, and rebasing of schema-model warning paths.
 
+* Clarify that NFKC maps compatibility forms and IDNA case mapping only
+  lowercases ASCII letters.
+
 * Remove the `punycoder` and `unorm_dart` dependencies. Ack now has only
   `meta` and `collection` as runtime dependencies. Punycode conversion for
   `xn--` labels is built in.

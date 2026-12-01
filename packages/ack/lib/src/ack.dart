@@ -32,8 +32,10 @@ final class Ack {
   /// can pass. Without one, an `xn--` A-label whose decoded label is not
   /// normalized can also pass; other ASCII hostnames and email addresses do
   /// not need it. Pass a function such as `nfkc` from `package:unorm_dart`
-  /// for full IDNA normalization. The normalizer is not part of the exported
-  /// JSON Schema.
+  /// to map compatibility forms such as full-width letters. Ack lowercases
+  /// ASCII letters only. After normalization, non-ASCII uppercase letters
+  /// disallowed by IDNA2008 are rejected. Exported JSON Schema omits the
+  /// normalizer.
   static AckSchema<Object, Object> fromJsonSchema(
     Object document, {
     Uri? baseUri,

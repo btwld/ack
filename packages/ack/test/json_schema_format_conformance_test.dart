@@ -240,10 +240,10 @@ void main() {
         assertFormats: true,
         unicodeNormalizer: unorm.nfkc,
       );
-      expect(
-        normalized('idn-hostname').safeParse('\uff10\uff11.example').isOk,
-        isTrue,
-      );
+      final host = normalized('idn-hostname');
+      expect(host.safeParse('\uff10\uff11.example').isOk, isTrue);
+      expect(host.safeParse('ＥＸＡＭＰＬＥ.com').isOk, isTrue);
+      expect(host.safeParse('MÜNCHEN.de').isFail, isTrue);
       expect(
         normalized('hostname')
             .safeParse('xn--${punycoder.punycode.encode('a\u0301')}.example')

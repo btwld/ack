@@ -111,8 +111,10 @@ input mapping. The data is bundled; validation does not fetch it at runtime.
 Ack does not bundle Unicode normalization tables, so its core has no extra
 dependencies. ASCII hostnames and email addresses need nothing more, except
 that `xn--` A-labels are checked for normalized form only when a normalizer is
-given. For full IDNA normalization of international names, pass an NFKC
-function as `unicodeNormalizer`, for example from `package:unorm_dart`:
+given. Pass an NFKC function as `unicodeNormalizer` to map compatibility
+forms such as full-width letters. Ack lowercases ASCII letters only. After
+normalization, non-ASCII uppercase letters disallowed by IDNA2008 are
+rejected. With `unorm.nfkc`, `ＥＸＡＭＰＬＥ.com` passes and `MÜNCHEN.de` fails.
 
 ```dart
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
