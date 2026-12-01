@@ -6,6 +6,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import 'offline_build_versions.dart';
+
 Directory _projectRoot() {
   var projectRoot = Directory.current;
   while (!Directory(p.join(projectRoot.path, 'packages', 'ack_generator'))
@@ -54,7 +56,7 @@ dependencies:
 dev_dependencies:
   ack_generator:
     path: ${p.join(projectRoot.path, 'packages', 'ack_generator')}
-  build_runner: ^2.15.0
+$offlineBuildVersions
 dependency_overrides:
   ack:
     path: ${p.join(projectRoot.path, 'packages', 'ack')}
@@ -113,7 +115,7 @@ dependencies:
 dev_dependencies:
   ack_generator:
     path: ${p.join(projectRoot.path, 'packages', 'ack_generator')}
-  build_runner: ^2.15.0
+$offlineBuildVersions
   json_serializable: ^6.14.1
   # json_serializable 6.14.1 does not compile against source_helper 1.4.0.
   # 6.15.1 fixes that and requires Dart 3.12.
@@ -220,7 +222,7 @@ dependencies:
 dev_dependencies:
   ack_generator:
     path: ${p.join(projectRoot.path, 'packages', 'ack_generator')}
-  build_runner: ^2.15.0
+$offlineBuildVersions
   test: ^1.29.0
 dependency_overrides:
   ack:

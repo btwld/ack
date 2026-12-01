@@ -31,8 +31,7 @@ export 'src/annotations/constraints.dart'
         IsRequired,
         IsUri,
         IsUrl,
-        IsUuid,
-        Validate;
+        IsUuid;
 export 'src/annotations/schemable.dart';
 // Common types
 export 'src/common_types.dart' show JsonMap;

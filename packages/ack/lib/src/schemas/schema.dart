@@ -162,15 +162,15 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
 
   /// Encodes a runtime value into a boundary value.
   ///
-  /// The base class strips `null` before calling this; subclasses receive a
-  /// non-null [value].
+  /// The base class strips `null` before calling this. Subclasses validate
+  /// and coerce the non-null [value] to their runtime type as needed.
   ///
   /// The default delegates to [encodeAsBoundary], which is correct for schemas
   /// where `Boundary == Runtime`. Schemas where the two types differ (codecs,
   /// objects, lists, enums, …) override this to implement encoding logic.
   @protected
   SchemaResult<Boundary> encodeWithContext(
-    Runtime value,
+    Object value,
     SchemaContext context,
   ) => encodeAsBoundary(value, context);
 
@@ -261,17 +261,14 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
     );
   }
 
-  /// Validates [value] and returns it as the boundary value unchanged.
+  /// Validates [value] and returns the validated runtime as the boundary.
   ///
   /// Only safe to call when [Boundary] and [Runtime] are the same type.
   @protected
-  SchemaResult<Boundary> encodeAsBoundary(
-    Runtime value,
-    SchemaContext context,
-  ) {
+  SchemaResult<Boundary> encodeAsBoundary(Object value, SchemaContext context) {
     final validated = validateRuntimeWithContext(value, context);
     if (validated.isFail) return SchemaResult.fail(validated.getError());
-    return SchemaResult.ok(value as Boundary);
+    return SchemaResult.ok(validated.getOrNull() as Boundary?);
   }
 
   /// Returns a runtime-side non-nullable failure.

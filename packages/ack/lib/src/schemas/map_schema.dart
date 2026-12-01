@@ -114,7 +114,7 @@ final class MapSchema<ValueBoundary extends Object, ValueRuntime extends Object>
   @override
   @protected
   SchemaResult<Map<String, ValueBoundary?>> encodeWithContext(
-    Map<String, ValueRuntime?> value,
+    Object value,
     SchemaContext context,
   ) {
     final validated = validateRuntimeWithContext(value, context);
@@ -122,7 +122,7 @@ final class MapSchema<ValueBoundary extends Object, ValueRuntime extends Object>
 
     final encoded = <String, ValueBoundary?>{};
     final errors = <SchemaError>[];
-    for (final MapEntry(:key, value: item) in value.entries) {
+    for (final MapEntry(:key, value: item) in jsonMapOrNull(value)!.entries) {
       if (item == null) {
         encoded[key] = null;
         continue;
