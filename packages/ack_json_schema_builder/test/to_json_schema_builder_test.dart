@@ -533,7 +533,10 @@ void main() {
 
       test('wraps property conversion errors with path', () {
         final schema = Ack.object({
-          'bad': Ack.fromJsonSchema({'type': 'string', 'format': 'email'}),
+          'bad': Ack.fromJsonSchema({
+            'type': 'string',
+            'format': 'email',
+          }, assertFormats: true),
         });
 
         expect(
