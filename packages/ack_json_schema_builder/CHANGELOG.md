@@ -1,5 +1,7 @@
 ## Unreleased
 
+* Use `Ack.string().uri()` to export the URI format.
+
 ### Changed
 
 * Use `minItems` and `maxItems` in the list conversion example.

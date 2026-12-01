@@ -47,7 +47,7 @@ final usernameSchema = Ack.string()
 final emailSchema = Ack.string().email();
 
 // URL validation
-final websiteSchema = Ack.string().url();
+final websiteSchema = Ack.string().uri();
 
 // Date/datetime strings
 final dateSchema = Ack.string().date(); // YYYY-MM-DD

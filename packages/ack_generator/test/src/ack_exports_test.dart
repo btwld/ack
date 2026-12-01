@@ -65,7 +65,6 @@ void main() {
             'IsPositive',
             'IsRequired',
             'IsUri',
-            'IsUrl',
             'IsUuid',
             'Schemable',
             'Validate',

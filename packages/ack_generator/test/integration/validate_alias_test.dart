@@ -25,7 +25,6 @@ final class Profile with _\$ProfileAck {
     required this.handle,
     required this.code,
     required this.email,
-    required this.website,
     required this.resource,
     required this.id,
     required this.birthDate,
@@ -71,9 +70,6 @@ final class Profile with _\$ProfileAck {
 
   ${rule('Validate.email()', 'IsEmail()')}
   final String email;
-
-  ${rule('Validate.url()', 'IsUrl()')}
-  final String website;
 
   ${rule('Validate.uri()', 'IsUri()')}
   final String resource;
@@ -131,7 +127,6 @@ void main() {
       (Validate.matches('^a'), HasMatch('^a'), 'matches', '^a'),
       (Validate.notEmpty(), IsNotEmpty(), 'notEmpty', null),
       (Validate.email(), IsEmail(), 'email', null),
-      (Validate.url(), IsUrl(), 'url', null),
       (Validate.uri(), IsUri(), 'uri', null),
       (Validate.uuid(), IsUuid(), 'uuid', null),
       (Validate.date(), IsDate(), 'date', null),

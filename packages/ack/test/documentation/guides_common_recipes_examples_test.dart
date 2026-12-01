@@ -203,7 +203,7 @@ void main() {
       final githubUserSchema = Ack.object({
         'login': Ack.string(),
         'id': Ack.integer(),
-        'avatar_url': Ack.string().url(),
+        'avatar_url': Ack.string().uri(),
         'name': Ack.string().nullable(),
         'email': Ack.string().email().nullable(),
         'bio': Ack.string().nullable(),

@@ -22,6 +22,17 @@ Future<ProcessResult> _compileFixture(String name) {
 }
 
 void main() {
+  test('the URI rule is the only public name for URI validation', () async {
+    final result = await _compileFixture('uri_aliases_removed');
+    expect(result.exitCode, isNot(0));
+    expect(result.stderr, contains("The method 'url' isn't defined"));
+    final diagnostics = result.stderr as String;
+    expect(
+      RegExp("Couldn't find constructor 'IsUrl'").allMatches(diagnostics),
+      hasLength(2),
+    );
+  });
+
   test('list schemas expose a single name for each length rule', () async {
     final result = await _compileFixture('list_rule_aliases_removed');
     expect(result.exitCode, isNot(0));

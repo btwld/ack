@@ -90,13 +90,13 @@ void main() {
       });
 
       test('url should pass for valid url', () {
-        final schema = StringSchema().url();
+        final schema = StringSchema().uri();
         final result = schema.safeParse('https://example.com');
         expect(result.isOk, isTrue);
       });
 
       test('url should fail for invalid url', () {
-        final schema = StringSchema().url();
+        final schema = StringSchema().uri();
         final result = schema.safeParse('not-a-url');
         expect(result.isOk, isFalse);
         expect(

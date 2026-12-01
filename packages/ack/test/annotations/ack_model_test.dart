@@ -57,7 +57,6 @@ void main() {
       IsNegative(),
       IsNotEmpty(),
       IsEmail(),
-      IsUrl(),
       IsUri(),
       IsUuid(),
       IsDate(),

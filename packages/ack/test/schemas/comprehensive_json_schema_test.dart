@@ -31,7 +31,7 @@ void main() {
         });
 
         test('should validate URL format', () {
-          final schema = Ack.string().url();
+          final schema = Ack.string().uri();
           expect(schema.safeParse('https://example.com').isOk, isTrue);
           expect(schema.safeParse('not-a-url').isOk, isFalse);
         });

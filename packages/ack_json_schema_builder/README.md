@@ -162,7 +162,7 @@ if (errors.isEmpty) {
 |----------------|---------------------|-------|
 | `.minLength()` / `.maxLength()` | `minLength` / `maxLength` | String and array support |
 | `.min()` / `.max()` | `minimum` / `maximum` | Numeric bounds |
-| `.email()` / `.uuid()` / `.url()` | `format` | Format hints |
+| `.email()` / `.uuid()` / `.uri()` | `format` | Format hints |
 | `.optional()` | Excluded from `required` | Optional fields |
 | `.describe()` | `description` | Descriptions |
 | `.withDefault()` | `default` | JSON-compatible defaults |

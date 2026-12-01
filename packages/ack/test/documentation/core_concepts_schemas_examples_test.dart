@@ -38,7 +38,7 @@ void main() {
         expect(emailSchema.safeParse('valid@example.com').isOk, isTrue);
         expect(emailSchema.safeParse('invalid-email').isFail, isTrue);
 
-        final websiteSchema = Ack.string().url();
+        final websiteSchema = Ack.string().uri();
         expect(websiteSchema.safeParse('https://example.com').isOk, isTrue);
 
         final dateSchema = Ack.string().date();

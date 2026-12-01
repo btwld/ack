@@ -30,7 +30,6 @@ export 'src/annotations/constraints.dart'
         IsPositive,
         IsRequired,
         IsUri,
-        IsUrl,
         IsUuid,
         Validate;
 export 'src/annotations/schemable.dart';

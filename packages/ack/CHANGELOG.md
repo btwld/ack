@@ -1,5 +1,8 @@
 ## Unreleased
 
+* **Breaking:** Replace `StringSchema.url()` with `uri()`, and `@IsUrl()` with
+  `@IsUri()`. URI validation and JSON Schema output are unchanged.
+
 ### Breaking
 
 * **Breaking:** Use `minItems`, `maxItems`, `length`, and `notEmpty` for

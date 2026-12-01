@@ -45,7 +45,6 @@ void main() {
       HasMatch(r'^\d+$'),
       IsNotEmpty(),
       IsEmail(),
-      IsUrl(),
       IsUri(),
       IsUuid(),
       IsDate(),
@@ -57,7 +56,7 @@ void main() {
       ack.IsUuid(),
     ];
 
-    expect(values, hasLength(25));
+    expect(values, hasLength(24));
     expect(values.skip(2), everyElement(isA<ack.AckRule>()));
     expect(AckUnknownPropertyPolicy.values, hasLength(3));
   });
@@ -124,7 +123,6 @@ void main() {
         ack.HasMatch('^a'),
         ack.IsNotEmpty(),
         ack.IsEmail(),
-        ack.IsUrl(),
         ack.IsUri(),
         ack.IsUuid(),
         ack.IsDate(),
@@ -138,7 +136,7 @@ void main() {
       expect(contact.email.address, 'ada@example.com');
       expect(schemable.name, 'Contact');
       expect(key.name, 'email_address');
-      expect(rules, hasLength(22));
+      expect(rules, hasLength(21));
       expect((rules[10] as ack.HasMatch).pattern, '^a');
     },
   );

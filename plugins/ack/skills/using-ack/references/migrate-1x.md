@@ -35,7 +35,9 @@ Done when `dart pub deps` shows the agreed 2.x release, the build writes one `.g
 | `@MinLength(n)` / `@MaxLength(n)` | `@HasMinLength(n)` / `@HasMaxLength(n)` |
 | `@Pattern(r)` / `@Matches(r)` / `@Validate.matches(r)` | `@HasMatch(r)` (unanchored) |
 | `@NotEmpty()` | `@IsNotEmpty()` |
-| `@Email()` `@Url()` `@Uri()` `@Uuid()` | `@IsEmail()` `@IsUrl()` `@IsUri()` `@IsUuid()` |
+| `@Email()` | `@IsEmail()` |
+| `@Url()` / `@Uri()` | `@IsUri()` |
+| `@Uuid()` | `@IsUuid()` |
 | `@Date()` / `@DateTime()` | `@IsDate()` / `@IsDateTime()` |
 | `@Ip()` / `@Ipv4()` / `@Ipv6()` | `@IsIp()` / `@IsIp(version: 4)` / `@IsIp(version: 6)` |
 | `@MinItems(n)` / `@MaxItems(n)` / `@UniqueItems()` | `@HasMinItems(n)` / `@HasMaxItems(n)` / `@HasUniqueItems()` |

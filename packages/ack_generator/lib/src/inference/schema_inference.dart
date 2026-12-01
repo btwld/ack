@@ -187,9 +187,6 @@ final class AckSchemaInference {
         case 'IsEmail':
           _require(declaration, type, annotation, isString, 'String field');
           addScalarConstraint('.email()');
-        case 'IsUrl':
-          _require(declaration, type, annotation, isString, 'String field');
-          addScalarConstraint('.url()');
         case 'IsUri':
           _require(declaration, type, annotation, isString, 'String field');
           addScalarConstraint('.uri()');

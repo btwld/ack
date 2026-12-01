@@ -142,12 +142,6 @@ final class IsEmail extends AckRule {
   const IsEmail() : super._('email');
 }
 
-/// Adds `.url()` to an inferred string schema.
-@Target({TargetKind.field, TargetKind.parameter})
-final class IsUrl extends AckRule {
-  const IsUrl() : super._('url');
-}
-
 /// Adds `.uri()` to an inferred string schema.
 @Target({TargetKind.field, TargetKind.parameter})
 final class IsUri extends AckRule {
@@ -297,9 +291,9 @@ final class Validate {
   @Deprecated('Use @IsEmail instead. Validate is removed before Ack 2.0.0.')
   const factory Validate.email() = IsEmail;
 
-  /// Returns [IsUrl].
-  @Deprecated('Use @IsUrl instead. Validate is removed before Ack 2.0.0.')
-  const factory Validate.url() = IsUrl;
+  /// Returns [IsUri].
+  @Deprecated('Use @IsUri instead. Validate is removed before Ack 2.0.0.')
+  const factory Validate.url() = IsUri;
 
   /// Returns [IsUri].
   @Deprecated('Use @IsUri instead. Validate is removed before Ack 2.0.0.')

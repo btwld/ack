@@ -147,7 +147,7 @@ and errors:
 | `@Pattern(r'...')` / `@Matches(r'...')` | `@Validate.matches(r'...')` | `@HasMatch(r'...')` (not anchored; use `^...$` for a full-string match) |
 | `@NotEmpty()` | `@Validate.notEmpty()` | `@IsNotEmpty()` (works on `String`, `List`, and `Set`) |
 | `@Email()` | `@Validate.email()` | `@IsEmail()` |
-| `@Url()` | `@Validate.url()` | `@IsUrl()` |
+| `@Url()` | `@Validate.url()` / `@IsUrl()` | `@IsUri()` |
 | `@Uri()` | `@Validate.uri()` | `@IsUri()` |
 | `@Uuid()` | `@Validate.uuid()` | `@IsUuid()` |
 | `@Date()` | `@Validate.date()` | `@IsDate()` |
@@ -169,6 +169,7 @@ and errors:
 | `@AckType()` `*Type` extension type, `.args`, `ModelType.parse(...)` | `2.0.0` | Generated `Model` class with typed fields, `Model.parse(...)`, `Model.safeParse(...)`, `Model.fromJson(...)`, `model.toJson()` |
 | `Ack.enumCodec(MyEnum.values)` | `2.0.0` | `Ack.enumValues(MyEnum.values)` |
 | `ListSchema.minLength`, `maxLength`, `exactLength`, `nonEmpty` | `2.0.0` | Use `minItems`, `maxItems`, `length`, and `notEmpty`, respectively. |
+| `StringSchema.url()` | Use `StringSchema.uri()` for the same validation and schema export. |
 | `schema.toMap()` | `2.0.0` | `schema.toJsonSchema()` or `schema.toSchemaModel()` |
 | `server.registerAckModelTool(...)` (`ack_mcp_dart`) | `2.0.0` | `server.registerAckTool(name, input: Model.schema, callback: ...)`; return a `CallToolResult` from the callback |
 | `convertAckSchemaModelToBuilder(model)` (`ack_json_schema_builder`) | `2.0.0` | `schema.toJsonSchemaBuilder()` |

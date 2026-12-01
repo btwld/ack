@@ -1,5 +1,7 @@
 ## Unreleased
 
+* **Breaking:** Replace `@IsUrl()` with `@IsUri()` and regenerate model parts.
+
 ### Changed
 
 * Use the canonical Ack list constraint names in generator fixtures.
