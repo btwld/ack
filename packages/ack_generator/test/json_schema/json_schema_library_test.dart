@@ -59,6 +59,42 @@ Matcher _diagnostic(String pointer, String message) =>
         .having((d) => d.message, 'message', contains(message));
 
 void main() {
+  test(
+    'uses validated value models when Dart property names collide or shadow',
+    () {
+      for (final (keys, diagnostic) in [
+        (['@id', 'id'], 'both map to the Dart field "id"'),
+        (['user_id', 'userId'], 'both map to the Dart field "userId"'),
+        (['ack'], 'shadows the generated reference "ack"'),
+        (['modelSchema'], 'shadows the generated reference "modelSchema"'),
+        (['café'], 'non-ASCII letters'),
+      ]) {
+        final result = _generate(
+          _model({
+            for (final key in keys) key: {'type': 'string'},
+          }),
+        );
+        expect(result.source, contains('Ack.fromJsonSchema'), reason: '$keys');
+        expect(result.source, contains(diagnostic), reason: '$keys');
+        expect(
+          result.source,
+          isNot(contains('@ack.Schemable')),
+          reason: '$keys',
+        );
+      }
+    },
+  );
+
+  test('allows a property whose wire spelling matches its model name', () {
+    final result = _generate(
+      _model({
+        'Model': {'type': 'string'},
+      }),
+    );
+    expect(result.source, contains("@ack.Schemable(name: 'Model')"));
+    expect(result.source, contains("'Model': ack.Ack.string().optional()"));
+  });
+
   group('maps', () {
     final rows = <String, (Object?, String)>{
       'a string': ({'type': 'string'}, "'f':ack.Ack.string().optional()"),

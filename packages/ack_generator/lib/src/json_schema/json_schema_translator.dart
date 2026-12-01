@@ -98,6 +98,7 @@ final class _Translator {
   final AckJsonSchemaLibraryOptions options;
   final Map<Uri, Object> documents;
   final diagnostics = <AckJsonSchemaDiagnostic>[];
+  final propertyNameDiagnostics = <AckJsonSchemaDiagnostic>[];
   final declarations = <_Declaration>[];
   final widened = <String>[];
 
@@ -106,8 +107,15 @@ final class _Translator {
   final _edgePointers = <(String, String), String>{};
   late Map<String, Object?> _defs;
 
-  void _fail(String pointer, String message) =>
-      diagnostics.add(AckJsonSchemaDiagnostic(pointer, message));
+  void _fail(
+    String pointer,
+    String message, {
+    bool explainPropertyNameFallback = false,
+  }) {
+    final diagnostic = AckJsonSchemaDiagnostic(pointer, message);
+    diagnostics.add(diagnostic);
+    if (explainPropertyNameFallback) propertyNameDiagnostics.add(diagnostic);
+  }
 
   /// Validates the document shape and names, applies widenings, and gates the
   /// result through `Ack.fromJsonSchema`. Returns `null` on failure.
@@ -859,22 +867,33 @@ final class _Translator {
 
     final entries = <String>[];
     if (properties is Map<String, Object?>) {
+      final wireKeysByFieldName = <String, String>{};
+      final generatedReferences = {'ack', _variable(hoistName)};
       for (final MapEntry(key: key, value: value) in properties.entries) {
         final fieldPointer = '$pointer/properties/${_token(key)}';
-        if (key == hoistName) {
+        final dartName = ackSchemaFirstDartFieldName(key);
+        final problem =
+            ackSchemaFirstWireKeyProblem(key) ??
+            ackSchemaFirstFieldNameProblem(
+              dartName,
+              capturesExtras: open,
+              generatedReferences: generatedReferences,
+            );
+        if (problem != null) {
           _fail(
             fieldPointer,
-            'Property "$key" would have the same name as its generated '
-            'model class.',
+            'Property "$key" $problem',
+            explainPropertyNameFallback: true,
           );
           continue;
         }
-        final problem = ackSchemaFirstFieldNameProblem(
-          ackSchemaFirstDartFieldName(key),
-          capturesExtras: open,
-        );
-        if (problem != null) {
-          _fail(fieldPointer, 'Property "$key" $problem');
+        if (ackSchemaFirstFieldCollision(wireKeysByFieldName, dartName, key)
+            case final collision?) {
+          _fail(
+            fieldPointer,
+            'Object has $collision',
+            explainPropertyNameFallback: true,
+          );
           continue;
         }
         final field = _expr(

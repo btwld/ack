@@ -46,6 +46,7 @@ String _emitFallback(
   required Map<Uri, Object> documents,
   required bool assertFormats,
   required List<String> widened,
+  required List<AckJsonSchemaDiagnostic> propertyNameDiagnostics,
 }) {
   final defs = document[r'$defs'] as Map<String, Object?>? ?? const {};
   const rootAnnotations = {
@@ -103,6 +104,9 @@ String _emitFallback(
     ..writeln(
       '// Complex shapes use Object? values, not inferred typed fields.',
     );
+  for (final diagnostic in propertyNameDiagnostics) {
+    buffer.writeln('// Property name fallback: ${_commentText('$diagnostic')}');
+  }
   if (widened.isNotEmpty) {
     buffer.writeln('// unknown_properties: preserve widened these objects:');
     for (final pointer in widened) {

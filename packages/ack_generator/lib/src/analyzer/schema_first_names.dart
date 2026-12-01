@@ -72,6 +72,18 @@ String? ackSchemaFirstWireKeyProblem(String key) =>
           'keep the wire key and choose its Dart name.'
     : null;
 
+/// Records a wire key and reports when another key already maps to its name.
+String? ackSchemaFirstFieldCollision(
+  Map<String, String> wireKeysByFieldName,
+  String dartName,
+  String wireKey,
+) {
+  final previous = wireKeysByFieldName.putIfAbsent(dartName, () => wireKey);
+  if (previous == wireKey) return null;
+  return 'JSON keys "$previous" and "$wireKey" that both map to '
+      'the Dart field "$dartName".';
+}
+
 final _wordBoundary = RegExp(
   r'[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])|'
   // Split HTTPServer and URLIsValid while keeping the plural s in URLs.

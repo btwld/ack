@@ -2,6 +2,10 @@
 
 ### Breaking
 
+* **Breaking:** A JSON Schema property whose wire spelling matches its model
+  name can now generate a typed field when its Dart field name is distinct.
+  Regenerate and update callers that used the previous value model.
+
 * **Breaking:** Inherited constructor defaults from another library must use
   declarations visible to the generated part. Import the referenced names or
   give the super parameter an explicit default.
@@ -53,6 +57,9 @@
 
 * Qualify references to class statics in generated constructor defaults.
 * Preserve short string interpolations when qualifying constructor defaults.
+* Fall back to validated value models when JSON Schema property names collide
+  in Dart, shadow generated references, or contain non-ASCII letters.
+  Generated comments identify the properties that led to the fallback.
 * Preserve constructor defaults inherited through super parameters, including
   defaults that refer to statics on the declaring class.
 

@@ -377,15 +377,13 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
         );
       }
       final dartName = ackSchemaFirstDartFieldName(jsonKey);
-      final previous = wireKeysByFieldName[dartName];
-      if (previous != null) {
+      if (ackSchemaFirstFieldCollision(wireKeysByFieldName, dartName, jsonKey)
+          case final collision?) {
         throw InvalidGenerationSource(
-          '$path has JSON keys "$previous" and "$jsonKey" that both map to '
-          'the Dart field "$dartName".',
+          '$path has $collision',
           element: declaration.element,
         );
       }
-      wireKeysByFieldName[dartName] = jsonKey;
       final fieldChain = parseSchemaChain(entry.value);
       final fieldMetadata = await _schemaMetadata(
         entry.value,
