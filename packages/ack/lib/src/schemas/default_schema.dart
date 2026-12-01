@@ -27,11 +27,11 @@ final class DefaultSchema<Boundary extends Object, Runtime extends Object>
 
   DefaultSchema._({
     required this.inner,
-    required Object defaultSnapshot,
+    required this._defaultSnapshot,
     super.isNullable,
     super.isOptional,
     super.description,
-  }) : _defaultSnapshot = defaultSnapshot;
+  });
 
   /// The immutable snapshot of the configured default.
   ///
