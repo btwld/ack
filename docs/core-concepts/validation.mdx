@@ -61,14 +61,12 @@ Ack.string()
 Ack.string().matches(r'[0-9]+')  // Matches "abc123xyz" ⚠️
 ```
 
-### `contains(String pattern, {String? example, String? message})`
-Requires `pattern` to appear somewhere in the string.
-```dart
-// Password must contain at least one uppercase letter
-Ack.string().contains(r'[A-Z]')
+### `contains(String substring, {String? example, String? message})`
+Requires a literal substring. Use `matches` for regular expressions.
 
-// Password must contain at least one digit
-Ack.string().contains(r'[0-9]')
+```dart
+Ack.string().contains('.') // Matches "a.b"
+Ack.string().matches(r'[A-Z]') // Matches "Password"
 ```
 
 ### `email()`

@@ -134,15 +134,15 @@ final class PatternConstraint extends Constraint<String>
     customMessageBuilder: (v) => '"$v" does not end with "$suffix".',
   );
 
-  static PatternConstraint contains(String pattern, {String? example}) =>
+  static PatternConstraint contains(String substring, {String? example}) =>
       PatternConstraint(
         type: PatternType.regex,
-        pattern: RegExp(pattern),
+        pattern: RegExp(RegExp.escape(substring)),
         constraintKey: 'string_contains',
-        description: 'Must contain pattern "$pattern".',
+        description: 'Must contain the substring "$substring".',
         example: example,
         customMessageBuilder: (v) =>
-            'Value "$v" must contain pattern "$pattern".',
+            'Value "$v" must contain the substring "$substring".',
       );
 
   static PatternConstraint dateTimeIso8601() => PatternConstraint(

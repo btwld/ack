@@ -86,6 +86,23 @@ void main() {
       });
     });
 
+    test(
+      'contains matches a literal substring and exports an escaped pattern',
+      () {
+        final dot = Ack.string().contains('.');
+        expect(dot.safeParse('abc').isFail, isTrue);
+        expect(dot.safeParse('a.b').isOk, isTrue);
+        expect(dot.toJsonSchema()['pattern'], r'\.');
+        final paren = Ack.string().contains('(');
+        expect(paren.safeParse('a(b').isOk, isTrue);
+        expect(
+          Ack.fromJsonSchema(paren.toJsonSchema()).safeParse('a(b').isOk,
+          isTrue,
+        );
+        expect(() => Ack.string().matches('('), throwsArgumentError);
+      },
+    );
+
     group('format', () {
       test('time exports the native HH:MM:SS rule as a pattern', () {
         final native = Ack.string().time();

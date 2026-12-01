@@ -2,6 +2,9 @@
 
 ### Breaking
 
+* **Breaking:** String `contains` checks for a literal substring and exports
+  an escaped JSON Schema pattern. Use `matches` for regular expressions.
+
 * **Breaking:** Root errors use the schema type name on every platform.
   For example, lists use `array` and the date-time codec uses `string`.
   The `debugName` override still applies.
