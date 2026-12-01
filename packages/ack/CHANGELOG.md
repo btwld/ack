@@ -68,7 +68,9 @@
 * Snapshot collection defaults at construction and cache validation on
   first resolution. Invalid defaults return validation failures when used.
   `DefaultSchema.defaultValue` exposes the detached snapshot. Collection
-  results use unmodifiable values or fresh typed copies.
+  results preserve typed, unmodifiable collections returned by runtime
+  validation. Opaque collections that require a mutable copy remain
+  detached across resolutions.
 
 * Preserve branch defaults when injecting discriminators into union schemas.
 

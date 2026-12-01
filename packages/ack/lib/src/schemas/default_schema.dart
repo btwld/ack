@@ -162,8 +162,9 @@ final class _DefaultResolution<Runtime extends Object> {
 
   final DefaultCollectionSnapshot snapshot;
   final AckSchema<dynamic, Runtime> schema;
+  late final DefaultCollectionSnapshot _validationInput = snapshot.detached();
   late final SchemaContext _context = schema._createRootContext(
-    snapshot.read(),
+    _validationInput.value,
     operation: SchemaOperation.parse,
   );
   late final SchemaResult<Runtime> _result = schema.validateRuntimeWithContext(
@@ -171,11 +172,13 @@ final class _DefaultResolution<Runtime extends Object> {
     _context,
   );
 
+  late final bool _copyResult = _validationInput.sharesMutableCollections(
+    _result.getOrNull(),
+  );
+
   SchemaResult<Runtime> resolve(SchemaContext context) => _result.match(
     onOk: (value) => SchemaResult.ok(
-      snapshot.needsCopy
-          ? copyDefaultCollections(value).value as Runtime?
-          : value,
+      _copyResult ? copyDefaultCollections(value).value as Runtime? : value,
     ),
     onFail: (error) =>
         SchemaResult.fail(rebaseSchemaError(error, _context, context)),

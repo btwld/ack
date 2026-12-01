@@ -90,9 +90,10 @@ encodes explicit `null` as `null`.
 
 Ack takes a detached snapshot of collection defaults when you call
 `withDefault`. `DefaultSchema.defaultValue` reads that snapshot before
-validation. A collection result is unmodifiable where its type can be frozen.
-Other supported collection types receive a fresh copy each time. Collection
-defaults compare by contents in schema equality.
+validation. A resolved default keeps the typed, unmodifiable collections
+produced by its runtime schema. Opaque collection types that require a
+mutable copy receive a fresh copy each time. Collection defaults compare
+by contents in schema equality.
 
 Defaults change the parsed result; `.optional()` only changes whether an object
 field is required.

@@ -39,28 +39,65 @@ Object? copyValidatedCollections(Object? value) => _CollectionWalker(
 
 /// Snapshots typed collection defaults and keeps mutable copies private.
 DefaultCollectionSnapshot copyDefaultCollections(Object? value) {
-  final walker = _CollectionWalker(
-    copy: true,
-    jsonOnly: false,
-    defaultTypes: true,
-  );
   try {
-    return DefaultCollectionSnapshot(
-      walker.walk(value, 0),
-      needsCopy: walker.needsCopy,
-    );
+    return _captureDefaultCollections(value, enforceDepth: true);
   } on CollectionCopyException catch (error) {
     throw ArgumentError(error.toString(), 'defaultValue');
   }
 }
 
+/// Copies a codec's output when its decoder received a default.
+Object? copyDecodedDefaultCollections(Object value) =>
+    _captureDefaultCollections(value, enforceDepth: false).value;
+
+DefaultCollectionSnapshot _captureDefaultCollections(
+  Object? value, {
+  required bool enforceDepth,
+}) {
+  final walker = _CollectionWalker(
+    copy: true,
+    jsonOnly: false,
+    defaultTypes: true,
+    enforceDepth: enforceDepth,
+  );
+  return DefaultCollectionSnapshot(
+    walker.walk(value, 0),
+    walker._mutableCopies,
+  );
+}
+
 final class DefaultCollectionSnapshot {
-  const DefaultCollectionSnapshot(this.value, {required this.needsCopy});
+  const DefaultCollectionSnapshot(this.value, this._mutableCopies);
 
   final Object? value;
-  final bool needsCopy;
+  final Set<Object>? _mutableCopies;
 
-  Object? read() => needsCopy ? copyDefaultCollections(value).value : value;
+  DefaultCollectionSnapshot detached() =>
+      _mutableCopies == null ? this : copyDefaultCollections(value);
+
+  Object? read() => detached().value;
+
+  /// Checks whether validation returned any mutable fallback collections from
+  /// this snapshot. Typed list and map schemas replace their own containers
+  /// with detached, unmodifiable views during validation.
+  bool sharesMutableCollections(Object? result) {
+    final mutableCopies = _mutableCopies;
+    if (mutableCopies == null) return false;
+    final visited = HashSet<Object>.identity();
+
+    bool visit(Object? value) {
+      if (mutableCopies.contains(value)) return true;
+      final children = switch (value) {
+        final List list => list,
+        final Set set => set,
+        final Map map => map.values,
+        _ => null,
+      };
+      return children != null && visited.add(value!) && children.any(visit);
+    }
+
+    return visit(result);
+  }
 }
 
 final nonJsonCollectionValue = Object();
@@ -102,7 +139,7 @@ final class _CollectionWalker {
   final bool jsonOnly;
   final bool defaultTypes;
   final bool enforceDepth;
-  bool needsCopy = false;
+  Set<Object>? _mutableCopies;
   final _active = HashSet<Object>.identity();
   final _completed = HashMap<Object, (int, Object)>.identity();
   final _path = <(Object?, Object)>[];
@@ -214,7 +251,7 @@ final class _CollectionWalker {
         for (var index = 0; index < items.length; index++) {
           list[index] = items[index];
         }
-        needsCopy = true;
+        (_mutableCopies ??= HashSet<Object>.identity()).add(list);
         return list;
       }
       final set = (source as Set).toSet();
@@ -222,7 +259,7 @@ final class _CollectionWalker {
       for (final item in items) {
         set.add(item);
       }
-      needsCopy = true;
+      (_mutableCopies ??= HashSet<Object>.identity()).add(set);
       return set;
     } on TypeError {
       return _freezeItems<Object?>(items, asSet: asSet);

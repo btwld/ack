@@ -128,7 +128,23 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
       );
     }
 
-    return validateRuntimeWithContext(runtime, context);
+    if (value != null || identical(runtime, intermediate)) {
+      return validateRuntimeWithContext(runtime, context);
+    }
+
+    try {
+      final copy = copyDecodedDefaultCollections(runtime);
+      // Opaque codec outputs can require a type the generic copier cannot
+      // preserve. The declared output schema still governs those values.
+      return validateRuntimeWithContext(
+        copy is Runtime ? copy : runtime,
+        context,
+      );
+    } on CollectionCopyException catch (error) {
+      return SchemaResult.fail(
+        SchemaValidationError(message: error.toString(), context: context),
+      );
+    }
   }
 
   @override
