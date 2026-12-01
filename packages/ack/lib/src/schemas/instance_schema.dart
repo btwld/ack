@@ -64,7 +64,7 @@ final class InstanceSchema<T extends Object> extends AckSchema<T, T>
     if (identical(this, other)) return true;
     if (other is! InstanceSchema<T>) return false;
 
-    return runtimeType == other.runtimeType && baseFieldsEqual(other);
+    return baseFieldsEqual(other);
   }
 
   @override

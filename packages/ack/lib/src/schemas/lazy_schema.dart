@@ -210,8 +210,7 @@ final class LazySchema<Boundary extends Object, Runtime extends Object>
     if (identical(this, other)) return true;
     if (other is! LazySchema<Boundary, Runtime>) return false;
 
-    return runtimeType == other.runtimeType &&
-        baseFieldsEqual(other) &&
+    return baseFieldsEqual(other) &&
         name == other.name &&
         maxDepth == other.maxDepth &&
         identical(_builder, other._builder);

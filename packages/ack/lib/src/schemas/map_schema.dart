@@ -185,9 +185,7 @@ final class MapSchema<ValueBoundary extends Object, ValueRuntime extends Object>
     if (identical(this, other)) return true;
     if (other is! MapSchema<ValueBoundary, ValueRuntime>) return false;
 
-    return runtimeType == other.runtimeType &&
-        baseFieldsEqual(other) &&
-        valueSchema == other.valueSchema;
+    return baseFieldsEqual(other) && valueSchema == other.valueSchema;
   }
 
   @override

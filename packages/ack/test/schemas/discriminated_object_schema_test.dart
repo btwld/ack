@@ -755,7 +755,7 @@ void main() {
     });
 
     group('Equality', () {
-      test('supports equality across different generic type arguments', () {
+      test('equality requires the same generic type arguments', () {
         final branch = Ack.object({
           'type': Ack.literal('cat'),
           'name': Ack.string(),
@@ -772,9 +772,17 @@ void main() {
 
         expect(() => mapTyped == objectTyped, returnsNormally);
         expect(() => objectTyped == mapTyped, returnsNormally);
-        expect(mapTyped == objectTyped, isTrue);
-        expect(objectTyped == mapTyped, isTrue);
-        expect(mapTyped.hashCode, equals(objectTyped.hashCode));
+        expect(mapTyped == objectTyped, isFalse);
+        expect(objectTyped == mapTyped, isFalse);
+        expect(
+          mapTyped,
+          equals(
+            Ack.discriminated<JsonMap>(
+              discriminatorKey: 'type',
+              schemas: {'cat': branch},
+            ),
+          ),
+        );
       });
     });
 

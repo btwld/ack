@@ -133,9 +133,7 @@ final class EnumSchema<T extends Enum> extends AckSchema<String, T>
     if (other is! EnumSchema<T>) return false;
     final listEq = ListEquality<T>();
 
-    return runtimeType == other.runtimeType &&
-        baseFieldsEqual(other) &&
-        listEq.equals(values, other.values);
+    return baseFieldsEqual(other) && listEq.equals(values, other.values);
   }
 
   @override

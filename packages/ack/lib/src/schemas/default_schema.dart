@@ -170,8 +170,7 @@ final class DefaultSchema<Boundary extends Object, Runtime extends Object>
     if (identical(this, other)) return true;
     if (other is! DefaultSchema<Boundary, Runtime>) return false;
 
-    return runtimeType == other.runtimeType &&
-        baseFieldsEqual(other) &&
+    return baseFieldsEqual(other) &&
         inner == other.inner &&
         deepEquals(defaultValue, other.defaultValue);
   }

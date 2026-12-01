@@ -524,7 +524,8 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   @protected
   bool baseFieldsEqual(AckSchema<dynamic, dynamic> other) {
     const iterableEq = IterableEquality<Object?>();
-    return isNullable == other.isNullable &&
+    return runtimeType == other.runtimeType &&
+        isNullable == other.isNullable &&
         isOptional == other.isOptional &&
         description == other.description &&
         iterableEq.equals(

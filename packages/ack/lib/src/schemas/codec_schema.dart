@@ -241,8 +241,7 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
     if (identical(this, other)) return true;
     if (other is! CodecSchema<Boundary, Runtime>) return false;
 
-    return runtimeType == other.runtimeType &&
-        baseFieldsEqual(other) &&
+    return baseFieldsEqual(other) &&
         inputSchema == other.inputSchema &&
         outputSchema == other.outputSchema &&
         projectsConstraintsToBoundary == other.projectsConstraintsToBoundary &&

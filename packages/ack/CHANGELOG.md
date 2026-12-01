@@ -2,8 +2,9 @@
 
 ### Breaking
 
-* **Breaking:** Schema equality is symmetric across generic type arguments.
-  Default collections are snapshotted at construction and compared deeply.
+* **Breaking:** Schema equality requires identical generic type arguments,
+  including for discriminated object schemas. Default collections are
+  snapshotted at construction and compared deeply.
 
 * **Breaking:** `withDefault` validates and caches its runtime default at
   construction. It throws `ArgumentError` for an invalid default.
