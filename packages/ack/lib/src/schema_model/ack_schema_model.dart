@@ -173,7 +173,9 @@ sealed class AckSchemaModel {
     }
     switch (this) {
       case AckObjectSchemaModel(:final properties, :final additionalProperties):
-        for (final entry in properties?.entries ?? const []) {
+        for (final entry
+            in properties?.entries ??
+                const <MapEntry<String, AckSchemaModel>>[]) {
           final key = escapeJsonPointerToken(entry.key);
           yield* entry.value._warningsAt('$path/properties/$key');
         }
@@ -358,10 +360,10 @@ final class AckRawSchemaModel extends AckSchemaModel {
   @internal
   const AckRawSchemaModel.indexed({
     required this.schema,
-    required Set<Map<String, Object?>> indexedSchemas,
+    required this._indexedSchemas,
     super.description,
     super.nullable,
-  }) : _indexedSchemas = indexedSchemas;
+  });
 
   AckRawSchemaModel._(
     _AckSchemaModelCommon common, {
