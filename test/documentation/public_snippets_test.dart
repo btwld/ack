@@ -67,7 +67,7 @@ void main() {
           snippet.contains(_ackImport) &&
           RegExp(r'\b(?:void|Future<void>) main\(').hasMatch(snippet) &&
           !snippet.contains('package:ack_firebase_ai/') &&
-          !snippet.contains("// Import the adapter library") &&
+          !snippet.contains('// Import the adapter library') &&
           !RegExp(
             r"^import '(?!dart:|package:)",
             multiLine: true,
@@ -97,12 +97,12 @@ void main() {
   });
 
   test('schemas guide validates and reads the first object', () {
-    return _compile(_wrap(_snippet(schemas, "// Define schema")));
+    return _compile(_wrap(_snippet(schemas, '// Define schema')));
   });
 
   test('schemas guide reads nested values after parsing', () {
     final setup = _snippet(schemas, "'zipCode': Ack.string()");
-    final read = _snippet(schemas, "// Type cast when accessing");
+    final read = _snippet(schemas, '// Type cast when accessing');
     return _compile(
       _wrap('''
 $setup
