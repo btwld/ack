@@ -169,8 +169,8 @@ and errors:
 | `@AckType()` `*Type` extension type, `.args`, `ModelType.parse(...)` | `2.0.0` | Generated `Model` class with typed fields, `Model.parse(...)`, `Model.safeParse(...)`, `Model.fromJson(...)`, `model.toJson()` |
 | `Ack.enumCodec(MyEnum.values)` | `2.0.0` | `Ack.enumValues(MyEnum.values)` |
 | Draft-7 `dependencies` passed to `Ack.fromJsonSchema` | `2.0.0` | Convert the resource to Draft 2020-12. Use `dependentRequired` for property lists and `dependentSchemas` for schema dependencies. |
-| A quoted email local part has unbalanced or misplaced quotes | Imported `email` and `idn-email` assertions reject it. Provide a valid email address. |
-| `AckRawSchemaModel(indexedSchemas: …)` | Omit the internal schema index when constructing a raw schema model. |
+| A quoted email local part has unbalanced or misplaced quotes | `2.0.0` | Imported `email` and `idn-email` assertions reject it. Provide a valid email address. |
+| `AckRawSchemaModel(indexedSchemas: …)` | `2.0.0` | Omit the internal schema index when constructing a raw schema model. |
 | `schema.toMap()` | `2.0.0` | `schema.toJsonSchema()` or `schema.toSchemaModel()` |
 | `server.registerAckModelTool(...)` (`ack_mcp_dart`) | `2.0.0` | `server.registerAckTool(name, input: Model.schema, callback: ...)`; return a `CallToolResult` from the callback |
 | `convertAckSchemaModelToBuilder(model)` (`ack_json_schema_builder`) | `2.0.0` | `schema.toJsonSchemaBuilder()` |
