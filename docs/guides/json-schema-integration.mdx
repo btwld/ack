@@ -370,9 +370,16 @@ final model = userSchema.toSchemaModel();
 final jsonSchemaMap = model.toJsonSchema();
 
 for (final warning in model.allWarnings) {
-  print('${warning.code}: ${warning.message}');
+  print('${warning.path} ${warning.code}: ${warning.message}');
 }
 ```
+
+`model.warnings` holds the node's own warnings. The builder leaves their
+`path` null. `model.allWarnings` yields the node's warnings first, then its
+definition warnings, then its descendants' warnings. It fills null paths with
+fragment JSON Pointers like `#` and `#/anyOf/0/properties/a~1b`, using RFC 6901
+token escaping without percent-encoding. It rebases any supplied
+`#`-prefixed path to the warning's node and passes other paths through unchanged.
 
 `AckSchemaModel` describes the boundary values a schema accepts and exports, keeping adapter metadata such as property ordering and discriminator info. Its JSON Schema renderer emits only generic Draft-7-compatible output; provider-specific hints belong in adapter renderers.
 

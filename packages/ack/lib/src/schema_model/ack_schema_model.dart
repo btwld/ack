@@ -154,13 +154,19 @@ sealed class AckSchemaModel {
   final bool nullable;
   final Object? defaultValue;
 
-  /// Warnings attached directly to this schema model.
+  /// Warnings attached directly to this schema model. Use [allWarnings] to
+  /// include warnings from definitions and descendants.
   final List<AckSchemaModelWarning> warnings;
   final List<AckSchemaModelWarning> _definitionWarnings;
   final Map<String, Object?> extensions;
 
-  /// Export warnings for this model and its descendants, with JSON Pointers
-  /// relative to this model's exported schema.
+  /// Export warnings in order from this node, its definitions, and then its
+  /// descendants.
+  ///
+  /// A null [AckSchemaModelWarning.path] becomes the node's fragment JSON
+  /// Pointer, such as `#` or `#/anyOf/0/properties/a~1b`. Pointers use RFC
+  /// 6901 token escaping without percent-encoding. A path starting with `#`
+  /// is rebased to that node's location. Other paths pass through unchanged.
   Iterable<AckSchemaModelWarning> get allWarnings => _warningsAt('#');
 
   Iterable<AckSchemaModelWarning> _warningsAt(String path) sync* {

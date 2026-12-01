@@ -97,6 +97,58 @@ void main() {
     expect(model.allWarnings.single.message, contains('JSON-safe values'));
   });
 
+  test(
+    'allWarnings rebases paths and reports definitions before descendants',
+    () {
+      final built =
+          Ack.object({
+                'a/b~ c': Ack.any(),
+                'lazy': Ack.lazy(
+                  'Node',
+                  () => Ack.object({'payload': Ack.any()}),
+                ),
+              }).toSchemaModel()
+              as AckObjectSchemaModel;
+      expect(built.warnings, isEmpty);
+      expect(built.properties!['a/b~ c']!.warnings.single.path, isNull);
+
+      final model = AckObjectSchemaModel(
+        properties: {
+          'scope': built.withWarnings([
+            const AckSchemaModelWarning(
+              code: 'local',
+              message: 'Local warning',
+            ),
+            const AckSchemaModelWarning(
+              code: 'relative',
+              message: 'Relative warning',
+              path: '#/properties/a~1b~0 c',
+            ),
+            const AckSchemaModelWarning(
+              code: 'custom',
+              message: 'Custom warning',
+              path: 'custom:warning',
+            ),
+          ]),
+        },
+      );
+      expect(model.allWarnings.map((warning) => (warning.code, warning.path)), [
+        ('local', '#/properties/scope'),
+        ('relative', '#/properties/scope/properties/a~1b~0 c'),
+        ('custom', 'custom:warning'),
+        (
+          'ack_any_json_boundary',
+          '#/properties/scope/definitions/Node/properties/payload',
+        ),
+        ('ack_any_json_boundary', '#/properties/scope/properties/a~1b~0 c'),
+        (
+          'lazy_runtime_checks_not_export_safe',
+          '#/properties/scope/properties/lazy',
+        ),
+      ]);
+    },
+  );
+
   final any = Ack.any();
   final warningPaths = {
     'nullable object': (
