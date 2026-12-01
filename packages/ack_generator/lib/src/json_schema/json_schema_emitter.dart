@@ -28,7 +28,7 @@ String _emit(
     ..writeln();
   if (includeParts) {
     buffer
-      ..writeln("part '$partStem.g.dart';")
+      ..writeln("part ${dartStringLiteral('$partStem.g.dart')};")
       ..writeln();
   }
   for (final declaration in translator.declarations) {

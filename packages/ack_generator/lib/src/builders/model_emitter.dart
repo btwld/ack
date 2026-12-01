@@ -218,7 +218,7 @@ final class AckModelEmitter {
 return switch (value[${dartStringLiteral(node.discriminatorKey)}]) {
   ${cases.join(',\n  ')},
   final unknown => throw StateError(
-    'Unknown ${node.discriminatorKey}: \$unknown',
+    ${dartStringLiteral('Unknown ${node.discriminatorKey}: ')} '\$unknown',
   ),
 };'''),
           ),

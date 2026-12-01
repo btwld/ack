@@ -243,6 +243,29 @@ final keywordFieldsSchema = Ack.object({
   'yield': Ack.string(),
 });
 
+@Schemable(discriminatorKey: r'$type')
+sealed class SpecialPet with _$SpecialPetAck {
+  const SpecialPet();
+}
+
+@Schemable(discriminatorValue: 'cat')
+final class SpecialCat extends SpecialPet with _$SpecialCatAck {
+  const SpecialCat({required this.name});
+  final String name;
+}
+
+@Schemable()
+final specialWireBranchSchema = Ack.object({
+  r'$type': Ack.literal('a'),
+  'id': Ack.string(),
+});
+
+@Schemable()
+final specialWireChoiceSchema = Ack.discriminated(
+  discriminatorKey: r'$type',
+  schemas: {'a': specialWireBranchSchema},
+);
+
 @Schemable()
 final scopedNamesSchema = Ack.object({
   'other': Ack.string(),
@@ -497,6 +520,13 @@ void main() {
     expect(fields.toJson(), json);
     expect(fields.copyWith(required: false).toJson(), {...json, 'required': false});
     expect(KeywordFields.parse({...json}..remove('required')).required, isFalse);
+  });
+
+  test('discriminator keys can contain literal dollar signs', () {
+    const pet = {r'$type': 'cat', 'name': 'Milo'};
+    expect(SpecialPetSchema.parse(pet).toJson(), pet);
+    const wire = {r'$type': 'a', 'id': 'a1'};
+    expect(SpecialWireChoice.parse(wire).toJson(), wire);
   });
 
   test('generated local and parameter names can also be model fields', () {

@@ -2,6 +2,8 @@
 
 ### Fixed
 
+* Escape literal dollar signs and quotes in generated discriminator messages.
+
 * Generated models compare declared fields and encode passthrough JSON
   correctly when field names overlap with generator parameters or locals.
 

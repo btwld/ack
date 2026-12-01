@@ -139,7 +139,7 @@ final ${metadata.backingName} = $rawName.codec<${node.className}>(
   decode: (value) => switch (value[${dartStringLiteral(node.discriminatorKey)}]) {
     ${decodeCases.join(',\n    ')},
     final unknown => throw StateError(
-      'Unknown ${node.discriminatorKey}: \$unknown',
+      ${dartStringLiteral('Unknown ${node.discriminatorKey}: ')} '\$unknown',
     ),
   },
   encode: (model) => switch (model) {
