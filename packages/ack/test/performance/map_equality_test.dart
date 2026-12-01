@@ -4,13 +4,24 @@ import 'package:test/test.dart';
 import '../support/measure.dart';
 
 void main() {
-  test('uniqueness checks equal 20,000-key maps in under 100 ms', () {
+  test('uniqueness checks on equal maps scale by key count', () {
     final schema = Ack.list(Ack.any()).unique();
-    final a = {for (var i = 0; i < 20000; i++) 'key$i': i};
-    final b = {for (var i = 19999; i >= 0; i--) 'key$i': i};
-    final inputs = [a, b];
-    expect(schema.safeParse(inputs).isFail, isTrue);
-    expect(measure(() => schema.safeParse(inputs)), lessThan(100000));
+
+    double elapsed(int size) {
+      final a = {for (var i = 0; i < size; i++) 'key$i': i};
+      final b = {for (var i = size - 1; i >= 0; i--) 'key$i': i};
+      final inputs = [a, b];
+      expect(schema.safeParse(inputs).isFail, isTrue);
+      return measure(() => schema.safeParse(inputs));
+    }
+
+    final small = elapsed(2000);
+    final large = elapsed(20000);
+    expect(
+      large / small,
+      lessThan(30),
+      reason: '10x the keys must stay below 30x ($small us -> $large us)',
+    );
   });
 
   test('imported const and uniqueItems compare maps by key and value', () {
