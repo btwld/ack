@@ -1,3 +1,7 @@
+## Unreleased
+
+* Document the generator installation command for Ack projects.
+
 ## 2.0.0-beta.3
 
 ### Breaking
