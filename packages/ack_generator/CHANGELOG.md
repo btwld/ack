@@ -1,3 +1,11 @@
+## Unreleased
+
+### Changed
+
+* Support Analyzer 13.1–14.x and build 4.x–5.x. The generator can resolve
+  with Freezed 4.0.3 and build_runner 2.17.1. Analyzer 13.1 is the first
+  supported version that recognizes stable primary constructor syntax.
+
 ## 2.0.0-beta.3
 
 ### Breaking
