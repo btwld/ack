@@ -34,6 +34,7 @@ final class _AckSchemaModelCommon {
     this.nullable = false,
     this.defaultValue,
     this.warnings = const [],
+    this.definitionWarnings = const [],
     this.extensions = const {},
   });
 
@@ -42,6 +43,7 @@ final class _AckSchemaModelCommon {
   final bool nullable;
   final Object? defaultValue;
   final List<AckSchemaModelWarning> warnings;
+  final List<AckSchemaModelWarning> definitionWarnings;
   final Map<String, Object?> extensions;
 
   _AckSchemaModelCommon copyWith({
@@ -50,6 +52,7 @@ final class _AckSchemaModelCommon {
     bool? nullable,
     Object? defaultValue = _unset,
     List<AckSchemaModelWarning>? warnings,
+    List<AckSchemaModelWarning>? definitionWarnings,
     Map<String, Object?>? extensions,
   }) {
     return _AckSchemaModelCommon(
@@ -62,6 +65,7 @@ final class _AckSchemaModelCommon {
           ? this.defaultValue
           : defaultValue,
       warnings: warnings ?? this.warnings,
+      definitionWarnings: definitionWarnings ?? this.definitionWarnings,
       extensions: extensions ?? this.extensions,
     );
   }
@@ -134,7 +138,7 @@ sealed class AckSchemaModel {
     this.defaultValue,
     this.warnings = const [],
     this.extensions = const {},
-  });
+  }) : _definitionWarnings = const [];
 
   AckSchemaModel._(_AckSchemaModelCommon common)
     : title = common.title,
@@ -142,6 +146,7 @@ sealed class AckSchemaModel {
       nullable = common.nullable,
       defaultValue = common.defaultValue,
       warnings = common.warnings,
+      _definitionWarnings = common.definitionWarnings,
       extensions = common.extensions;
 
   final String? title;
@@ -151,6 +156,7 @@ sealed class AckSchemaModel {
 
   /// Warnings attached directly to this schema model.
   final List<AckSchemaModelWarning> warnings;
+  final List<AckSchemaModelWarning> _definitionWarnings;
   final Map<String, Object?> extensions;
 
   /// Export warnings for this model and its descendants, with JSON Pointers
@@ -158,7 +164,7 @@ sealed class AckSchemaModel {
   Iterable<AckSchemaModelWarning> get allWarnings => _warningsAt('#');
 
   Iterable<AckSchemaModelWarning> _warningsAt(String path) sync* {
-    for (final warning in warnings) {
+    for (final warning in warnings.followedBy(_definitionWarnings)) {
       final localPath = warning.path;
       yield AckSchemaModelWarning(
         code: warning.code,
@@ -171,29 +177,34 @@ sealed class AckSchemaModel {
             : localPath,
       );
     }
+    final wrapsNull = switch (this) {
+      _AckCompositionSchemaModel(:final schemas) => _wrapsNullableComposition(
+        schemas,
+      ),
+      _ => nullable,
+    };
+    final childPath = wrapsNull ? '$path/anyOf/0' : path;
     switch (this) {
       case AckObjectSchemaModel(:final properties, :final additionalProperties):
         for (final entry
             in properties?.entries ??
                 const <MapEntry<String, AckSchemaModel>>[]) {
           final key = escapeJsonPointerToken(entry.key);
-          yield* entry.value._warningsAt('$path/properties/$key');
+          yield* entry.value._warningsAt('$childPath/properties/$key');
         }
         if (additionalProperties case AckAdditionalPropertiesSchema(
           :final schema,
         )) {
-          yield* schema._warningsAt('$path/additionalProperties');
+          yield* schema._warningsAt('$childPath/additionalProperties');
         }
       case AckArraySchemaModel(:final items?):
-        yield* items._warningsAt('$path/items');
-      case _AckCompositionSchemaModel(:final schemas):
-        final keyword = switch (this) {
-          AckAllOfSchemaModel() => 'allOf',
-          AckOneOfSchemaModel() => 'oneOf',
-          _ => 'anyOf',
-        };
+        yield* items._warningsAt('$childPath/items');
+      case _AckCompositionSchemaModel(
+        :final schemas,
+        :final _compositionKeyword,
+      ):
         for (var i = 0; i < schemas.length; i++) {
-          yield* schemas[i]._warningsAt('$path/$keyword/$i');
+          yield* schemas[i]._warningsAt('$childPath/$_compositionKeyword/$i');
         }
       default:
         break;
@@ -206,6 +217,7 @@ sealed class AckSchemaModel {
     nullable: nullable,
     defaultValue: defaultValue,
     warnings: warnings,
+    definitionWarnings: _definitionWarnings,
     extensions: extensions,
   );
 
@@ -230,8 +242,35 @@ sealed class AckSchemaModel {
   AckSchemaModel withWarnings(List<AckSchemaModelWarning> warnings) =>
       _rebuildWithCommon(_common.copyWith(warnings: warnings));
 
+  /// Collects warnings from lazy targets before their models are discarded.
+  @internal
+  AckSchemaModel withDefinitionWarnings(Map<String, Object?> definitions) {
+    final definitionWarnings = [
+      for (final entry in definitions.entries)
+        if (entry.value case final AckSchemaModel model)
+          ...model._warningsAt(
+            '#/definitions/${escapeJsonPointerToken(entry.key)}',
+          ),
+    ];
+    if (definitionWarnings.isEmpty) return this;
+    return _rebuildWithCommon(
+      _common.copyWith(definitionWarnings: definitionWarnings),
+    );
+  }
+
   AckSchemaModel withExtensions(Map<String, Object?> extensions) =>
-      _rebuildWithCommon(_common.copyWith(extensions: extensions));
+      _rebuildWithCommon(
+        _common.copyWith(
+          extensions: extensions,
+          definitionWarnings:
+              identical(
+                extensions['definitions'],
+                this.extensions['definitions'],
+              )
+              ? null
+              : const [],
+        ),
+      );
 
   AckSchemaModel withJsonSchemaKeywords(Map<String, Object?> keywords) {
     final commonHandled = <String>{};
@@ -282,6 +321,9 @@ sealed class AckSchemaModel {
     };
   }
 
+  bool _wrapsNullableComposition(List<AckSchemaModel> schemas) =>
+      nullable && !schemas.any((schema) => schema is AckNullSchemaModel);
+
   Map<String, Object?> finishCompositionJson(
     String keyword,
     List<AckSchemaModel> schemas,
@@ -291,7 +333,7 @@ sealed class AckSchemaModel {
       if (keyword == 'allOf')
         if (extensions['allOf'] case final List<Object?> extra) ...extra,
     ];
-    if (nullable && !schemas.any((schema) => schema is AckNullSchemaModel)) {
+    if (_wrapsNullableComposition(schemas)) {
       // Match Zod v4's Draft-7 nullable-union shape: keep the composition as
       // one branch, then add null as the other branch. Flattening would validate
       // the same values but loses the distinction between nullability and the
@@ -328,7 +370,8 @@ sealed class AckSchemaModel {
     return runtimeType == other.runtimeType &&
         deepEq.equals(toJsonSchema(), other.toJsonSchema()) &&
         deepEq.equals(_metadataEquality, other._metadataEquality) &&
-        deepEq.equals(warnings, other.warnings);
+        deepEq.equals(warnings, other.warnings) &&
+        deepEq.equals(_definitionWarnings, other._definitionWarnings);
   }
 
   @override
@@ -339,6 +382,7 @@ sealed class AckSchemaModel {
       deepEq.hash(toJsonSchema()),
       deepEq.hash(_metadataEquality),
       deepEq.hash(warnings),
+      deepEq.hash(_definitionWarnings),
     );
   }
 }

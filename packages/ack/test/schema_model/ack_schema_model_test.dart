@@ -20,6 +20,72 @@ void main() {
     expect(model.allWarnings.single.message, contains('JSON-safe values'));
   });
 
+  final any = Ack.any();
+  final warningPaths = {
+    'nullable object': (
+      Ack.object({'x': any}).nullable().toSchemaModel(),
+      '#/anyOf/0/properties/x',
+    ),
+    'nullable list': (
+      Ack.list(any).nullable().toSchemaModel(),
+      '#/anyOf/0/items',
+    ),
+    'nullable map': (
+      Ack.map(any).nullable().toSchemaModel(),
+      '#/anyOf/0/additionalProperties',
+    ),
+    'nullable anyOf': (
+      Ack.anyOf([Ack.string(), any]).nullable().toSchemaModel(),
+      '#/anyOf/0/anyOf/1',
+    ),
+    'nullable discriminated union': (
+      Ack.discriminated(
+        discriminatorKey: 'kind',
+        schemas: {
+          'a': Ack.object({'x': any}),
+        },
+      ).nullable().toSchemaModel(),
+      '#/anyOf/0/anyOf/0/properties/x',
+    ),
+    'nested nullable list': (
+      Ack.object({'x': Ack.list(any).nullable()}).toSchemaModel(),
+      '#/properties/x/anyOf/0/items',
+    ),
+    'nullable composition with explicit null': (
+      AckOneOfSchemaModel(
+        nullable: true,
+        schemas: [any.toSchemaModel(), const AckNullSchemaModel()],
+      ),
+      '#/oneOf/0',
+    ),
+    'nullable lazy target': (
+      Ack.lazy(
+        'Node/~',
+        () => Ack.object({'x': any}).nullable(),
+      ).nullable().toSchemaModel(),
+      '#/definitions/Node~1~0/anyOf/0/properties/x',
+    ),
+  };
+  for (final MapEntry(key: shape, value: (model, expectedPath))
+      in warningPaths.entries) {
+    test('$shape warning paths resolve against the rendered schema', () {
+      final json = model.toJsonSchema();
+      expect(
+        model.allWarnings
+            .where((warning) => warning.code == 'ack_any_json_boundary')
+            .map((warning) => warning.path),
+        [expectedPath],
+      );
+      for (final warning in model.allWarnings) {
+        expect(_resolvePointer(json, warning.path!), isA<Map>());
+      }
+      expect(
+        model.warnings.map((warning) => warning.code),
+        isNot(contains('ack_any_json_boundary')),
+      );
+    });
+  }
+
   group('AckSchemaModel sealed variants', () {
     test('renders string constraints and const literals', () {
       const model = AckStringSchemaModel(
@@ -184,4 +250,19 @@ void main() {
       expect(ordered, isNot(unordered));
     });
   });
+}
+
+Object? _resolvePointer(Map<String, Object?> schema, String path) {
+  final segments = path.split('/');
+  expect(segments.first, '#');
+  Object? node = schema;
+  for (final segment in segments.skip(1)) {
+    final token = segment.replaceAll('~1', '/').replaceAll('~0', '~');
+    node = switch (node) {
+      final Map map => map[token],
+      final List list => list[int.parse(token)],
+      _ => fail('Cannot resolve $path at $segment'),
+    };
+  }
+  return node;
 }

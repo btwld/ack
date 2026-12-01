@@ -30,7 +30,8 @@
 ### Fixed
 
 * Collect nested JSON Schema export warnings with JSON Pointers through
-  `AckSchemaModel.allWarnings`.
+  `AckSchemaModel.allWarnings`, including warnings from nullable branches and
+  lazy definitions.
 * Export nullable raw schema models without a resource ID, and clarify why
   an imported nullable item schema cannot be passed to `Ack.list`.
 

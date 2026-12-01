@@ -599,13 +599,17 @@ final class _SchemaModelBuilder {
         !root.extensions.containsKey(r'$schema');
     if (_definitions.isEmpty && !needs2020Dialect) return root;
 
-    return root.withExtensions({
-      if (needs2020Dialect)
-        r'$schema': 'https://json-schema.org/draft/2020-12/schema',
-      ...root.extensions,
-      if (_definitions.isNotEmpty)
-        'definitions': _mergeRootDefinitions(root.extensions['definitions']),
-    });
+    return root
+        .withExtensions({
+          if (needs2020Dialect)
+            r'$schema': 'https://json-schema.org/draft/2020-12/schema',
+          ...root.extensions,
+          if (_definitions.isNotEmpty)
+            'definitions': _mergeRootDefinitions(
+              root.extensions['definitions'],
+            ),
+        })
+        .withDefinitionWarnings(_definitions);
   }
 }
 
