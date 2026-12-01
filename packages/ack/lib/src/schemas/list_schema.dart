@@ -105,16 +105,17 @@ final class ListSchema<ItemBoundary extends Object, ItemRuntime extends Object>
   @override
   @protected
   SchemaResult<List<ItemBoundary>> encodeWithContext(
-    List<ItemRuntime> value,
+    Object value,
     SchemaContext context,
   ) {
     final validated = validateRuntimeWithContext(value, context);
     if (validated.isFail) return SchemaResult.fail(validated.getError());
 
+    final items = value as List<Object?>;
     final encoded = <ItemBoundary>[];
     final errors = <SchemaError>[];
-    for (var i = 0; i < value.length; i++) {
-      final item = value[i];
+    for (var i = 0; i < items.length; i++) {
+      final item = items[i]!;
       final itemCtx = context.createChild(
         name: '$i',
         schema: itemSchema,

@@ -2,6 +2,9 @@
 
 ### Breaking
 
+* **Breaking:** Remove the deprecated beta validation annotation aliases and
+  their generic `kind` and `value` getters. Use the Is/Has rule annotations.
+
 * **Breaking:** International hostname and email format checks no longer
   apply NFKC normalization by default. Pass `unicodeNormalizer: nfkc` from
   `package:unorm_dart` to `Ack.fromJsonSchema()` to keep the earlier
@@ -17,6 +20,17 @@
   `xn--` labels is built in.
 
 ### Fixed
+
+* Object and discriminated object constraints and refinements receive
+  validated runtime values during encoding, including coerced numbers and
+  typed nested collections.
+* `encode` and `safeEncode` validate untyped nested lists and maps, including
+  collections from `jsonDecode`, and apply numeric coercions in nested schemas
+  on both the VM and the web.
+* Discriminated object encoding accepts untyped nested maps with string keys.
+* Encoding through an `anyOf` branch applies its constraints and normalizers
+  in declaration order. For example, `Ack.string().minLength(2).trim()`
+  encodes `' x '` as `'x'`.
 
 * Report a nonproductive JSON Schema reference cycle at the `$ref` that
   closes it. The diagnostic pointer no longer names a `$ref` on the schema

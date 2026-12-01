@@ -1,3 +1,16 @@
+## Unreleased
+
+### Breaking
+
+* **Breaking:** Remove the deprecated beta validation annotation aliases and
+  their generic `kind` and `value` getters. Use the Is/Has rule annotations.
+* **Breaking:** Raise the minimum supported Analyzer version to 13.3.0.
+
+### Changed
+
+* Expand support to Analyzer 14.x and build 5.x. The generator can resolve
+  with Freezed 4.0.3 and build_runner 2.17.1.
+
 ## 2.0.0-beta.3
 
 ### Breaking

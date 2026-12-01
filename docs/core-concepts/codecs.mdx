@@ -96,6 +96,12 @@ if (result.isOk) {
 }
 ```
 
+Both methods take a value of the schema's runtime type. During encoding,
+schemas validate untyped nested lists and maps, including those produced by
+`jsonDecode`, and apply the numeric coercions of the relevant schemas. Parse
+values first when they need a codec's decoder, such as a date-time string that
+must become a `DateTime`.
+
 Errors surface as typed [`SchemaError`](./error-handling.mdx) values:
 
 - `SchemaTransformError` — a `decode` function threw during parsing.

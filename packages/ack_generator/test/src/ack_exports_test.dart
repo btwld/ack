@@ -68,7 +68,6 @@ void main() {
             'IsUrl',
             'IsUuid',
             'Schemable',
-            'Validate',
           ].join(','),
         ),
       },
