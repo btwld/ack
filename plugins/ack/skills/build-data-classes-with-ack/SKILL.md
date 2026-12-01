@@ -66,9 +66,8 @@ Run `dart run build_runner build`. For a class-first model the build writes `<fi
 
 ## 4. Load JSON into the class
 
-- Load untrusted input with `Invoice.schema.safeParse(json)` (or `InvoiceSchema.safeParse` when there is no refine) and handle `Fail`. `fromJson` / `parse` throw `AckException`.
-- **A refine lives only on the static you attached it to.** `InvoiceSchema.parse`, `InvoiceSchema.fromJson`, and anything wired to them skip it. Route every load through `Invoice.schema` when the class has a refine. A refine failure is a `SchemaValidationError` at path `#`.
-- **Generated constructors don't validate.** `Invoice(amount: -1, ...)` compiles and runs. Generated parse and encode helpers, including `toJson()` and `safeToJson()`, use the declared `Invoice.schema`. A validation failure throws from `toJson()` and returns `Fail` from `safeToJson()`.
+- Load untrusted input with `InvoiceSchema.safeParse(json)` and handle `Fail`. The facade's `safeParse`, `parse`, and `fromJson` validate through the declared `Invoice.schema`, including its refine. `parse` and `fromJson` throw `AckException` on failure. A refine failure is a `SchemaValidationError` at path `#`.
+- **Generated constructors don't validate.** `Invoice(amount: -1, ...)` compiles and runs. Generated encode helpers, including `toJson()` and `safeToJson()`, also validate through `Invoice.schema`. A validation failure throws from `toJson()` and returns `Fail` from `safeToJson()`.
 - Build `JsonMaybe` fields with `const JsonMaybe.absent()` (key omitted), `JsonMaybe.value(0.1)`, or `JsonMaybe<double>.value(null)` (explicit `null` on the wire).
 - `copyWith(notes: null)` clears a nullable field; leaving the argument out keeps it.
 - Compose: `Ack.list(Invoice.schema)`, or a field typed `Invoice` inside another `@Schemable` class.

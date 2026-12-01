@@ -704,6 +704,9 @@ void main() {
   test('an unconstrained Set rejects duplicate wire values', () {
     expect(UniqueTagsSchema.safeParse({'tags': ['x', 'x']}).isFail, isTrue);
     expect(UniqueTagsSchema.safeParse({'tags': ['x', 'y']}).isOk, isTrue);
+    final properties =
+        UniqueTagsSchema.toJsonSchema()['properties'] as Map<String, Object?>;
+    expect(properties['tags'], containsPair('uniqueItems', true));
   });
 
   test('schema-first JSON keys keep their wire spelling', () {

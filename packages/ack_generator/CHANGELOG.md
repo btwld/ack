@@ -13,6 +13,7 @@
   generator's old direct `ackModelBuilder` export.
 
 * **Breaking:** Generated `Set<T>` fields reject duplicate JSON values.
+  Their exported JSON Schemas include `uniqueItems: true`.
 * **Breaking:** A stored discriminator uses its configured JSON key once.
   Schema-first discriminator getters use lowerCamelCase.
 
