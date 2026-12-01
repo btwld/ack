@@ -44,7 +44,7 @@ dependencies:
 dev_dependencies:
   ack_generator:
     path: ${p.join(repository.path, 'packages', 'ack_generator')}
-  build_runner: ^2.15.0
+$offlineBuildVersions
 dependency_overrides:
   ack:
     path: ${p.join(repository.path, 'packages', 'ack')}
