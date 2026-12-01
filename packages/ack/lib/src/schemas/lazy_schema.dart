@@ -135,18 +135,24 @@ final class LazySchema<Boundary extends Object, Runtime extends Object>
   @override
   @protected
   SchemaResult<Boundary> encodeWithContext(
-    Runtime value,
+    Object value,
     SchemaContext context,
   ) {
     final recursionContext = _enterRecursion(value, context);
     final depthResult = _checkMaxDepth<Boundary>(recursionContext);
     if (depthResult != null) return depthResult;
 
-    final ownChecked = applyConstraintsAndRefinements(value, context);
+    final SchemaResult<Runtime> runtime = value is Runtime
+        ? SchemaResult.ok(value)
+        : _target.validateRuntimeWithContext(value, recursionContext);
+    if (runtime.isFail) return SchemaResult.fail(runtime.getError());
+    final typed = runtime.getOrNull();
+    if (typed == null) return SchemaResult.ok(null);
+    final ownChecked = applyConstraintsAndRefinements(typed, context);
     if (ownChecked.isFail) return SchemaResult.fail(ownChecked.getError());
 
     final target = _target;
-    return target.encodeWithContext(ownChecked.getOrThrow()!, recursionContext);
+    return target.encodeWithContext(value, recursionContext);
   }
 
   SchemaContext _enterRecursion(Object? value, SchemaContext context) {

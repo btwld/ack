@@ -4,6 +4,9 @@ title: JSON Schema Integration
 
 Your Ack [schema](../core-concepts/schemas.mdx) already describes your data's shape — so you can import and export JSON Schema (preserving Draft 2020-12 resources for imported schemas and emitting Draft-7 for native schemas) and reuse it to document an API, drive a form library, or define an LLM tool, all from one source of truth.
 
+Imported schemas share the parse input limit of 100 nested lists or maps
+along any path.
+
 ## Importing published schemas
 
 Use strict `Ack.fromJsonSchema()` to turn a decoded JSON Schema document

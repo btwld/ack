@@ -37,12 +37,27 @@ requires a nullable property; encoding writes the default for a missing or
 null defaulted field. This keeps omission and null distinct on the wire, at the
 cost of a beta.2 break for schemas that relied on null selecting the default.
 
+A codec or transform applied to a defaulted schema passes the input default
+through its decoder. The enclosing object still decides when omission or
+explicit null triggers the default. Generated field wrappers continue to use
+the field declaration's presence policy.
+
 Refines: [field presence and unknown keys](#field-presence-and-unknown-keys).
 Contract: [default values](docs/core-concepts/configuration.mdx#default-values).
 
-## Is/Has rule annotations
+## Stable rule annotations
 
-Date: 2026-11-05. Status: current. History: [#254](https://github.com/btwld/ack/pull/254).
+Date: 2026-12-01. Status: current.
+
+The concrete Is/Has rule annotations form the rule API. The deprecated
+beta namespace and its generic metadata were removed. The generator reads
+the concrete annotation type and each rule’s named fields.
+
+Replaces: [beta rule annotations](#ishas-rule-annotations-superseded).
+
+## Is/Has rule annotations (superseded)
+
+Date: 2026-11-05. Status: superseded in 2.0.0. History: [#254](https://github.com/btwld/ack/pull/254).
 
 `package:ack/ack.dart` owns `@Schemable`, `@AckKey`, and top-level rule
 annotations named by one rule: `Is…` says what the value is (`@IsEmail()`),
@@ -187,4 +202,4 @@ so generation shares an API without a separately versioned annotations package.
 Namespacing avoids the former top-level format and constraint-name collisions,
 at the cost of a source migration for 1.x users.
 
-Replacement: [Is/Has rule annotations](#ishas-rule-annotations).
+Replacement: [Is/Has rule annotations](#ishas-rule-annotations-superseded).

@@ -30,7 +30,7 @@ Ack ships codecs for the most common boundary conversions:
 
 | Factory | Boundary ↔ Runtime | Runtime invariant |
 | --- | --- | --- |
-| `Ack.date()` | ISO `YYYY-MM-DD` `String` ↔ `DateTime` | local midnight (no time-of-day) |
+| `Ack.date()` | ISO `YYYY-MM-DD` `String` ↔ `DateTime` | local `DateTime(year, month, day)` |
 | `Ack.datetime()` | ISO 8601 `String` ↔ `DateTime` | must be UTC; leap-second strings are rejected |
 | `Ack.uri()` | `String` ↔ `Uri` | absolute URI (scheme + host) |
 | `Ack.duration()` | milliseconds `int` ↔ `Duration` | whole milliseconds |
@@ -85,6 +85,10 @@ final trimmed = Ack.string().codec<String>(
 );
 ```
 
+`Ack.date()` and its `min()` and `max()` bounds accept the value from
+`DateTime(year, month, day)` in the local time zone. On days that skip
+midnight, Dart may construct this value with a later time of day.
+
 ## Encoding back to the boundary
 
 Use `encode` (throws on failure) or `safeEncode` (returns a `SchemaResult`):
@@ -95,6 +99,12 @@ if (result.isOk) {
   print(result.getOrThrow()); // 2026-01-01T00:00:00.000Z
 }
 ```
+
+Both methods take a value of the schema's runtime type. During encoding,
+schemas validate untyped nested lists and maps, including those produced by
+`jsonDecode`, and apply the numeric coercions of the relevant schemas. Parse
+values first when they need a codec's decoder, such as a date-time string that
+must become a `DateTime`.
 
 Errors surface as typed [`SchemaError`](./error-handling.mdx) values:
 

@@ -46,11 +46,11 @@ void main() {
           isTrue,
         );
 
-        final uppercaseRequirement = Ack.string().contains(r'[A-Z]');
+        final uppercaseRequirement = Ack.string().matches(r'[A-Z]');
         expect(uppercaseRequirement.safeParse('Password').isOk, isTrue);
         expect(uppercaseRequirement.safeParse('password').isFail, isTrue);
 
-        final digitRequirement = Ack.string().contains(r'[0-9]');
+        final digitRequirement = Ack.string().matches(r'[0-9]');
         expect(digitRequirement.safeParse('abc1').isOk, isTrue);
         expect(digitRequirement.safeParse('abcd').isFail, isTrue);
       });

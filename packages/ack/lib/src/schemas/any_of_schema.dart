@@ -89,30 +89,28 @@ final class AnyOfSchema extends AckSchema<Object, Object>
     if (validated.isFail) {
       return SchemaResult.fail(validated.getError());
     }
-    final runtime = validated.getOrNull();
-    if (runtime == null) return SchemaResult.ok(null);
+    if (validated.getOrNull() == null) return SchemaResult.ok(null);
 
     final errors = <SchemaError>[];
     for (final (index, schema) in schemas.indexed) {
       final childContext = context.createTransparentChild(
         name: 'anyOf:$index',
         schema: schema,
-        value: runtime,
-
+        value: value,
         operation: SchemaOperation.encode,
       );
       try {
         // Validate against the branch's runtime first; only attempt encode
         // when the value plausibly fits this branch.
         final branchValidation = schema.validateRuntimeWithContext(
-          runtime,
+          value,
           childContext,
         );
         if (branchValidation.isFail) {
           errors.add(branchValidation.getError());
           continue;
         }
-        final encoded = schema.encodeWithContext(runtime, childContext);
+        final encoded = schema.encodeWithContext(value, childContext);
         if (encoded.isOk) {
           final boundary = encoded.getOrNull();
           if (boundary != null) {
@@ -125,7 +123,7 @@ final class AnyOfSchema extends AckSchema<Object, Object>
         _rethrowIfError(e, st);
         errors.add(
           SchemaEncodeError.encoderThrew(
-            message: 'AnyOf branch $index threw: $e',
+            message: 'AnyOf branch $index encoder failed.',
             context: childContext,
             cause: e,
             stackTrace: st,

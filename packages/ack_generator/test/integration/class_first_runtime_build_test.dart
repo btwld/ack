@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 import 'helpers/presence_matrix.dart';
+import 'offline_build_versions.dart';
 
 Future<ProcessResult> _run(Directory directory, List<String> arguments) =>
     Process.run('dart', arguments, workingDirectory: directory.path);
@@ -109,7 +110,7 @@ dependencies:
 dev_dependencies:
   ack_generator:
     path: ${p.join(projectRoot.path, 'packages', 'ack_generator')}
-  build_runner: ^2.15.0
+$offlineBuildVersions
   json_serializable: ^6.14.1
   # json_serializable 6.14.1 does not compile against source_helper 1.4.0.
   # 6.15.1 fixes that and requires Dart 3.12.
@@ -825,8 +826,10 @@ void main() {
     }
   });
 
-  test('constructor defaults retain their original runtime constraints', () {
-    expect(InvalidDefaultSchema.safeParse({}).isFail, isTrue);
+  test('generated defaults retain their runtime constraints when resolved', () {
+    final parse = InvalidDefaultSchema.safeParse({});
+    expect(parse.isFail, isTrue);
+    expect(parse.getError().toString(), contains('Too short. Minimum 5 characters, got 1.'));
     expect(InvalidDefaultSchema.safeEncode(InvalidDefault()).isFail, isTrue);
   });
 

@@ -1,0 +1,9 @@
+import 'package:ack/ack.dart';
+import 'package:ack/annotations.dart' as annotations;
+
+void main() {
+  const Validate.minLength(2);
+  const annotations.Validate.minLength(2);
+  const HasMinLength(2).kind;
+  const HasMinLength(2).value;
+}

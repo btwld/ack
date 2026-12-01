@@ -19,6 +19,9 @@ final class AckException implements Exception {
   }
 
   /// Converts this exception to a pretty-printed JSON string.
+  ///
+  /// The JSON includes diagnostic input values and cause text. Values that
+  /// cannot be encoded as JSON are represented as strings.
   String toJson() => prettyJson(toMap());
 
   @override

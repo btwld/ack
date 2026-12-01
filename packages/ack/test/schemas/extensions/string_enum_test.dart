@@ -21,7 +21,7 @@ void main() {
         error.constraints.first.message,
         contains('is not one of the allowed values'),
       );
-      expect(error.constraints.first.message, contains('"yellow"'));
+      expect(error.constraints.first.message, isNot(contains('"yellow"')));
     });
 
     test('should handle empty string if allowed', () {

@@ -320,32 +320,29 @@ final class ImportedJsonSchema extends AckSchema<Object, Object>
   SchemaResult<Object> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,
-  ) {
-    final nullResult = handleNullInput(value, context);
-    if (nullResult != null) return nullResult;
-    if (!_isImportJson(value, HashSet.identity())) {
-      return _failNotImportJson(context);
-    }
-    return _validateImportJson(value!, context);
-  }
+  ) => _processInstance(value, context, copy: false);
 
   @override
   @protected
-  SchemaResult<Object> parseWithContext(Object? value, SchemaContext context) {
+  SchemaResult<Object> parseWithContext(Object? value, SchemaContext context) =>
+      _processInstance(value, context, copy: true);
+
+  SchemaResult<Object> _processInstance(
+    Object? value,
+    SchemaContext context, {
+    required bool copy,
+  }) {
     final nullResult = handleNullInput(value, context);
     if (nullResult != null) return nullResult;
-    final copy = _copyImportJson(value, HashSet.identity());
-    if (identical(copy, _notImportJson)) return _failNotImportJson(context);
-    return _validateImportJson(copy!, context);
+    final checked = _checkJsonCollections(
+      value!,
+      context,
+      copy: copy,
+      invalidMessage: 'Expected an acyclic JSON value with finite numbers.',
+    );
+    if (checked.isFail) return checked;
+    return _validateImportJson(checked.getOrThrow()!, context);
   }
-
-  SchemaResult<Object> _failNotImportJson(SchemaContext context) =>
-      SchemaResult.fail(
-        SchemaValidationError(
-          message: 'Expected an acyclic JSON value with finite numbers.',
-          context: context,
-        ),
-      );
 
   SchemaResult<Object> _validateImportJson(
     Object value,

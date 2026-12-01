@@ -72,10 +72,7 @@ void main() {
 
       expect(result.isFail, isTrue);
       expect(result.getError(), isA<SchemaTransformError>());
-      expect(
-        result.getError().message,
-        contains('Codec decode failed: Exception: Intentional failure'),
-      );
+      expect(result.getError().message, 'Codec decode failed.');
     });
 
     test('should fail validation before the transformer is ever called', () {

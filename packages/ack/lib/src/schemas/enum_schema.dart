@@ -91,7 +91,7 @@ final class EnumSchema<T extends Enum> extends AckSchema<String, T>
     if (!values.contains(value)) {
       return SchemaResult.fail(
         SchemaValidationError(
-          message: 'Enum value $value is not part of the schema values.',
+          message: 'Value is not part of the schema enum.',
           context: context,
         ),
       );
@@ -102,11 +102,11 @@ final class EnumSchema<T extends Enum> extends AckSchema<String, T>
 
   @override
   @protected
-  SchemaResult<String> encodeWithContext(T value, SchemaContext context) {
+  SchemaResult<String> encodeWithContext(Object value, SchemaContext context) {
     final validated = validateRuntimeWithContext(value, context);
     if (validated.isFail) return SchemaResult.fail(validated.getError());
 
-    return SchemaResult.ok(value.name);
+    return SchemaResult.ok(validated.getOrNull()!.name);
   }
 
   @override

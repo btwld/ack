@@ -2,6 +2,27 @@ import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('public snapshots report depth and cycles as ArgumentError', () {
+    Object deep = <Object?>[];
+    for (var i = 0; i < 100; i++) {
+      deep = [deep];
+    }
+    final cycle = <Object?>[];
+    cycle.add(cycle);
+
+    for (final (value, diagnostic) in [(deep, 'depth'), (cycle, 'cycle')]) {
+      final error = throwsA(
+        isA<ArgumentError>().having(
+          (error) => error.message,
+          'message',
+          contains(diagnostic),
+        ),
+      );
+      expect(() => deepUnmodifiableCopy(value), error);
+      expect(() => deepUnmodifiableJsonMap({'value': value}), error);
+    }
+  });
+
   test('deepUnmodifiableCopy accepts null and preserves opaque leaves', () {
     final opaque = Object();
     final timestamp = DateTime.utc(2026, 10, 26);

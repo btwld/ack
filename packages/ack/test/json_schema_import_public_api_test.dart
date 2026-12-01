@@ -51,6 +51,28 @@ Future<ProcessResult> _analyzeFixture(String name) {
 }
 
 void main() {
+  test('safeEncode requires the schema runtime type', () async {
+    final result = await _compileFixture('safe_encode_runtime_type');
+    expect(result.exitCode, isNot(0));
+    expect(
+      result.stderr,
+      contains("can't be assigned to the parameter type 'String?'"),
+    );
+  });
+
+  test('the legacy validation namespace and metadata are removed', () async {
+    final result = await _compileFixture('validation_namespace_removed');
+    expect(result.exitCode, isNot(0));
+    expect(
+      result.stderr,
+      contains("Couldn't find constructor 'Validate.minLength'"),
+    );
+    expect(result.stderr, contains("Couldn't find constructor 'Validate'"));
+    for (final name in ['kind', 'value']) {
+      expect(result.stderr, contains("The getter '$name' isn't defined"));
+    }
+  });
+
   test(
     'schema switches need a fallback for the hidden imported schema',
     () async {

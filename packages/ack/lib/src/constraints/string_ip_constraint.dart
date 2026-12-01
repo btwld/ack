@@ -37,7 +37,7 @@ final class StringIpConstraint extends Constraint<String>
 
   @override
   String buildMessage(String value) =>
-      '"$value" is not a valid IP${version != null ? 'v$version' : ''} address.';
+      'Value is not a valid IP${version != null ? 'v$version' : ''} address.';
 
   @override
   Map<String, Object?> toJsonSchema() {

@@ -26,7 +26,7 @@ final result = schema.safeParse('abc');
 
 if (result.isFail) {
   final error = result.getError();
-  print('Validation failed: $error');
+  print(error); // #: Constraints not met: Too short. Minimum 5 characters, got 3.
 
   // Try to get data (will throw)
   try {
@@ -43,9 +43,16 @@ if (result.isFail) {
 
 ## Understanding `SchemaError`
 
-`SchemaError` contains details about the validation failure.
+`SchemaError` contains details about the validation failure. Its
+`toString()` prints one `path: message` line per failure. A root error starts
+with `#:`. When a callback throws, the line includes `(callback threw)`.
+Built-in messages omit raw input and callback exception text, which makes
+`toString()` safe to display to end users. For diagnostic logs, use
+`SchemaError.toMap()` or `AckException.toJson()`. Both include the input value
+and the cause's text (or `null` when there is no cause). `toJson()` preserves
+the error structure and represents unsupported diagnostic values as strings.
 
-- `error.name`: The context name at the failure point (for example, a field name or the `debugName` passed to `safeParse`).
+- `error.name`: The context name at the failure point. For a root error, this defaults to `schemaTypeName` (for example, `object` or `array`). Pass `debugName` to choose the root name.
 - `error.value`: The value that failed validation.
 - `error.schema`: The schema being validated against.
 - `error.path`: The RFC 6901 JSON Pointer path to the failure (for example, `#/address/city`).
@@ -74,10 +81,10 @@ final result = userSchema.safeParse(invalidData);
 
 if (result.isFail) {
   final error = result.getError();
-  print('Error Name: ${error.name}');         // Example: 'address'
-  print('Error Path: ${error.path}');         // Example: '#/address/city'
+  print('Error Name: ${error.name}');         // object
+  print('Error Path: ${error.path}');         // # for the outer error
   print('Failed Value: ${error.value}');      // Example: the invalid data
-  print('Full Error: $error');               // Complete error details
+  print(error); // #/age and #/address/city each appear on their own line.
 
   // Note: The exact error structure (especially for nested errors) can vary.
   // Sometimes the top-level error might be SchemaNestedError,

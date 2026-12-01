@@ -238,7 +238,7 @@ void main() {
       expect(transformResult.isFail, true);
       final transformError = transformResult.getError();
       expect(transformError, isA<SchemaTransformError>());
-      expect(transformError.message, startsWith('Codec decode failed:'));
+      expect(transformError.message, 'Codec decode failed.');
 
       final codecSchema = Ack.string().codec<int>(
         decode: (_) => throw const FormatException('codec decoder failed'),
@@ -249,7 +249,7 @@ void main() {
       expect(codecResult.isFail, true);
       final codecError = codecResult.getError();
       expect(codecError, isA<SchemaTransformError>());
-      expect(codecError.message, startsWith('Codec decode failed:'));
+      expect(codecError.message, 'Codec decode failed.');
     });
   });
 
@@ -270,22 +270,16 @@ void main() {
       expect(parsed, 'fallback');
     });
 
-    test(
-      'resolveDefaultWithContext validates default through inner schema',
-      () {
-        final schema = Ack.string().minLength(3).withDefault('x');
-        final context = SchemaContext(
-          name: 'name',
-          schema: schema as AnyAckSchema,
-          value: null,
-        );
+    test('resolveDefaultWithContext returns the validated default', () {
+      final schema = Ack.string().minLength(3).withDefault('valid');
+      final context = SchemaContext(
+        name: 'name',
+        schema: schema as AnyAckSchema,
+        value: null,
+      );
 
-        final result = schema.resolveDefaultWithContext(context);
-
-        expect(result.isFail, true);
-        expect(result.getError().path, '#');
-      },
-    );
+      expect(schema.resolveDefaultWithContext(context).getOrThrow(), 'valid');
+    });
 
     test('encode(null) does NOT inject default', () {
       final schema = Ack.string().nullable().withDefault('fallback');

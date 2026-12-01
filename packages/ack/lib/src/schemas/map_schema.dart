@@ -54,6 +54,11 @@ final class MapSchema<ValueBoundary extends Object, ValueRuntime extends Object>
       );
     }
 
+    final depthFailure = _checkCollectionDepth<Map<String, ValueRuntime?>>(
+      context,
+    );
+    if (depthFailure != null) return depthFailure;
+
     final isEncode = context.operation == SchemaOperation.encode;
     final typed = <String, ValueRuntime?>{};
     final errors = <SchemaError>[];
@@ -109,7 +114,7 @@ final class MapSchema<ValueBoundary extends Object, ValueRuntime extends Object>
   @override
   @protected
   SchemaResult<Map<String, ValueBoundary?>> encodeWithContext(
-    Map<String, ValueRuntime?> value,
+    Object value,
     SchemaContext context,
   ) {
     final validated = validateRuntimeWithContext(value, context);
@@ -117,7 +122,7 @@ final class MapSchema<ValueBoundary extends Object, ValueRuntime extends Object>
 
     final encoded = <String, ValueBoundary?>{};
     final errors = <SchemaError>[];
-    for (final MapEntry(:key, value: item) in value.entries) {
+    for (final MapEntry(:key, value: item) in jsonMapOrNull(value)!.entries) {
       if (item == null) {
         encoded[key] = null;
         continue;
@@ -140,7 +145,7 @@ final class MapSchema<ValueBoundary extends Object, ValueRuntime extends Object>
         _rethrowIfError(e, st);
         errors.add(
           SchemaEncodeError.encoderThrew(
-            message: 'Map value "$key" encoder threw: $e',
+            message: 'Map value "$key" encoder failed.',
             context: itemCtx,
             cause: e,
             stackTrace: st,

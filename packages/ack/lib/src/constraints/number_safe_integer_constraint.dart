@@ -20,7 +20,7 @@ final class NumberSafeIntegerConstraint extends Constraint<int>
 
   @override
   String buildMessage(int value) =>
-      'Value must be between -$maxSafeInteger and $maxSafeInteger, but was $value.';
+      'Value must be between -$maxSafeInteger and $maxSafeInteger.';
 
   // No additional fields - base class equality is sufficient.
 }

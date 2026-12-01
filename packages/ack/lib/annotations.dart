@@ -24,7 +24,6 @@ export 'src/annotations/constraints.dart'
         IsPositive,
         IsRequired,
         IsUri,
-        IsUuid,
-        Validate;
+        IsUuid;
 export 'src/annotations/schemable.dart';
 export 'src/models/json_maybe.dart';

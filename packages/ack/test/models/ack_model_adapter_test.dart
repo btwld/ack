@@ -30,6 +30,19 @@ final class _User {
 
 void main() {
   group('AckModelAdapter', () {
+    test('safeParse preserves null from a nullable source schema', () {
+      final adapter = AckModelAdapter<JsonMap, JsonMap, _User>(
+        schema: () => _userSchema.nullable(),
+        fromRuntime: (_) => throw StateError('Null has no model to construct.'),
+        toRuntime: (user) => user.toRuntime(),
+      );
+
+      final result = adapter.safeParse(null);
+      expect(result.isOk, isTrue);
+      expect(result.getOrThrow(), isNull);
+      expect(() => adapter.parse(null), throwsA(isA<AckException>()));
+    });
+
     test('exposes a model-valued schema with the source wire contract', () {
       final AckSchema<JsonMap, _User> modelSchema = _userAdapter.modelSchema;
       final parsed = modelSchema.parse({'name': 'Ada', 'age': 36})!;

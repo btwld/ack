@@ -83,8 +83,8 @@ final class PatternConstraint extends Constraint<String>
     constraintKey: 'string_format_email',
     description: 'Must be a valid email address.',
     example: 'user@example.com',
-    customMessageBuilder: (v) =>
-        'Invalid email format. Expected format like user@example.com, got "$v".',
+    customMessageBuilder: (_) =>
+        'Invalid email format. Expected format like user@example.com.',
   );
 
   static PatternConstraint uuid() => PatternConstraint(
@@ -93,7 +93,7 @@ final class PatternConstraint extends Constraint<String>
     constraintKey: 'string_format_uuid',
     description: 'Must be a valid UUID.',
     example: '123e4567-e89b-12d3-a456-426614174000',
-    customMessageBuilder: (v) => 'Invalid UUID format, got "$v".',
+    customMessageBuilder: (_) => 'Invalid UUID format.',
   );
 
   static PatternConstraint uri() => PatternConstraint(
@@ -101,7 +101,7 @@ final class PatternConstraint extends Constraint<String>
     formatValidator: isValidUriFormat,
     constraintKey: 'string_format_uri',
     description: 'Must be a valid absolute URI with a scheme and host.',
-    customMessageBuilder: (v) => 'Invalid URI format, got "$v".',
+    customMessageBuilder: (_) => 'Invalid URI format.',
   );
 
   static PatternConstraint enumString(List<String> values) => PatternConstraint(
@@ -111,7 +111,7 @@ final class PatternConstraint extends Constraint<String>
     description: 'Must be one of: ${values.join(", ")}.',
     customMessageBuilder: (v) {
       final suggestion = buildDidYouMeanSuggestion(v, values);
-      return 'Value "$v" is not one of the allowed values: ${values.map((e) => '"$e"').join(', ')}.$suggestion';
+      return 'Value is not one of the allowed values: ${values.map((e) => '"$e"').join(', ')}.$suggestion';
     },
   );
 
@@ -120,7 +120,7 @@ final class PatternConstraint extends Constraint<String>
     pattern: RegExp('^${RegExp.escape(prefix)}'),
     constraintKey: 'string_starts_with',
     description: 'Value must start with "$prefix".',
-    customMessageBuilder: (v) => '"$v" does not start with "$prefix".',
+    customMessageBuilder: (_) => 'Value does not start with "$prefix".',
   );
 
   static PatternConstraint endsWith(String suffix) => PatternConstraint(
@@ -128,18 +128,18 @@ final class PatternConstraint extends Constraint<String>
     pattern: RegExp('${RegExp.escape(suffix)}\$'),
     constraintKey: 'string_ends_with',
     description: 'Value must end with "$suffix".',
-    customMessageBuilder: (v) => '"$v" does not end with "$suffix".',
+    customMessageBuilder: (_) => 'Value does not end with "$suffix".',
   );
 
-  static PatternConstraint contains(String pattern, {String? example}) =>
+  static PatternConstraint contains(String substring, {String? example}) =>
       PatternConstraint(
         type: PatternType.regex,
-        pattern: RegExp(pattern),
+        pattern: RegExp(RegExp.escape(substring)),
         constraintKey: 'string_contains',
-        description: 'Must contain pattern "$pattern".',
+        description: 'Must contain the substring "$substring".',
         example: example,
-        customMessageBuilder: (v) =>
-            'Value "$v" must contain pattern "$pattern".',
+        customMessageBuilder: (_) =>
+            'Value must contain the substring "$substring".',
       );
 
   static PatternConstraint dateTimeIso8601() => PatternConstraint(
@@ -148,7 +148,7 @@ final class PatternConstraint extends Constraint<String>
     constraintKey: 'string_format_datetime',
     description: 'Must be a valid ISO 8601 date-time string.',
     example: '2023-10-27T10:30:00Z',
-    customMessageBuilder: (v) => 'Invalid ISO 8601 date-time format, got "$v".',
+    customMessageBuilder: (_) => 'Invalid ISO 8601 date-time format.',
   );
 
   static PatternConstraint dateIso8601() => PatternConstraint(
@@ -157,8 +157,7 @@ final class PatternConstraint extends Constraint<String>
     constraintKey: 'string_format_date',
     description: 'Must be a valid ISO 8601 date string (YYYY-MM-DD).',
     example: '2023-10-27',
-    customMessageBuilder: (v) =>
-        'Invalid ISO 8601 date format (YYYY-MM-DD), got "$v".',
+    customMessageBuilder: (_) => 'Invalid ISO 8601 date format (YYYY-MM-DD).',
   );
 
   static PatternConstraint time() => PatternConstraint(
@@ -167,8 +166,7 @@ final class PatternConstraint extends Constraint<String>
     constraintKey: 'string_time',
     description: 'Must be a valid time in HH:MM:SS format.',
     example: '23:59:59',
-    customMessageBuilder: (value) =>
-        'Invalid time format (HH:MM:SS), got "$value".',
+    customMessageBuilder: (_) => 'Invalid time format (HH:MM:SS).',
   );
 
   @override
@@ -187,16 +185,16 @@ final class PatternConstraint extends Constraint<String>
     // Default messages
     return switch (type) {
       PatternType.regex =>
-        'Value "$nonNullValue" does not match required pattern${example != null ? " (e.g., $example)" : ""}.',
+        'Value does not match required pattern${example != null ? " (e.g., $example)" : ""}.',
       PatternType.enumString => () {
         final suggestion = buildDidYouMeanSuggestion(
           nonNullValue,
           allowedValues!,
         );
-        return 'Value "$nonNullValue" is not one of the allowed values: ${allowedValues!.map((e) => '"$e"').join(', ')}.$suggestion';
+        return 'Value is not one of the allowed values: ${allowedValues!.map((e) => '"$e"').join(', ')}.$suggestion';
       }(),
       PatternType.format =>
-        'Value "$nonNullValue" is not a valid ${constraintKey.replaceFirst("string_format_", "")}${example != null ? " (e.g., $example)" : ""}.',
+        'Value is not a valid ${constraintKey.replaceFirst("string_format_", "")}${example != null ? " (e.g., $example)" : ""}.',
     };
   }
 
