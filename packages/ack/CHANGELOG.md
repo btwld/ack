@@ -50,6 +50,10 @@
 
 ### Fixed
 
+* `AckModelAdapter.safeParse` preserves successful null results from a
+  nullable source schema. The non-nullable `parse` helper reports an
+  `AckException` when a null result cannot construct a model.
+
 * Compare JSON objects by key lookup for unique items and imported constants,
   avoiding quadratic scans of large maps with different key orders.
 

@@ -454,7 +454,7 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   /// Parses and validates a value, then maps the validated value to [TOut].
   SchemaResult<TOut> safeParseAs<TOut extends Object>(
     Object? value,
-    TOut Function(Runtime? validated) map, {
+    TOut? Function(Runtime? validated) map, {
     String? debugName,
   }) {
     final result = safeParse(value, debugName: debugName);
