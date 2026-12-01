@@ -21,7 +21,8 @@ part of 'schema.dart';
 ///   `'color': value.color` and let optional nulls disappear.
 ///
 /// A default-wrapped property encodes a missing or null value as its validated
-/// default. To emit an explicit `null`, use a nullable property without a default.
+/// default when it has an encoder. An optional one-way transform field can be
+/// omitted, and a nullable one-way transform field can encode explicit `null`.
 @immutable
 final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
     with FluentSchema<JsonMap, JsonMap, ObjectSchema> {
@@ -306,11 +307,17 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
         pathSegment: key,
         operation: SchemaOperation.encode,
       );
+      var valueSchema = schema;
+      while (valueSchema is DefaultSchema) {
+        valueSchema = valueSchema.inner;
+      }
+      final skipDefault =
+          valueSchema is CodecSchema &&
+          !valueSchema.canEncode &&
+          (schema.isOptional || schema.acceptsNull);
       final Object? propertyValue;
-      if (schema.parseDefault != null && value[key] == null) {
-        final defaultResult = schema is DefaultSchema
-            ? schema.resolveDefaultWithContext(propertyCtx)
-            : schema.parseWithContext(null, propertyCtx);
+      if (!skipDefault && schema.parseDefault != null && value[key] == null) {
+        final defaultResult = schema.parseWithContext(null, propertyCtx);
         if (defaultResult.isFail) {
           errors.add(defaultResult.getError());
           continue;
@@ -339,10 +346,6 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
       }
       // Objects validate their children and refinements as they encode. Do not
       // prevalidate subtrees or reuse checks across sibling encoder callbacks.
-      var valueSchema = schema;
-      while (valueSchema is DefaultSchema) {
-        valueSchema = valueSchema.inner;
-      }
       final SchemaResult<Object> r;
       if (valueSchema is ObjectSchema) {
         final mapValue = jsonMapOrNull(propertyValue);

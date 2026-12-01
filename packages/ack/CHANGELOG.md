@@ -75,7 +75,9 @@
 
 * Apply input defaults through codecs and transforms, including omitted
   object fields. Object encoding resolves a codec's default through both
-  its decoder and its encoder.
+  its decoder and its encoder. An omitted optional one-way transform field
+  stays absent on encode, and a nullable one-way transform field preserves
+  explicit `null`.
 
 * Allow dates that begin after midnight because of a time zone transition.
   The `Ack.date()` codec and its bounds use the value returned by the local

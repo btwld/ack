@@ -84,7 +84,9 @@ A `transform()` or `codec()` applied after `withDefault()` receives that
 default as input. For example, an omitted object field declared as
 `Ack.string().withDefault('5').transform(int.parse)` parses as the integer
 `5`. During object encoding, a codec also decodes then encodes its input
-default for an omitted or null field.
+default for an omitted or null field. For an optional one-way transform,
+encoding leaves an omitted field absent. A nullable one-way transform
+encodes explicit `null` as `null`.
 
 Ack snapshots collection defaults and exposes the validated value through
 `DefaultSchema.defaultValue`. It keeps the original runtime value when an

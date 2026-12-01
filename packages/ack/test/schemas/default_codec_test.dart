@@ -160,6 +160,39 @@ void main() {
     expect(() => schema.parse('value'), throwsArgumentError);
   });
 
+  test(
+    'omitted optional transform fields skip their input defaults on encode',
+    () {
+      var decodes = 0;
+      final field = Ack.string().minLength(2).withDefault('12').transform((
+        value,
+      ) {
+        decodes++;
+        return int.parse(value);
+      }).optional();
+      final schema = Ack.object({'f': field});
+
+      expect(schema.safeEncode({}).getOrThrow(), isEmpty);
+      expect(decodes, 0);
+      expect(schema.safeEncode({'f': 12}).isFail, isTrue);
+      expect(schema.parse({}), {'f': 12});
+    },
+  );
+
+  test(
+    'nullable transform fields encode explicit null with an input default',
+    () {
+      final field = Ack.string()
+          .minLength(2)
+          .withDefault('12')
+          .transform(int.parse)
+          .nullable();
+      expect(Ack.object({'f': field}).safeEncode({'f': null}).getOrThrow(), {
+        'f': null,
+      });
+    },
+  );
+
   test('an object codec decodes and encodes a missing or null default', () {
     final schema = Ack.string()
         .withDefault('05')
