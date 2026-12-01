@@ -8,6 +8,28 @@ import 'package:test/test.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 void main() {
+  for (final format in ['hostname', 'email']) {
+    test(
+      '$format checks the A-label length before processing the decoded label',
+      () {
+        final normalized = <String>[];
+        final schema = Ack.fromJsonSchema(
+          {'type': 'string', 'format': format},
+          assertFormats: true,
+          unicodeNormalizer: (value) {
+            normalized.add(value);
+            return value;
+          },
+        );
+        final label = 'xn--${punycoder.punycode.encode('é' * 64)}';
+        expect(label.length, greaterThan(63));
+        final input = '${format == 'email' ? 'user@' : ''}$label.example';
+        expect(schema.safeParse(input).isFail, isTrue);
+        expect(normalized, isEmpty);
+      },
+    );
+  }
+
   for (final format in ['idn-hostname', 'idn-email', 'hostname', 'email']) {
     for (final operation in ['parse', 'encode']) {
       test('$format enforces Unicode Bidi rules during $operation', () {

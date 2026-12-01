@@ -21,6 +21,9 @@
 
 ### Fixed
 
+* Reject ASCII-compatible hostname labels over 63 characters before
+  Punycode decoding in hostname and email format assertions.
+
 * Report a nonproductive JSON Schema reference cycle at the `$ref` that
   closes it. The diagnostic pointer no longer names a `$ref` on the schema
   the reference points to when that schema does not contain one.

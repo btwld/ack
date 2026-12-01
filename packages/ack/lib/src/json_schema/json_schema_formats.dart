@@ -262,6 +262,7 @@ bool _isHostname(
     }
     var label = rawLabel;
     if (rawLabel.startsWith('xn--')) {
+      if (rawLabel.length > 63) return false;
       try {
         label = _punycodeDecode(rawLabel.substring(4));
       } on FormatException {
