@@ -243,6 +243,20 @@ final keywordFieldsSchema = Ack.object({
   'yield': Ack.string(),
 });
 
+@Schemable()
+final class StaticDefaults with _$StaticDefaultsAck {
+  const StaticDefaults({
+    this.count = defaultCount,
+    @IsOptional() this.retries = defaultCount + 1,
+    this.limit = StaticDefaults.defaultCount,
+  });
+
+  static const defaultCount = 20;
+  final int count;
+  final int retries;
+  final int limit;
+}
+
 @Schemable(discriminatorKey: r'$type')
 sealed class SpecialPet with _$SpecialPetAck {
   const SpecialPet();
@@ -520,6 +534,14 @@ void main() {
     expect(fields.toJson(), json);
     expect(fields.copyWith(required: false).toJson(), {...json, 'required': false});
     expect(KeywordFields.parse({...json}..remove('required')).required, isFalse);
+  });
+
+  test('constructor defaults can use unqualified class statics', () {
+    final model = StaticDefaultsSchema.parse({});
+    expect(model.count, 20);
+    expect(model.retries, 21);
+    expect(model.limit, 20);
+    expect(model.toJson(), {'count': 20, 'retries': 21, 'limit': 20});
   });
 
   test('discriminator keys can contain literal dollar signs', () {

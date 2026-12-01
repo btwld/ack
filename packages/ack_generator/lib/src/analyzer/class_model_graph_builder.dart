@@ -1,5 +1,6 @@
 import 'package:ack/annotations.dart' as annotations;
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/nullability_suffix.dart';
@@ -527,6 +528,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     }
 
     final parameters = <String, FormalParameterElement>{};
+    final defaultExpressions = <String, String?>{};
     final constructorParameters = <AckConstructorParameter>[];
     for (final parameter in constructor.formalParameters) {
       _rejectJsonKey(element, parameter);
@@ -540,6 +542,8 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
         );
       }
       parameters[fieldName] = parameter;
+      final defaultExpression = _defaultExpression(element, parameter);
+      defaultExpressions[fieldName] = defaultExpression;
       constructorParameters.add(
         AckConstructorParameter(
           name: parameter.name!,
@@ -550,7 +554,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
           typeRef:
               futureTypes[fieldName]?.runtimeRef ??
               _typeRef(parameter.type, field!),
-          defaultExpression: parameter.defaultValueCode,
+          defaultExpression: defaultExpression,
         ),
       );
     }
@@ -671,7 +675,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
         schema,
         presence: presence,
         acceptsNull: acceptsNull,
-        defaultCode: parameter?.defaultValueCode,
+        defaultCode: defaultExpressions[name],
         defaultIsNull: parameter?.computeConstantValue()?.isNull ?? false,
       );
       if (rejectNull) {
@@ -686,7 +690,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
           acceptsNull: acceptsNull,
           runtimeRef: futureType?.runtimeRef ?? _typeRef(field.type, field),
           schemaExpression: schema,
-          defaultExpression: parameter?.defaultValueCode,
+          defaultExpression: defaultExpressions[name],
         ),
       );
     }
@@ -1323,6 +1327,32 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     );
   }
 
+  String? _defaultExpression(
+    ClassElement owner,
+    FormalParameterElement parameter,
+  ) {
+    final original = parameter.defaultValueCode;
+    if (original == null) return null;
+    final declaration = inputResolved?.getFragmentDeclaration(
+      parameter.firstFragment,
+    );
+    final content = declaration?.resolvedUnit?.content;
+    final node = declaration?.node;
+    if (content == null || node is! FormalParameter) return original;
+    final value = node.defaultClause?.value;
+    if (value == null) return original;
+    final visitor = _ClassStaticReferences(owner);
+    value.accept(visitor);
+    if (visitor.offsets.isEmpty) return original;
+
+    var qualified = content.substring(value.offset, value.end);
+    for (final offset in visitor.offsets.reversed) {
+      final relative = offset - value.offset;
+      qualified = qualified.replaceRange(relative, relative, '${owner.name}.');
+    }
+    return qualified;
+  }
+
   _ModelOptions? _options(ClassElement element) {
     final annotation = ModelGraphBuilderBase.schemableChecker
         .firstAnnotationOfExact(element);
@@ -1489,4 +1519,31 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     libraryUri: library.element.uri,
     declarationName: element.name!,
   );
+}
+
+/// Marks unqualified references that need the class name in the generated part.
+final class _ClassStaticReferences extends RecursiveAstVisitor<void> {
+  _ClassStaticReferences(this.owner);
+
+  final ClassElement owner;
+  final offsets = <int>[];
+
+  @override
+  void visitSimpleIdentifier(SimpleIdentifier node) {
+    final element = node.element;
+    if (element is! ExecutableElement ||
+        !element.isStatic ||
+        element.enclosingElement != owner) {
+      return;
+    }
+    final parent = node.parent;
+    if (parent is PrefixedIdentifier && identical(parent.identifier, node) ||
+        parent is PropertyAccess && identical(parent.propertyName, node) ||
+        parent is MethodInvocation &&
+            parent.target != null &&
+            identical(parent.methodName, node)) {
+      return;
+    }
+    offsets.add(node.offset);
+  }
 }
