@@ -154,7 +154,7 @@ final petSchema = Ack.discriminated(
 );
 ''',
           [
-            "String get ${discriminator.toLowerCase()}",
+            'String get ${discriminator.toLowerCase()}',
             "value['$discriminator']",
           ],
         );
