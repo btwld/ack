@@ -18,6 +18,8 @@
 
 ### Fixed
 
+* Show the actual JSON Schema export and explain unknown keyword handling.
+
 * Use a validation error’s message as Flutter form error text.
 
 * Show field-level validation output in the quickstart and package example.

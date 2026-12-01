@@ -64,7 +64,8 @@ The source document and executable validator are distinct.
 strictly. The importer preserves supported JSON validation semantics,
 not the original Dart declaration: JSON cannot recover codecs, Dart model
 types, custom callbacks, or refinements that were absent from the export.
-Exports containing unsupported keywords are rejected.
+Import rejects unsupported assertions it recognizes. Unrecognized keywords
+are retained as annotations.
 
 ### Importing `format`
 
@@ -357,29 +358,31 @@ for (final warning in model.warnings) {
 }
 ```
 
-`AckSchemaModel` describes the boundary values a schema accepts and exports, keeping adapter metadata such as property ordering and discriminator info. Its JSON Schema renderer emits only generic Draft-7-compatible output; provider-specific hints belong in adapter renderers.
+`AckSchemaModel` describes the boundary values a schema accepts and exports, keeping adapter metadata such as property ordering and discriminator info. Native models render as Draft-7-compatible JSON Schema. Imported models
+preserve supported Draft 2020-12 resources. Adapter renderers add
+provider-specific hints.
 
 **Output JSON (JSON Schema Object):**
 
 ```json
 {
   "type": "object",
-  "description": "Represents a user in the system",
   "properties": {
     "id": {
       "type": "integer",
-      "description": "Unique user identifier",
-      "exclusiveMinimum": 0
+      "exclusiveMinimum": 0,
+      "description": "Unique user identifier"
     },
     "name": {
       "type": "string",
-      "description": "User's full name",
       "minLength": 2,
-      "maxLength": 50
+      "maxLength": 50,
+      "description": "User's full name"
     },
     "email": {
       "type": "string",
       "format": "email",
+      "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
       "description": "User's email address"
     },
     "role": {
@@ -396,10 +399,10 @@ for (final warning in model.warnings) {
       "default": true
     },
     "tags": {
+      "description": "List of user tags",
       "anyOf": [
         {
           "type": "array",
-          "description": "List of user tags",
           "items": {
             "type": "string"
           },
@@ -411,10 +414,10 @@ for (final warning in model.warnings) {
       ]
     },
     "age": {
+      "description": "User's age",
       "anyOf": [
         {
           "type": "integer",
-          "description": "User's age",
           "minimum": 0,
           "maximum": 120
         },
@@ -428,12 +431,11 @@ for (final warning in model.warnings) {
     "id",
     "name",
     "email",
-    "role",
-    "isActive",
     "tags",
     "age"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "description": "Represents a user in the system"
 }
 ```
 
