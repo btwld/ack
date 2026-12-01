@@ -53,6 +53,9 @@
 * Preserve format annotations when lowering an imported schema to Draft-7.
   An asserted format reports its keyword and JSON Pointer.
 
+* Export `Ack.string().ip()` with `anyOf` so valid IPv4 and IPv6 addresses
+  pass when `format` is an annotation.
+
 * Reject hostname labels over 63 Unicode code points before Punycode
   conversion in hostname and email format assertions.
 

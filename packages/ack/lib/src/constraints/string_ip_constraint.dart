@@ -44,8 +44,9 @@ final class StringIpConstraint extends Constraint<String>
     if (version == 4) return {'format': 'ipv4'};
     if (version == 6) return {'format': 'ipv6'};
 
+    // Both branches can match when format is an annotation.
     return {
-      'oneOf': [
+      'anyOf': [
         {'format': 'ipv4'},
         {'format': 'ipv6'},
       ],

@@ -2,6 +2,41 @@ import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('version-less IP export round-trips with format annotations', () {
+    final native = Ack.string().ip();
+    final document = native.toJsonSchema();
+    final annotated = Ack.fromJsonSchema(document);
+    final asserted = Ack.fromJsonSchema(document, assertFormats: true);
+    for (final (value, valid) in [
+      ('1.2.3.4', true),
+      ('2001:db8::1', true),
+      ('not-an-ip', false),
+    ]) {
+      expect(native.safeParse(value).isOk, valid, reason: value);
+      expect(asserted.safeParse(value).isOk, valid, reason: value);
+      expect(annotated.safeParse(value).isOk, isTrue, reason: value);
+    }
+
+    const expected = {
+      'type': 'string',
+      'anyOf': [
+        {'format': 'ipv4'},
+        {'format': 'ipv6'},
+      ],
+    };
+    expect(document, expected);
+    expect(native.toJsonSchemaDraft7(), expected);
+  });
+
+  test('version-specific IP export keeps a single format', () {
+    for (final version in [4, 6]) {
+      final schema = Ack.string().ip(version: version);
+      final expected = {'type': 'string', 'format': 'ipv$version'};
+      expect(schema.toJsonSchema(), expected);
+      expect(schema.toJsonSchemaDraft7(), expected);
+    }
+  });
+
   test('lowering preserves format annotations', () {
     final schema = Ack.fromJsonSchema({'type': 'string', 'format': 'email'});
     final draft7 = schema.toJsonSchemaDraft7();
