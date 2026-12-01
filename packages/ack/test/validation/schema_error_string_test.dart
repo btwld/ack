@@ -8,11 +8,18 @@ void main() {
       final error = Ack.string().minLength(8).safeParse('hunter2').getError();
       expect(
         error.toString(),
-        'Validation failed for "string": '
+        '#: '
         'Constraints not met: Too short. Minimum 8 characters, got 7.',
       );
     },
   );
+
+  test('a root type mismatch uses the root JSON Pointer', () {
+    expect(
+      Ack.string().safeParse(1).getError().toString(),
+      '#: Expected string, got integer',
+    );
+  });
 
   test('nested error text prints one path and message for each leaf', () {
     final schema = Ack.object({
@@ -41,6 +48,13 @@ void main() {
 
     expect(format.toString(), isNot(contains(value)));
     expect(transform.toString(), isNot(contains(value)));
-    expect(transform.toString(), contains('Codec decode failed'));
+    expect(transform.toString(), '#: Codec decode failed. (callback threw)');
+
+    final nested = Ack.object({
+      'field': Ack.string().transform<String>(
+        (_) => throw const FormatException('private'),
+      ),
+    }).safeParse({'field': value}).getError();
+    expect(nested.toString(), '#/field: Codec decode failed. (callback threw)');
   });
 }

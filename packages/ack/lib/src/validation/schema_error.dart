@@ -39,7 +39,10 @@ sealed class SchemaError {
   }
 
   @override
-  String toString() => _singleLine('Validation failed for "$name": $message');
+  String toString() {
+    final detail = cause == null ? '' : ' (callback threw)';
+    return _singleLine('$path: $message$detail');
+  }
 
   static String _singleLine(String text) =>
       text.replaceAll('\r', r'\r').replaceAll('\n', r'\n');
@@ -115,10 +118,10 @@ final class SchemaNestedError extends SchemaError {
 
   Iterable<String> _leafLines() sync* {
     for (final error in errors) {
-      if (error is SchemaNestedError) {
+      if (error is SchemaNestedError && error.errors.isNotEmpty) {
         yield* error._leafLines();
       } else {
-        yield SchemaError._singleLine('${error.path}: ${error.message}');
+        yield error.toString();
       }
     }
   }

@@ -26,7 +26,7 @@ final result = schema.safeParse('abc');
 
 if (result.isFail) {
   final error = result.getError();
-  print('Validation failed: $error');
+  print(error); // #: Constraints not met: Too short. Minimum 5 characters, got 3.
 
   // Try to get data (will throw)
   try {
@@ -44,9 +44,9 @@ if (result.isFail) {
 ## Understanding `SchemaError`
 
 `SchemaError` contains details about the validation failure. Its
-`toString()` prints the error name and message, or one `path: message` line for
-each leaf of a nested error. Built-in messages omit raw input and callback
-exception text. Inspect `value`, `cause`, and `stackTrace` explicitly for
+`toString()` prints one `path: message` line per failure. A root error starts
+with `#:`. When a callback throws, the line includes `(callback threw)`.
+Built-in messages omit raw input and callback exception text. Inspect `value`, `cause`, and `stackTrace` explicitly for
 diagnostics. `AckException.toJson()` preserves the error structure as JSON
 and represents unsupported diagnostic values as strings.
 
@@ -76,8 +76,8 @@ final result = userSchema.safeParse(invalidData);
 
 if (result.isFail) {
   final error = result.getError();
-  print('Error Name: ${error.name}');         // Example: 'address'
-  print('Error Path: ${error.path}');         // Example: '#/address/city'
+  print('Error Name: ${error.name}');         // object
+  print('Error Path: ${error.path}');         // # for the outer error
   print('Failed Value: ${error.value}');      // Example: the invalid data
   print(error); // #/age and #/address/city each appear on their own line.
 

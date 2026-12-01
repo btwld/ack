@@ -15,9 +15,9 @@
 * **Breaking:** Object shape operations reject refined operands. Use
   `pick`, `omit`, `partial`, `merge`, or `extend` before calling `refine`.
 
-* **Breaking:** `SchemaError.toString()` omits input, causes, and stack
-  traces. Nested errors print one `path: message` line per leaf. Built-in
-  messages no longer interpolate raw input or thrown exception text.
+* **Breaking:** `SchemaError.toString()` prints one `path: message` line
+  per failure, including `#:` for root errors. It identifies callbacks that
+  threw while omitting raw input, exception text, and stack traces.
 
 * **Breaking:** String `contains` checks for a literal substring and exports
   an escaped JSON Schema pattern. Use `matches` for regular expressions.
