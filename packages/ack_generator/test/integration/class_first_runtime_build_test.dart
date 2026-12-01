@@ -7,9 +7,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
-import 'offline_build_versions.dart';
-
 import 'helpers/presence_matrix.dart';
+import 'offline_build_versions.dart';
 
 Future<ProcessResult> _run(Directory directory, List<String> arguments) =>
     Process.run('dart', arguments, workingDirectory: directory.path);
