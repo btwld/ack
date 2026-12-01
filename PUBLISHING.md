@@ -38,9 +38,8 @@ References: [Melos versioning](https://melos.invertase.dev/commands/version),
 
 1. Check pub.dev and tags before selecting the version; published versions and
    their changelog sections are immutable.
-2. Start from the appropriate release line: current `origin/main` for a stable
-   release, or the existing `origin/release/<major>.<minor>` branch for a
-   prerelease. Resolve dependencies:
+2. Branch from the current `origin/main` for the stable release. Resolve
+   dependencies:
 
    ```sh
    dart pub get
@@ -49,7 +48,7 @@ References: [Melos versioning](https://melos.invertase.dev/commands/version),
 3. Preview/prepare a coordinated version without creating commits or tags:
 
    ```sh
-   dart run melos version --manual-version=ack:2.0.0-beta.3 --yes --no-git-commit-version
+   dart run melos version --manual-version=ack:2.0.0 --yes --no-git-commit-version
    ```
 
    Use the named flag, not a positional package argument: the positional form
@@ -61,7 +60,9 @@ References: [Melos versioning](https://melos.invertase.dev/commands/version),
 
 4. Review generated changelogs and retain substantive release notes; move only
    unreleased notes into the new section, preserving every published section.
-   Update installation snippets to match each package's version. Under
+   Raise sibling `ack` constraints to the release version. For 2.0.0, set
+   `ack: ^2.0.0` in the four sibling packages and the example. Update
+   installation snippets to match each package's version. Under
    `plugins/ack`, bump the Claude, Codex, and Cursor `plugin.json` versions,
    the baseline constraint in `skills/using-ack/SKILL.md`, and the version-matched
    repository links in the skills to the new release tag.
@@ -79,7 +80,7 @@ References: [Melos versioning](https://melos.invertase.dev/commands/version),
 7. Validate the complete release from that clean commit:
 
    ```sh
-   dart scripts/verify_release_tag.dart v2.0.0-beta.3 --skip-ancestry
+   dart scripts/verify_release_tag.dart v2.0.0 --skip-ancestry
    dart run melos run ci
    dart scripts/api_check.dart 1.7.0
    dart scripts/publish_dry_run.dart
@@ -87,8 +88,7 @@ References: [Melos versioning](https://melos.invertase.dev/commands/version),
    ```
 
    `--skip-ancestry` is only for preparing a version before the tag exists.
-   The actual release workflow always enforces ancestry on `origin/main` (or the
-   matching `origin/release/<major>.<minor>` branch for pre-release tags).
+   For stable releases, the workflow enforces ancestry on `origin/main`.
    CI also runs minimum Dart/Flutter SDK checks, deterministic generation, and
    staged hosted-dependency analysis; all must pass on the release merge commit.
 8. Review and merge the release PR before creating the tag.
@@ -110,17 +110,14 @@ for the original procedure.
 After the release commit's CI/preflight succeeds:
 
 ```sh
-git fetch origin main release/2.0 --tags
-# Use the exact reviewed release merge commit, not an arbitrary later main head.
-git tag -a v2.0.0-beta.3 <release-merge-sha> -m 'Ack 2.0.0 beta 3'
-dart scripts/verify_release_tag.dart v2.0.0-beta.3 --main-ref=origin/release/2.0
-git push origin v2.0.0-beta.3
+git fetch origin main --tags
+# Substitute the exact reviewed release merge commit.
+git tag -a v2.0.0 <release-merge-sha> -m 'Ack 2.0.0'
+dart scripts/verify_release_tag.dart v2.0.0 --main-ref=origin/main
+git push origin v2.0.0
 ```
 
-These commands target the 2.0 prerelease branch. If the release PR is merged
-into `main`, tag that reviewed merge commit after its CI passes and verify
-with `--main-ref=origin/main` instead. Stable release tags must also be
-reachable from `origin/main`; use the verifier's default main reference for them.
+Use the reviewed merge commit on `origin/main` after CI passes.
 
 Pushing the tag triggers `.github/workflows/release.yml`; there is no Melos
 publish/release script. The workflow verifies the tag, reruns release preflight,
@@ -146,7 +143,5 @@ missing version. Rerun failed jobs on the **same tag**; never move a published t
 or republish different contents under an existing version.
 
 After all five exact versions are visible, create the GitHub Release from the
-existing tag using the prepared release notes and mark it as a prerelease for
-alpha/beta versions. Before the first subsequent code
-change, begin a new unreleased changelog section instead of editing the
-2.0.0-beta.3 notes (and preserve every earlier published section).
+existing tag using the prepared release notes. Open a new `## Unreleased`
+changelog section for the next code change and preserve all published notes.
