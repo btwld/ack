@@ -21,6 +21,9 @@
 
 ### Changed
 
+* Keep wrapper context path handling internal. Empty JSON member keys
+  still appear as empty tokens in validation paths.
+
 * Remove the `punycoder` and `unorm_dart` dependencies. Ack now has only
   `meta` and `collection` as runtime dependencies. Punycode conversion for
   `xn--` labels is built in.

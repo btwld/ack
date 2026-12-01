@@ -46,11 +46,11 @@ final class BoundarySchema extends AckSchema<JsonMap, JsonMap>
     // view accept a value that its parse would reject.
     final parseContext = context.operation == SchemaOperation.parse
         ? context
-        : context.createChild(
+        : context.createTransparentChild(
             name: context.name,
             schema: inner,
             value: value,
-            omitPathSegment: true,
+
             operation: SchemaOperation.parse,
           );
     final result = inner.parseWithContext(value, parseContext);

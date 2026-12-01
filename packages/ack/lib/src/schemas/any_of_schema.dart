@@ -40,11 +40,10 @@ final class AnyOfSchema extends AckSchema<Object, Object>
 
     final errors = <SchemaError>[];
     for (final (index, schema) in schemas.indexed) {
-      final childContext = context.createChild(
+      final childContext = context.createTransparentChild(
         name: 'anyOf:$index',
         schema: schema,
         value: value,
-        omitPathSegment: true,
       );
       final result = parse
           ? schema.parseWithContext(value, childContext)
@@ -95,11 +94,11 @@ final class AnyOfSchema extends AckSchema<Object, Object>
 
     final errors = <SchemaError>[];
     for (final (index, schema) in schemas.indexed) {
-      final childContext = context.createChild(
+      final childContext = context.createTransparentChild(
         name: 'anyOf:$index',
         schema: schema,
         value: runtime,
-        omitPathSegment: true,
+
         operation: SchemaOperation.encode,
       );
       try {

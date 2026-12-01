@@ -11,13 +11,7 @@ class SchemaContext {
   final SchemaContext? parent;
   final String? pathSegment;
 
-  /// When true, [path] does not append a segment for this context.
-  ///
-  /// Wrapper contexts such as anyOf branches, lazy recursion, boundary
-  /// re-parse, and discriminated-object routing set this so they add no JSON
-  /// Pointer token. An empty [pathSegment] is a real member key and stays in
-  /// [path] as an empty reference token (`#/`), per RFC 6901.
-  final bool omitPathSegment;
+  final bool _omitPathSegment;
 
   final SchemaOperation operation;
 
@@ -27,9 +21,19 @@ class SchemaContext {
     required this.value,
     this.parent,
     this.pathSegment,
-    this.omitPathSegment = false,
     this.operation = SchemaOperation.parse,
-  });
+  }) : _omitPathSegment = false;
+
+  /// Creates an internal wrapper context without adding a JSON Pointer token.
+  @internal
+  const SchemaContext.transparent({
+    required this.name,
+    required this.schema,
+    required this.value,
+    required SchemaContext this.parent,
+    required this.operation,
+  }) : pathSegment = null,
+       _omitPathSegment = true;
 
   /// Escapes a JSON Pointer segment per RFC 6901.
   static String _escapeJsonPointerSegment(String segment) {
@@ -44,7 +48,7 @@ class SchemaContext {
 
     final parentPath = parent!.path;
 
-    if (omitPathSegment) {
+    if (_omitPathSegment) {
       return parentPath;
     }
 
@@ -64,7 +68,6 @@ class SchemaContext {
     required AnyAckSchema schema,
     required Object? value,
     String? pathSegment,
-    bool omitPathSegment = false,
     SchemaOperation? operation,
   }) {
     return SchemaContext(
@@ -73,7 +76,6 @@ class SchemaContext {
       value: value,
       parent: this,
       pathSegment: pathSegment,
-      omitPathSegment: omitPathSegment,
       operation: operation ?? this.operation,
     );
   }
@@ -85,4 +87,21 @@ class SchemaContext {
 
     return 'SchemaContext(name: "$name", path: "$path", schema: $schemaTypeString, value: "$valueString", operation: ${operation.name})';
   }
+}
+
+/// Shared path plumbing for internal wrapper schemas.
+@internal
+extension SchemaContextTraversal on SchemaContext {
+  SchemaContext createTransparentChild({
+    required String name,
+    required AnyAckSchema schema,
+    required Object? value,
+    SchemaOperation? operation,
+  }) => SchemaContext.transparent(
+    name: name,
+    schema: schema,
+    value: value,
+    parent: this,
+    operation: operation ?? this.operation,
+  );
 }

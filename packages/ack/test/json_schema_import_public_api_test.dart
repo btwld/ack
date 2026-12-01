@@ -22,6 +22,20 @@ Future<ProcessResult> _compileFixture(String name) {
 }
 
 void main() {
+  test('context path plumbing is hidden from clients', () async {
+    final result = await _compileFixture('transparent_context_hidden');
+    expect(result.exitCode, isNot(0));
+    expect(
+      RegExp("No named parameter with the name 'omitPathSegment'")
+          .allMatches(result.stderr as String),
+      hasLength(2),
+    );
+    expect(
+      result.stderr,
+      contains("The getter 'omitPathSegment' isn't defined"),
+    );
+  });
+
   test('the URI rule is the only public name for URI validation', () async {
     final result = await _compileFixture('uri_aliases_removed');
     expect(result.exitCode, isNot(0));

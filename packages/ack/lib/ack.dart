@@ -39,7 +39,7 @@ export 'src/common_types.dart' show JsonMap;
 export 'src/constraints/constraint.dart';
 export 'src/constraints/duration_constraint.dart';
 // Context
-export 'src/context.dart';
+export 'src/context.dart' show SchemaContext;
 // JSON Schema
 export 'src/json_schema.dart';
 // Generated model support

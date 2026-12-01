@@ -239,12 +239,12 @@ final class _LazyRecursionContext extends SchemaContext {
     required this.recursionToken,
     required Object? value,
     required SchemaContext parent,
-  }) : super(
+  }) : super.transparent(
          name: name,
          schema: schema,
          value: value,
          parent: parent,
-         omitPathSegment: true,
+
          operation: parent.operation,
        );
 
