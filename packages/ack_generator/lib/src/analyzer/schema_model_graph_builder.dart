@@ -1326,7 +1326,7 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
       if (declaration == null) continue;
 
       final references = {
-        if (ackPrefix case final prefix?) prefix,
+        ?ackPrefix,
         (_unionOwnerByBranch[node.id] ?? node.id).declarationName,
         if (node is AckObjectModelNode)
           for (final field in node.fields) ..._typeReferences(field.runtimeRef),
