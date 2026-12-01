@@ -2,6 +2,9 @@
 
 ### Breaking
 
+* **Breaking:** Remove the deprecated beta validation annotation aliases and
+  their generic `kind` and `value` getters. Use the Is/Has rule annotations.
+
 * **Breaking:** International hostname and email format checks no longer
   apply NFKC normalization by default. Pass `unicodeNormalizer: nfkc` from
   `package:unorm_dart` to `Ack.fromJsonSchema()` to keep the earlier

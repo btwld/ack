@@ -40,9 +40,19 @@ cost of a beta.2 break for schemas that relied on null selecting the default.
 Refines: [field presence and unknown keys](#field-presence-and-unknown-keys).
 Contract: [default values](docs/core-concepts/configuration.mdx#default-values).
 
-## Is/Has rule annotations
+## Stable rule annotations
 
-Date: 2026-11-05. Status: current. History: [#254](https://github.com/btwld/ack/pull/254).
+Date: 2026-12-01. Status: current.
+
+The concrete Is/Has rule annotations form the rule API. The deprecated
+beta namespace and its generic metadata were removed. The generator reads
+the concrete annotation type and each rule’s named fields.
+
+Replaces: [beta rule annotations](#is-has-rule-annotations-superseded).
+
+## Is/Has rule annotations (superseded)
+
+Date: 2026-11-05. Status: superseded in 2.0.0. History: [#254](https://github.com/btwld/ack/pull/254).
 
 `package:ack/ack.dart` owns `@Schemable`, `@AckKey`, and top-level rule
 annotations named by one rule: `Is…` says what the value is (`@IsEmail()`),

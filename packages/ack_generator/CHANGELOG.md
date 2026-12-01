@@ -1,5 +1,10 @@
 ## Unreleased
 
+### Breaking
+
+* **Breaking:** Remove the deprecated beta validation annotation aliases and
+  their generic `kind` and `value` getters. Use the Is/Has rule annotations.
+
 ### Changed
 
 * Support Analyzer 13.1–14.x and build 4.x–5.x. The generator can resolve
