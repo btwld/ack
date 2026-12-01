@@ -34,7 +34,8 @@
 * Keep generated class-first runtime locals from capturing identifiers used
   by constructor defaults.
 
-* Suggest `@Schemable()` when a union branch cannot resolve to a model.
+* Suggest `@Schemable()` in the build error when a union branch cannot resolve
+  to a model.
 * Document JSON converters for Ack model fields in json_serializable classes.
 
 * Report invalid rule arguments on the annotated field, including non-integer

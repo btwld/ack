@@ -467,9 +467,9 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
       final target = _localDeclaration(element.value);
       if (target == null) {
         throw InvalidGenerationSource(
-          '$path.$value is a cross-library or unresolvable discriminated branch.',
+          '$path.$value is a cross-library or unresolvable discriminated branch. '
+          'Reference a same-library object schema annotated with @Schemable().',
           element: declaration.element,
-          todo: 'Reference a same-library object schema annotated with @Schemable().',
         );
       }
       _validateUnionBranchDiscriminator(target, discriminatorKey, value);
