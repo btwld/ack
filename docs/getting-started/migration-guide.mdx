@@ -188,6 +188,7 @@ and errors:
 | `AckSchemaModel.withJsonSchemaKeywords` | `2.0.0` | The method remains callable and is marked `@internal`. External calls produce an analyzer warning. Render with `toJsonSchema()` and apply custom keywords to the resulting map. |
 | `SchemaContext.createChild` | `2.0.0` | Use the nested error's `context` to inspect its value and path. Ack creates child contexts during validation. |
 | `withConstraint(c)` or `withConstraints([a, b])` | `2.0.0` | Use `constrain(c)` or chain `constrain(a).constrain(b)`. Both former methods are marked `@internal`. |
+| Raw constraints in `copyWith(constraints:)` or `withRuntimeConfig(constraints:)` | `2.0.0` | Replacement constraints must mix in `Validator`. Use `constrain(c)` to add a custom constraint. |
 
 ---
 

@@ -90,6 +90,15 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   /// An unmodifiable view of the constraints for this schema.
   List<Constraint<Runtime>> get constraints => List.unmodifiable(_constraints);
 
+  List<Constraint<Runtime>> _constraintsForCopy(
+    List<Constraint<Runtime>>? replacements,
+  ) {
+    if (replacements == null) return constraints;
+    final snapshot = List<Constraint<Runtime>>.unmodifiable(replacements);
+    snapshot.forEach(_requireValidator);
+    return snapshot;
+  }
+
   /// An unmodifiable view of the refinements for this schema.
   List<Refinement<Runtime>> get refinements => List.unmodifiable(_refinements);
 
@@ -390,15 +399,19 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
     Constraint<Runtime> constraint, {
     String? message,
   }) {
+    _requireValidator(constraint);
+    final effectiveConstraint = message == null
+        ? constraint
+        : _ConstraintMessageOverride<Runtime>(constraint, message);
+    return withConstraint(effectiveConstraint);
+  }
+
+  void _requireValidator(Constraint<Runtime> constraint) {
     if (constraint is! Validator<Runtime>) {
       throw ArgumentError(
         'Constraint ${constraint.runtimeType} must implement Validator<Runtime>.',
       );
     }
-    final effectiveConstraint = message == null
-        ? constraint
-        : _ConstraintMessageOverride<Runtime>(constraint, message);
-    return withConstraint(effectiveConstraint);
   }
 
   // ---------------------------------------------------------------------------

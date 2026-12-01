@@ -12,6 +12,9 @@
   `withConstraint` and `withConstraints` are now marked `@internal`.
   Chain `constrain` calls to attach multiple constraints.
 
+* **Breaking:** `copyWith` and `withRuntimeConfig` reject replacement
+  constraints that lack a `Validator` and snapshot the supplied list.
+
 * **Breaking:** Replace `StringSchema.url()` with `uri()`, and `@IsUrl()` with
   `@IsUri()`. URI validation and JSON Schema output are unchanged.
 
