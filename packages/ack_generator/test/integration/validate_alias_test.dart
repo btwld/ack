@@ -113,7 +113,7 @@ void main() {
   test('Validate constructors return the rule annotations', () {
     // Each old constructor, the rule it returns (null when the rule keeps the
     // old kind), and the deprecated kind and value it exposed before 2.0.
-    const cases = <(Validate, AckRule?, String, Object?)>[
+    const cases = <(Validate, Validate?, String, Object?)>[
       (Validate.optional(), IsOptional(), 'optional', null),
       (Validate.required(), IsRequired(), 'required', null),
       (Validate.notNull(), IsNotNull(), 'notNull', null),
