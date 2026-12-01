@@ -138,7 +138,7 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
     final configured = [
       if (!reader.read('schemaName').isNull) 'schemaName',
       if (!reader.read('description').isNull) 'description',
-      if ((index('caseStyle') ?? 0) != 0) 'caseStyle',
+      if (!reader.read('caseStyle').isNull) 'caseStyle',
       if (!reader.read('discriminatorKey').isNull) 'discriminatorKey',
       if (!reader.read('discriminatorValue').isNull) 'discriminatorValue',
       if (index('unknownProperties') != 0) 'unknownProperties',

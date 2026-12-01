@@ -51,6 +51,28 @@ part 'model.g.dart';
 ''';
 
 void main() {
+  test('rejects explicit caseStyle none on a library annotation', () async {
+    await _expectFailure(
+      r'''
+AckSchema<String, String> textSchema() => Ack.string();
+
+@Schemable()
+final class Model with _$ModelAck {
+  const Model({required this.id});
+  final int id;
+}
+''',
+      ['@Schemable on a library directive only supports schemas', 'caseStyle'],
+      head: '''
+@Schemable(caseStyle: AckCaseStyle.none, schemas: [textSchema])
+library;
+
+import 'package:ack/ack.dart';
+part 'model.g.dart';
+''',
+    );
+  });
+
   test('reports a hidden constant used by a super-parameter default', () async {
     await _expectFailure(
       r'''

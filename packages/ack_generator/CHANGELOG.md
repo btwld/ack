@@ -2,6 +2,9 @@
 
 ### Breaking
 
+* **Breaking:** Explicit `caseStyle: AckCaseStyle.none` is rejected on
+  top-level schema and library annotations. Omit the class-only option there.
+
 * **Breaking:** A class-owned model `schema` must have a non-nullable
   `AckSchema<Map<String, Object?>, Model>` type or a subtype. The generator
   reports incompatible declarations before emitting code.

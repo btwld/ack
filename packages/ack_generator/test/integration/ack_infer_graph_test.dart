@@ -397,7 +397,7 @@ class Money {
       '''
 $_head
 @Schemable(
-  caseStyle: AckCaseStyle.snake,
+  caseStyle: AckCaseStyle.none,
   description: 'A user.',
   schemaName: 'UserWire',
 )
