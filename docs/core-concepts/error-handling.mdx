@@ -50,6 +50,9 @@ if (result.isFail) {
 - `error.schema`: The schema being validated against.
 - `error.path`: The RFC 6901 JSON Pointer path to the failure (for example, `#/address/city`).
 
+A `SchemaContext.operation` is either `SchemaOperation.parse` or
+`SchemaOperation.encode`. Both values are available from `package:ack/ack.dart`.
+
 ```dart
 final userSchema = Ack.object({
   'name': Ack.string(),
@@ -238,9 +241,6 @@ validator: (value) {
 ```
 
 *See the [Form Validation Guide](../guides/flutter-form-validation.mdx) for details.*
-
-A `SchemaContext.operation` is either `SchemaOperation.parse` or
-`SchemaOperation.encode`. Both values are available from `package:ack/ack.dart`.
 
 ## Custom error messages
 
