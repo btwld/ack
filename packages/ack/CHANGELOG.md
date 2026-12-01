@@ -18,6 +18,9 @@
 
 ### Fixed
 
+* Document the 1.x migration for boundary schemas, final types, defaults,
+  and the new Dart and Flutter SDK floors.
+
 * Show the root schema error name and JSON Pointer in the error-handling guide.
 
 * Compile public Dart examples and correct nullable result access.

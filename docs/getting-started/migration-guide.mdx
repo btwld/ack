@@ -39,8 +39,8 @@ working.
 ### Dart 3.13 and primary constructors
 
 2.0.0-beta.3 requires Dart `>=3.13.0`, and Flutter `>=3.47.0` (the first
-release that bundles Dart 3.13.0). Apps on Flutter 3.41 to 3.46 must upgrade
-Flutter to use Ack 2.0. Class-first examples now use Dart 3.13 primary
+release that bundles Dart 3.13.0). Ack 1.7.1 supported Dart 3.9 and
+Flutter 3.35. Upgrade to the new floors before moving to Ack 2.0. Class-first examples now use Dart 3.13 primary
 constructors, with the rule annotations and `@AckKey` on the declaring
 parameters, as in the `Account` example above. A classic constructor with
 annotated fields still works and generates identical code, so existing models
@@ -106,6 +106,7 @@ Ack is organized into five coordinated packages that share one version number an
 | `ack_annotations` package in `pubspec.yaml` | `1.7.0` | Remove `ack_annotations`; `ack` includes all annotations. |
 | `import 'package:ack_annotations/ack_annotations.dart';` | `1.7.0` | `import 'package:ack/ack.dart';` |
 | `import 'package:ack_annotations/format_annotations.dart';` | `1.7.0` | `import 'package:ack/ack.dart';` (use the rule annotations) |
+| `import 'package:ack/ack_generator_support.dart';` | `2.0.0` | Use the public APIs in `package:ack/ack.dart` and regenerate model parts. |
 | `import 'package:ack/format_annotations.dart';` | `2.0.0` | `import 'package:ack/ack.dart';` (use `@IsDateTime()`, `@IsUri()`, `@IsIp()`, `@IsIp(version: 4)`, `@IsIp(version: 6)`) |
 | `json_serializable` & `json_annotation` for `@Schemable()` models | `2.0.0` | Remove unless used by other non-Ack classes; `ack_generator` emits `toJson` / `fromJson` directly. |
 
@@ -167,6 +168,9 @@ and errors:
 | `part 'model.ack.dart';` + `part 'model.ack.g.dart';` | `2.0.0` | Single `part 'model.g.dart';` |
 | `ack_generator\|ack_models` & `ack_generator\|ack_model_json` in `build.yaml` | `2.0.0` | `ack_generator:ack_generator` (plus optional `ack_generator:ack_json_schema` for `.schema.json` files) |
 | `@AckType()` `*Type` extension type, `.args`, `ModelType.parse(...)` | `2.0.0` | Generated `Model` class with typed fields, `Model.parse(...)`, `Model.safeParse(...)`, `Model.fromJson(...)`, `model.toJson()` |
+| `Ack.preserveBoundary` over other value shapes, or `BoundarySchema<T>` | `2.0.0` | Use `Ack.preserveBoundary` with a JSON object schema. Use the nongeneric `BoundarySchema` type. |
+| Subclasses of `Ok`, `Fail`, `AckException`, `ConstraintError`, or `DurationConstraint` | `2.0.0` | These classes are `final`. Compose them or use their public constructors and factories. |
+| Implicit defaults for a present null object field | `2.0.0` | Defaults fill omitted keys. Declare `.nullable().withDefault(value)` to accept an explicit null and apply the default on parse. Object encoding uses the default for missing or null defaulted fields. |
 | `Ack.enumCodec(MyEnum.values)` | `2.0.0` | `Ack.enumValues(MyEnum.values)` |
 | `schema.toMap()` | `2.0.0` | `schema.toJsonSchema()` or `schema.toSchemaModel()` |
 | `server.registerAckModelTool(...)` (`ack_mcp_dart`) | `2.0.0` | `server.registerAckTool(name, input: Model.schema, callback: ...)`; return a `CallToolResult` from the callback |
