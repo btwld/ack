@@ -2,7 +2,29 @@ import 'package:ack/ack.dart';
 import 'package:ack/src/constraints/validators.dart';
 import 'package:test/test.dart';
 
+class _UnsupportedConstraint extends Constraint<String> {
+  const _UnsupportedConstraint()
+    : super(constraintKey: 'unsupported', description: 'Missing validator');
+}
+
 void main() {
+  test('constraint methods reject a constraint without a Validator', () {
+    const constraint = _UnsupportedConstraint();
+    final schema = Ack.string();
+    final expected = isA<ArgumentError>().having(
+      (error) => error.message,
+      'message',
+      'Constraint ${constraint.runtimeType} must implement Validator<Runtime>.',
+    );
+    expect(() => schema.withConstraint(constraint), throwsA(expected));
+    expect(() => schema.withConstraints([constraint]), throwsA(expected));
+    expect(() => schema.constrain(constraint), throwsA(expected));
+    expect(
+      () => schema.constrain(constraint, message: 'bad'),
+      throwsA(expected),
+    );
+  });
+
   group('Core Schema Features', () {
     group('isNullable', () {
       test('non-nullable StringSchema should fail on null', () {

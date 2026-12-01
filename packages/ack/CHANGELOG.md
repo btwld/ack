@@ -2,6 +2,9 @@
 
 ### Breaking
 
+* **Breaking:** `withConstraint` and `withConstraints` reject constraints
+  that lack a matching validator, consistent with `constrain`.
+
 * **Breaking:** Object shape operations reject refined operands. Use
   `pick`, `omit`, `partial`, `merge`, or `extend` before calling `refine`.
 

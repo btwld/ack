@@ -392,15 +392,19 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
     Constraint<Runtime> constraint, {
     String? message,
   }) {
+    _requireValidator(constraint);
+    final effectiveConstraint = message == null
+        ? constraint
+        : _ConstraintMessageOverride<Runtime>(constraint, message);
+    return withConstraint(effectiveConstraint);
+  }
+
+  void _requireValidator(Constraint<Runtime> constraint) {
     if (constraint is! Validator<Runtime>) {
       throw ArgumentError(
         'Constraint ${constraint.runtimeType} must implement Validator<Runtime>.',
       );
     }
-    final effectiveConstraint = message == null
-        ? constraint
-        : _ConstraintMessageOverride<Runtime>(constraint, message);
-    return withConstraint(effectiveConstraint);
   }
 
   // ---------------------------------------------------------------------------

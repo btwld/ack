@@ -12,7 +12,7 @@ While Ack provides many [built-in validation rules](../core-concepts/validation.
 
 ## Creating a value constraint
 
-To add reusable validation that only depends on the field value, implement a `Constraint<T>` that mixes in `Validator<T>`.
+To add reusable validation that only depends on the field value, implement a `Constraint<T>` that mixes in `Validator<T>`. The fluent methods `constrain`, `withConstraint`, and `withConstraints` throw `ArgumentError` if a supplied constraint lacks that validator.
 
 ```dart
 import 'package:ack/ack.dart';
