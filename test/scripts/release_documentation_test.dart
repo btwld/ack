@@ -51,4 +51,40 @@ void main() {
     expect(publishing, contains('PUB_TOKEN'));
     expect(publishing, isNot(contains('by itself')));
   });
+
+  group('the publishing guide', () {
+    late String publishing;
+    setUp(() {
+      publishing = File('PUBLISHING.md')
+          .readAsStringSync()
+          .replaceAll(RegExp(r'\s+'), ' ');
+    });
+
+    test('summarizes stable 2.0.0 changes since 1.7.1', () {
+      expect(
+        publishing,
+        contains(
+          '`## 2.0.0` entry as a net summary of changes since the last stable '
+          'release, 1.7.1',
+        ),
+      );
+    });
+
+    test('updates both example dependencies for 2.0.0', () {
+      expect(
+        publishing,
+        contains(
+          '`example/pubspec.yaml`, set `ack: ^2.0.0` and '
+          '`ack_generator: ^2.0.0`',
+        ),
+      );
+    });
+
+    test('documents verifying a tag from the matching prerelease branch', () {
+      expect(
+        publishing,
+        contains('`--main-ref=origin/release/<major>.<minor>`'),
+      );
+    });
+  });
 }

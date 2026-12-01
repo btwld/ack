@@ -38,8 +38,8 @@ References: [Melos versioning](https://melos.invertase.dev/commands/version),
 
 1. Check pub.dev and tags before selecting the version; published versions and
    their changelog sections are immutable.
-2. Branch from the current `origin/main` for the stable release. Resolve
-   dependencies:
+2. Branch from the current `origin/main` for a stable release. For a prerelease,
+   you can also branch from `origin/release/<major>.<minor>`. Resolve dependencies.
 
    ```sh
    dart pub get
@@ -58,22 +58,24 @@ References: [Melos versioning](https://melos.invertase.dev/commands/version),
    Do not pass `--all`: that would include private packages. Melos fetches tags
    through Git; a new local branch needs an upstream before this command runs.
 
-4. Review generated changelogs and retain substantive release notes; move only
-   unreleased notes into the new section, preserving every published section.
+4. Review generated changelogs and preserve every published section. Write each
+   package's `## 2.0.0` entry as a net summary of changes since the last stable
+   release, 1.7.1. Use the Unreleased notes and include changes from prereleases
+   that still apply to 2.0.0.
+
    Raise sibling `ack` constraints to the release version. For 2.0.0, set
-   `ack: ^2.0.0` in the four sibling packages and the example. Update
-   installation snippets to match each package's version. Under
-   `plugins/ack`, bump the Claude, Codex, and Cursor `plugin.json` versions,
-   the baseline constraint in `skills/using-ack/SKILL.md`, and the version-matched
-   repository links in the skills to the new release tag.
-5. Compare against the most recent coordinated stable release in
-   `API_BASELINE_VERSION` in `.github/workflows/preflight.yml` (currently
-   `1.7.0`). Keep that stable baseline for prereleases, so a prerelease cannot hide a
-   breaking change since the last stable version. Raise it after the next
-   stable release. Record a new
-   package's actual first release in `ackPackageFirstReleases` in
-   `scripts/src/workspace_packages.dart`;
-   checks skip only older baselines. `ack_mcp_dart` first released at 1.3.0.
+   `ack: ^2.0.0` in the four sibling packages. In `example/pubspec.yaml`, set
+   `ack: ^2.0.0` and `ack_generator: ^2.0.0`. Update installation snippets to
+   match each package's version. Under `plugins/ack`, bump the Claude, Codex,
+   and Cursor `plugin.json` versions, the baseline constraint in
+   `skills/using-ack/SKILL.md`, and the version-matched repository links in the
+   skills to the new release tag.
+5. Compare against the stable API baseline configured by `API_BASELINE_VERSION`
+   in `.github/workflows/preflight.yml` (currently `1.7.0`). Keep that baseline
+   through prereleases to catch breaking changes from the stable API. Raise it
+   after the next stable release. Record a new package's actual first release
+   in `ackPackageFirstReleases` in `scripts/src/workspace_packages.dart`.
+   Checks skip only older baselines. `ack_mcp_dart` first released at 1.3.0.
 6. Commit the reviewed version, changelog, and documentation changes locally
    before the publish dry run. Pub treats modified tracked package files as a
    warning, and this repository requires zero warnings.
@@ -88,7 +90,9 @@ References: [Melos versioning](https://melos.invertase.dev/commands/version),
    ```
 
    `--skip-ancestry` is only for preparing a version before the tag exists.
-   For stable releases, the workflow enforces ancestry on `origin/main`.
+   The workflow requires stable tags to be reachable from `origin/main`. For
+   prerelease tags, it also accepts commits on the matching
+   `origin/release/<major>.<minor>` branch.
    CI also runs minimum Dart/Flutter SDK checks, deterministic generation, and
    staged hosted-dependency analysis; all must pass on the release merge commit.
 8. Review and merge the release PR before creating the tag.
@@ -117,7 +121,10 @@ dart scripts/verify_release_tag.dart v2.0.0 --main-ref=origin/main
 git push origin v2.0.0
 ```
 
-Use the reviewed merge commit on `origin/main` after CI passes.
+Use the reviewed merge commit on `origin/main` after CI passes. For a prerelease,
+substitute the prerelease version and tag in the commands above. If its reviewed
+merge commit is on `release/<major>.<minor>`, fetch that branch and verify the tag
+with `--main-ref=origin/release/<major>.<minor>` before pushing it.
 
 Pushing the tag triggers `.github/workflows/release.yml`; there is no Melos
 publish/release script. The workflow verifies the tag, reruns release preflight,
@@ -143,5 +150,6 @@ missing version. Rerun failed jobs on the **same tag**; never move a published t
 or republish different contents under an existing version.
 
 After all five exact versions are visible, create the GitHub Release from the
-existing tag using the prepared release notes. Open a new `## Unreleased`
-changelog section for the next code change and preserve all published notes.
+existing tag using the prepared release notes. Mark it as a prerelease for a
+prerelease tag. Open a new `## Unreleased` changelog section for the next code
+change and preserve all published notes.
