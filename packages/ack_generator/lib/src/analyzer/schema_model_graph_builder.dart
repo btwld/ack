@@ -455,6 +455,18 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
       );
     }
     final discriminatorName = ackSchemaFirstDiscriminatorName(discriminatorKey);
+    final discriminatorProblem = ackSchemaFirstFieldNameProblem(
+      discriminatorName,
+      capturesExtras: true,
+      generatedReferences: {?ackPrefix, declaration.id.declarationName},
+    );
+    if (discriminatorProblem != null) {
+      throw InvalidGenerationSource(
+        '$path.$discriminatorKey $discriminatorProblem',
+        element: declaration.element,
+      );
+    }
+
     final branches = <String, AckSchemaId>{};
     for (final element in branchesLiteral.elements) {
       if (element is! MapLiteralEntry || element.key is! SimpleStringLiteral) {
