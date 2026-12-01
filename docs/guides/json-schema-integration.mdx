@@ -197,7 +197,8 @@ imported Draft 2020-12 resources by default** (`$defs`, `$dynamicRef`,
 self-contained Draft-7 document with root-scoped `definitions` and rewritten
 references, call `schema.toJsonSchemaDraft7()` or `schema.toSchemaModelDraft7()`
 (which throws `UnsupportedError` if the imported schema relies on 2020-12-only
-semantics).
+semantics). Format annotations are preserved. An asserted `format` causes
+lowering to report the keyword and its JSON Pointer.
 
 ### Generating Dart models from `.schema.json` files
 

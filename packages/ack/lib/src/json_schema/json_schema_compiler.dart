@@ -199,11 +199,13 @@ final class _ImportedNode {
         }
       }
     }
-    if (dynamicReference != null ||
-        dynamicAnchorName != null ||
-        (isKeywordActive('format') &&
-            source is Map<String, Object?> &&
-            (source as Map<String, Object?>).containsKey('format'))) {
+    if (formatAssertion && format != null) {
+      throw UnsupportedError(
+        'Cannot lower asserted "format" at ${_keywordPointer(this, 'format')} '
+        'with toJsonSchemaDraft7(); use toJsonSchema() to preserve the assertion.',
+      );
+    }
+    if (dynamicReference != null || dynamicAnchorName != null) {
       throw UnsupportedError(
         'This imported schema needs 2020-12 semantics and cannot be lowered '
         'with toJsonSchemaDraft7().',

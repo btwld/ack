@@ -2,6 +2,34 @@ import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('lowering preserves format annotations', () {
+    final schema = Ack.fromJsonSchema({'type': 'string', 'format': 'email'});
+    final draft7 = schema.toJsonSchemaDraft7();
+    expect(draft7.toString(), contains('format: email'));
+    expect(Ack.fromJsonSchema(draft7).safeParse('plain text').isOk, isTrue);
+  });
+
+  test('lowering names the asserted format keyword and JSON Pointer', () {
+    final schema = Ack.fromJsonSchema({
+      'properties': {
+        'contact/email': {'format': 'email'},
+      },
+    }, assertFormats: true);
+    expect(
+      schema.toJsonSchemaDraft7,
+      throwsA(
+        isA<UnsupportedError>().having(
+          (error) => error.message,
+          'message',
+          allOf(
+            contains('"format"'),
+            contains('#/properties/contact~1email/format'),
+          ),
+        ),
+      ),
+    );
+  });
+
   final cases =
       <
         ({
