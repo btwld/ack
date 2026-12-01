@@ -70,6 +70,20 @@ During object encoding, both a missing defaulted field and a field holding
 field without a default still encodes as `null`. These default/null rules are
 breaking changes in 2.0.0-beta.2.
 
+For a non-nullable schema such as `Ack.string().withDefault('x')`:
+
+| Position | Parse `null` | Encode `null` |
+| --- | --- | --- |
+| Root | Returns `'x'` | Fails |
+| Object field | Fails. An omitted key returns `'x'`. | Encodes `'x'` |
+| `Ack.map` value | Returns `'x'` | Fails |
+
+A `transform()` or `codec()` applied after `withDefault()` receives that
+default as input. For example, an omitted object field declared as
+`Ack.string().withDefault('5').transform(int.parse)` parses as the integer
+`5`. During object encoding, a codec also decodes then encodes its input
+default for an omitted or null field.
+
 Defaults change the parsed result; `.optional()` only changes whether an object
 field is required.
 

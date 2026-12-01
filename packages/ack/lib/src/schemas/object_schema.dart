@@ -64,7 +64,7 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
       final hasValue = mapValue.containsKey(key);
 
       if (!hasValue) {
-        if (schema is DefaultSchema) {
+        if (schema.parseDefault != null) {
           final childCtx = context.createChild(
             name: key,
             schema: schema,
@@ -72,7 +72,7 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
             pathSegment: key,
           );
           schema
-              .resolveDefaultWithContext(childCtx)
+              .parseWithContext(null, childCtx)
               .match(
                 onOk: (v) {
                   if (v != null) validatedMap[key] = v;
@@ -110,7 +110,7 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
       // default-wrapped property applies its default to it only when the
       // property also accepts `null`.
       if (propertyValue == null &&
-          schema is DefaultSchema &&
+          schema.parseDefault != null &&
           !schema.acceptsNull) {
         errors.add(schema.failNonNullable(propertyCtx).getError());
         continue;
@@ -168,7 +168,7 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
       final hasValue = mapValue.containsKey(key);
 
       if (!hasValue) {
-        if (schema.isOptional || (isEncode && schema is DefaultSchema)) {
+        if (schema.isOptional || (isEncode && schema.parseDefault != null)) {
           continue;
         }
         final propertyCtx = context.createChild(
@@ -206,7 +206,7 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
 
       if (propertyValue == null) {
         if (schema.acceptsNull ||
-            (isEncode && (schema.isOptional || schema is DefaultSchema))) {
+            (isEncode && (schema.isOptional || schema.parseDefault != null))) {
           continue;
         }
         if (isEncode) {
@@ -298,8 +298,10 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
         operation: SchemaOperation.encode,
       );
       final Object? propertyValue;
-      if (schema is DefaultSchema && value[key] == null) {
-        final defaultResult = schema.resolveDefaultWithContext(propertyCtx);
+      if (schema.parseDefault != null && value[key] == null) {
+        final defaultResult = schema is DefaultSchema
+            ? schema.resolveDefaultWithContext(propertyCtx)
+            : schema.parseWithContext(null, propertyCtx);
         if (defaultResult.isFail) {
           errors.add(defaultResult.getError());
           continue;

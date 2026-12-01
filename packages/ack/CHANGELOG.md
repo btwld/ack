@@ -41,6 +41,10 @@
 
 ### Fixed
 
+* Apply input defaults through codecs and transforms, including omitted
+  object fields. Object encoding resolves a codec's default through both
+  its decoder and its encoder.
+
 * Allow dates that begin after midnight because of a time zone transition.
   The `Ack.date()` codec and its bounds use the value returned by the local
   `DateTime(year, month, day)` constructor.

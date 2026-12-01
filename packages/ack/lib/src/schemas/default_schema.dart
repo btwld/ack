@@ -25,6 +25,9 @@ final class DefaultSchema<Boundary extends Object, Runtime extends Object>
     super.description,
   });
 
+  @override
+  DefaultSchema<Boundary, Runtime> get parseDefault => this;
+
   /// Resolves and validates this schema's runtime default value.
   ///
   /// Defaults are runtime values rather than boundary values, so callers that

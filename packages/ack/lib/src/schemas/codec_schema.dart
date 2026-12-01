@@ -96,17 +96,22 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
   }
 
   @override
+  DefaultSchema<Boundary, Object>? get parseDefault =>
+      isGeneratedField ? null : inputSchema.parseDefault;
+
+  @override
   @protected
   SchemaResult<Runtime> parseWithContext(Object? value, SchemaContext context) {
     final nullResult = handleNullInput(value, context);
-    if (nullResult != null) return nullResult;
+    if (nullResult != null && parseDefault == null) return nullResult;
 
     final inputResult = inputSchema.parseWithContext(value, context);
     if (inputResult.isFail) {
       return SchemaResult.fail(inputResult.getError());
     }
 
-    final intermediate = inputResult.getOrNull()!;
+    final intermediate = inputResult.getOrNull();
+    if (intermediate == null) return SchemaResult.ok(null);
 
     final Runtime runtime;
     try {

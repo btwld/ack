@@ -144,6 +144,10 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
     SchemaContext context,
   ) => validateRuntimeWithContext(value, context);
 
+  /// The default that can supply this schema's input on parse.
+  @internal
+  DefaultSchema<Boundary, Object>? get parseDefault => null;
+
   /// Validates that [value] is a valid runtime value for this schema.
   ///
   /// This is the single source of truth for runtime invariants. Subclasses
