@@ -140,7 +140,7 @@ final class MapSchema<ValueBoundary extends Object, ValueRuntime extends Object>
         _rethrowIfError(e, st);
         errors.add(
           SchemaEncodeError.encoderThrew(
-            message: 'Map value "$key" encoder threw: $e',
+            message: 'Map value "$key" encoder failed.',
             context: itemCtx,
             cause: e,
             stackTrace: st,

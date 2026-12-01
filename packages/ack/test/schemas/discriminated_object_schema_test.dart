@@ -290,7 +290,7 @@ void main() {
           expect(error, isA<SchemaValidationError>());
           expect(
             (error as SchemaValidationError).message,
-            contains('conflicting "type" value: dog'),
+            contains('conflicting "type" value'),
           );
         },
       );

@@ -238,7 +238,7 @@ void main() {
       expect(transformResult.isFail, true);
       final transformError = transformResult.getError();
       expect(transformError, isA<SchemaTransformError>());
-      expect(transformError.message, startsWith('Codec decode failed:'));
+      expect(transformError.message, 'Codec decode failed.');
 
       final codecSchema = Ack.string().codec<int>(
         decode: (_) => throw const FormatException('codec decoder failed'),
@@ -249,7 +249,7 @@ void main() {
       expect(codecResult.isFail, true);
       final codecError = codecResult.getError();
       expect(codecError, isA<SchemaTransformError>());
-      expect(codecError.message, startsWith('Codec decode failed:'));
+      expect(codecError.message, 'Codec decode failed.');
     });
   });
 

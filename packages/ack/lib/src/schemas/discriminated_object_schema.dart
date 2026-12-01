@@ -157,7 +157,7 @@ final class DiscriminatedObjectSchema<T extends Object>
           SchemaValidationError(
             message:
                 'Discriminated branch "$discValue" decoded a map runtime with '
-                'conflicting "$discriminatorKey" value: $existing.',
+                'conflicting "$discriminatorKey" value.',
             context: context,
           ),
         );
@@ -214,7 +214,7 @@ final class DiscriminatedObjectSchema<T extends Object>
 
       return SchemaResult.fail(
         SchemaEncodeError.encoderThrew(
-          message: 'Discriminated branch "$discValue" threw: $e',
+          message: 'Discriminated branch "$discValue" encoder failed.',
           context: branchCtx,
           cause: e,
           stackTrace: st,
@@ -230,7 +230,7 @@ final class DiscriminatedObjectSchema<T extends Object>
         SchemaEncodeError.typeMismatch(
           message:
               'Discriminated branch "$discValue" emitted a '
-              'conflicting "$discriminatorKey" value: $existing.',
+              'conflicting "$discriminatorKey" value.',
           context: branchCtx,
         ),
       );

@@ -2,6 +2,10 @@
 
 ### Breaking
 
+* **Breaking:** `SchemaError.toString()` omits input, causes, and stack
+  traces. Nested errors print one `path: message` line per leaf. Built-in
+  messages no longer interpolate raw input or thrown exception text.
+
 * **Breaking:** String `contains` checks for a literal substring and exports
   an escaped JSON Schema pattern. Use `matches` for regular expressions.
 

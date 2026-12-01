@@ -143,7 +143,7 @@ final class ListSchema<ItemBoundary extends Object, ItemRuntime extends Object>
         _rethrowIfError(e, st);
         errors.add(
           SchemaEncodeError.encoderThrew(
-            message: 'List item $i encoder threw: $e',
+            message: 'List item $i encoder failed.',
             context: itemCtx,
             cause: e,
             stackTrace: st,

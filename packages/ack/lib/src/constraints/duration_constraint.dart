@@ -68,9 +68,9 @@ final class DurationConstraint extends Constraint<Duration>
   @override
   String buildMessage(Duration value) => switch (type) {
     DurationComparisonType.min =>
-      'Duration must be at least ${reference.inMilliseconds} milliseconds, got ${value.inMilliseconds} milliseconds.',
+      'Duration must be at least ${reference.inMilliseconds} milliseconds.',
     DurationComparisonType.max =>
-      'Duration must be at most ${reference.inMilliseconds} milliseconds, got ${value.inMilliseconds} milliseconds.',
+      'Duration must be at most ${reference.inMilliseconds} milliseconds.',
   };
 
   @override

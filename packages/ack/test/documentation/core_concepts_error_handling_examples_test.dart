@@ -39,7 +39,7 @@ void main() {
       final error = result.getError();
       expect(error.name, equals('object'));
       expect(error.value, equals(invalidData));
-      expect(error.toString(), contains('Validation failed'));
+      expect(error.toString(), contains('#/address/city: Expected string'));
     });
 
     test('TextFormField-style validator returns error text on failure', () {

@@ -115,7 +115,7 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
       _rethrowIfError(e, st);
       return SchemaResult.fail(
         SchemaTransformError(
-          message: 'Codec decode failed: ${e.toString()}',
+          message: 'Codec decode failed.',
           context: context,
           cause: e,
           stackTrace: st,
@@ -172,7 +172,7 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
       _rethrowIfError(e, st);
       return SchemaResult.fail(
         SchemaEncodeError.encoderThrew(
-          message: 'Codec encode failed: ${e.toString()}',
+          message: 'Codec encode failed.',
           context: context,
           cause: e,
           stackTrace: st,

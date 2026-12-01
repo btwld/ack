@@ -177,8 +177,7 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
       valueExtractor: (n) => n,
       constraintKey: 'number_multiple_of',
       description: 'Number must be a multiple of $multiple.',
-      customMessageBuilder: (value, _) =>
-          'Must be a multiple of $multiple. $value is not.',
+      customMessageBuilder: (_, _) => 'Must be a multiple of $multiple.',
     );
   }
 
@@ -189,7 +188,7 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
         valueExtractor: (n) => n,
         constraintKey: 'number_positive',
         description: 'Number must be positive.',
-        customMessageBuilder: (value, _) => 'Must be positive, but got $value.',
+        customMessageBuilder: (_, _) => 'Must be positive.',
       );
 
   static ComparisonConstraint<N> numberNegative<N extends num>() =>
@@ -199,7 +198,7 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
         valueExtractor: (n) => n,
         constraintKey: 'number_negative',
         description: 'Number must be negative.',
-        customMessageBuilder: (value, _) => 'Must be negative, but got $value.',
+        customMessageBuilder: (_, _) => 'Must be negative.',
       );
 
   // List items count
@@ -296,19 +295,19 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
 
     // Default messages
     return switch (type) {
-      ComparisonType.gt => 'Must be greater than $threshold, got $extracted.',
-      ComparisonType.gte => 'Must be at least $threshold, got $extracted.',
-      ComparisonType.lt => 'Must be less than $threshold, got $extracted.',
-      ComparisonType.lte => 'Must be at most $threshold, got $extracted.',
+      ComparisonType.gt => 'Must be greater than $threshold.',
+      ComparisonType.gte => 'Must be at least $threshold.',
+      ComparisonType.lt => 'Must be less than $threshold.',
+      ComparisonType.lte => 'Must be at most $threshold.',
       ComparisonType.eq => () {
         if (multipleValue != null && constraintKey == 'number_multiple_of') {
-          return 'Must be a multiple of $multipleValue. $value is not.';
+          return 'Must be a multiple of $multipleValue.';
         }
 
-        return 'Must be equal to $threshold, got $extracted.';
+        return 'Must be equal to $threshold.';
       }(),
       ComparisonType.range =>
-        'Must be between $threshold and ${maxThreshold!}, got $extracted.',
+        'Must be between $threshold and ${maxThreshold!}.',
     };
   }
 

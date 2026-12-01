@@ -94,7 +94,7 @@ final class DateTimeConstraint extends Constraint<DateTime>
   @override
   String buildMessage(DateTime value) =>
       'Date must be ${_isMinimum ? 'on or after' : 'on or before'} '
-      '$formattedReference, got ${_formatValue(value)}';
+      '$formattedReference.';
 
   @override
   Map<String, Object?> buildContext(DateTime value) {

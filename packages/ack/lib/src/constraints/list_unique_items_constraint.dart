@@ -18,16 +18,7 @@ final class ListUniqueItemsConstraint<T> extends Constraint<List<T>>
   bool isValid(List<T> value) => hasUniqueJsonItems(value);
 
   @override
-  String buildMessage(List<T> value) {
-    final uniqueDuplicates = _findDuplicates(value);
-    if (uniqueDuplicates == null || uniqueDuplicates.isEmpty) {
-      return 'List must contain unique items.';
-    }
-
-    final joined = uniqueDuplicates.map((e) => '"$e"').join(', ');
-
-    return 'List items must be unique. Duplicates found: $joined.';
-  }
+  String buildMessage(List<T> value) => 'List must contain unique items.';
 
   @override
   Map<String, Object?> toJsonSchema() => {'uniqueItems': true};
@@ -52,47 +43,6 @@ bool hasUniqueJsonItems(List<Object?> value) {
   }
 
   return true;
-}
-
-/// Finds duplicate items in [value] using JSON instance equality.
-///
-/// Returns a list of unique values that appear more than once (in order of
-/// first occurrence), or `null` if no duplicates exist.
-///
-/// **Note**: This function assumes acyclic inputs (e.g., JSON-derived data).
-/// Cyclic structures will cause stack overflow.
-List<T>? _findDuplicates<T>(List<T> value) {
-  if (value.isEmpty) return null;
-
-  final groupsByHash = <int, List<_DuplicateGroup<T>>>{};
-  final groupsInOrder = <_DuplicateGroup<T>>[];
-
-  for (final item in value) {
-    final hash = _jsonInstanceHashCode(item);
-    final bucket = groupsByHash.putIfAbsent(hash, () => <_DuplicateGroup<T>>[]);
-    var matched = false;
-    for (final group in bucket) {
-      if (_jsonInstanceEquals(group.value, item)) {
-        group.count++;
-        matched = true;
-        break;
-      }
-    }
-    if (!matched) {
-      final group = _DuplicateGroup<T>(item);
-      bucket.add(group);
-      groupsInOrder.add(group);
-    }
-  }
-
-  final duplicates = <T>[];
-  for (final group in groupsInOrder) {
-    if (group.count > 1) {
-      duplicates.add(group.value);
-    }
-  }
-
-  return duplicates.isEmpty ? null : duplicates;
 }
 
 bool _jsonInstanceEquals(Object? left, Object? right) {
@@ -173,11 +123,4 @@ int _jsonInstanceHashCode(Object? value) {
   }
 
   return deepHashCode(value);
-}
-
-final class _DuplicateGroup<T> {
-  final T value;
-
-  int count = 1;
-  _DuplicateGroup(this.value);
 }

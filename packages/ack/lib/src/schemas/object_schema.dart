@@ -361,7 +361,7 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
           _rethrowIfError(e, st);
           errors.add(
             SchemaEncodeError.encoderThrew(
-              message: 'Property "$key" encoder threw: $e',
+              message: 'Property "$key" encoder failed.',
               context: propertyCtx,
               cause: e,
               stackTrace: st,

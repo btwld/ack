@@ -143,7 +143,7 @@ void main() {
               .constraints
               .first
               .message,
-          'Invalid email format. Expected format like user@example.com, got "not-an-email".',
+          'Invalid email format. Expected format like user@example.com.',
         );
       });
 
@@ -162,7 +162,7 @@ void main() {
               .constraints
               .first
               .message,
-          'Invalid URI format, got "not-a-url".',
+          'Invalid URI format.',
         );
       });
 
@@ -181,7 +181,7 @@ void main() {
               .constraints
               .first
               .message,
-          'Invalid UUID format, got "not-a-uuid".',
+          'Invalid UUID format.',
         );
       });
     });
@@ -202,7 +202,7 @@ void main() {
             .constraints
             .first
             .message,
-        'Invalid email format. Expected format like user@example.com, got "this-is-not-an-email".',
+        'Invalid email format. Expected format like user@example.com.',
       );
 
       final result3 = schema.safeParse('long.email@example.com');

@@ -179,10 +179,8 @@ void main() {
         expect(error.name, equals('numberAdapter'));
         expect(error.value, equals(5));
         expect(error.schema, same(schema));
-        expect(
-          error.message,
-          contains('Transformation failed: FormatException: mapper failed'),
-        );
+        expect(error.message, 'Transformation failed.');
+        expect(error.cause, isA<FormatException>());
       });
 
       test('safeParseAs lets mapper Errors propagate', () {

@@ -235,16 +235,7 @@ void main() {
         final error = result.getError();
         expect(error, isA<SchemaError>());
 
-        // Error should indicate it's related to list validation
-        final errorString = error.toString().toLowerCase();
-        expect(
-          errorString.contains('nested') ||
-              errorString.contains('list') ||
-              errorString.contains('array') ||
-              errorString.contains('item'),
-          isTrue,
-          reason: 'Error should indicate list validation: $errorString',
-        );
+        expect(error.toString(), startsWith('#/1: '));
       });
     });
 
@@ -261,7 +252,7 @@ void main() {
             'name': 'URL format',
             'schema': Ack.string().url(),
             'input': 'not-a-url',
-            'expectedHints': ['url', 'valid'],
+            'expectedHints': ['uri', 'valid'],
           },
           {
             'name': 'UUID format',

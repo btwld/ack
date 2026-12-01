@@ -43,7 +43,11 @@ if (result.isFail) {
 
 ## Understanding `SchemaError`
 
-`SchemaError` contains details about the validation failure.
+`SchemaError` contains details about the validation failure. Its
+`toString()` prints the error name and message, or one `path: message` line for
+each leaf of a nested error. Built-in messages omit raw input and callback
+exception text. Inspect `value`, `cause`, and `stackTrace` explicitly for
+diagnostics.
 
 - `error.name`: The context name at the failure point. For a root error, this defaults to `schemaTypeName` (for example, `object` or `array`). Pass `debugName` to choose the root name.
 - `error.value`: The value that failed validation.
@@ -74,7 +78,7 @@ if (result.isFail) {
   print('Error Name: ${error.name}');         // Example: 'address'
   print('Error Path: ${error.path}');         // Example: '#/address/city'
   print('Failed Value: ${error.value}');      // Example: the invalid data
-  print('Full Error: $error');               // Complete error details
+  print(error); // #/age and #/address/city each appear on their own line.
 
   // Note: The exact error structure (especially for nested errors) can vary.
   // Sometimes the top-level error might be SchemaNestedError,

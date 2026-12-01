@@ -126,7 +126,7 @@ final class AnyOfSchema extends AckSchema<Object, Object>
         _rethrowIfError(e, st);
         errors.add(
           SchemaEncodeError.encoderThrew(
-            message: 'AnyOf branch $index threw: $e',
+            message: 'AnyOf branch $index encoder failed.',
             context: childContext,
             cause: e,
             stackTrace: st,

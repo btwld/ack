@@ -39,14 +39,10 @@ sealed class SchemaError {
   }
 
   @override
-  String toString() {
-    final loc = context.name;
-    final val = context.value;
-    final trace = stackTrace != null ? '\n$stackTrace' : '';
-    final causeMsg = cause != null ? '\nCaused by: $cause' : '';
+  String toString() => _singleLine('Validation failed for "$name": $message');
 
-    return 'Validation failed for "$loc" with value "${val ?? 'null'}": $message$causeMsg$trace';
-  }
+  static String _singleLine(String text) =>
+      text.replaceAll('\r', r'\r').replaceAll('\n', r'\n');
 }
 
 @immutable
@@ -116,6 +112,20 @@ final class SchemaNestedError extends SchemaError {
 
   const SchemaNestedError({required this.errors, required super.context})
     : super('One or more nested schemas failed validation.');
+
+  Iterable<String> _leafLines() sync* {
+    for (final error in errors) {
+      if (error is SchemaNestedError) {
+        yield* error._leafLines();
+      } else {
+        yield SchemaError._singleLine('${error.path}: ${error.message}');
+      }
+    }
+  }
+
+  @override
+  String toString() =>
+      errors.isEmpty ? super.toString() : _leafLines().join('\n');
 
   @override
   Map<String, Object?> toMap() {
