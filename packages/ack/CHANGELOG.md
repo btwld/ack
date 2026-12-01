@@ -2,6 +2,9 @@
 
 ### Breaking
 
+* **Breaking:** Imported `email` and `idn-email` format assertions now
+  reject malformed quoting in the local part.
+
 * **Breaking:** Draft-7 import rejects `dependencies` with
   `unsupported_keyword` instead of silently ignoring the assertion.
 
@@ -20,6 +23,8 @@
   `xn--` labels is built in.
 
 ### Fixed
+
+* Accept year `0000` in imported `date` assertions, matching `date-time`.
 
 * Preserve format annotations when lowering an imported schema to Draft-7.
   An asserted format reports its keyword and JSON Pointer.

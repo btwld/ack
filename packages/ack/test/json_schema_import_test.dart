@@ -21,6 +21,38 @@ void main() {
   });
 
   group('Ack.fromJsonSchema', () {
+    for (final format in ['email', 'idn-email']) {
+      test('$format requires balanced quotes around a quoted local part', () {
+        final schema = Ack.fromJsonSchema({
+          'type': 'string',
+          'format': format,
+        }, assertFormats: true);
+
+        for (final value in ['"@example.com', '"a"b"@example.com']) {
+          expect(schema.safeParse(value).isFail, isTrue, reason: value);
+        }
+        for (final value in ['"user@name"@example.com', '""@example.com']) {
+          expect(schema.safeParse(value).isOk, isTrue, reason: value);
+        }
+      });
+    }
+
+    test('asserted date and date-time both admit year 0000', () {
+      for (final (format, suffix) in [
+        ('date', ''),
+        ('date-time', 'T00:00:00Z'),
+      ]) {
+        final schema = Ack.fromJsonSchema({
+          'type': 'string',
+          'format': format,
+        }, assertFormats: true);
+
+        expect(schema.safeParse('0000-01-01$suffix').isOk, isTrue);
+        expect(schema.safeParse('0000-02-29$suffix').isOk, isTrue);
+        expect(schema.safeParse('0000-02-30$suffix').isFail, isTrue);
+      }
+    });
+
     test('rejects conflicting documents with equivalent retrieval URIs', () {
       final base = Uri.parse('https://example.test/root.json');
       final entries = [

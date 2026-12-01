@@ -124,7 +124,7 @@ bool _isFullDate(String value) {
   final year = int.parse(match[1]!);
   final month = int.parse(match[2]!);
   final day = int.parse(match[3]!);
-  if (year == 0 || month < 1 || month > 12 || day < 1) return false;
+  if (month < 1 || month > 12 || day < 1) return false;
   final leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
   final days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   return day <= days[month - 1];
@@ -476,7 +476,7 @@ bool _isEmail(
   required bool international,
   _UnicodeNormalizer? normalizer,
 }) {
-  final match = RegExp(r'^("(?:[^"\\]|\\[\s\S])*"|[^@]+)@(.+)$')
+  final match = RegExp(r'^("(?:[^"\\]|\\[\s\S])*"|[^"@]+)@(.+)$')
       .firstMatch(value);
   if (match == null) return false;
   final local = match[1]!;
@@ -485,7 +485,6 @@ bool _isEmail(
     return false;
   }
   if (local.startsWith('"')) {
-    if (!local.endsWith('"')) return false;
     if (RegExp(r'[\u0000-\u001f\u007f]').hasMatch(local)) return false;
   } else {
     final atom = international
