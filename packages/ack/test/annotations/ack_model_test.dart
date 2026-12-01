@@ -8,7 +8,12 @@ void main() {
       const defaults = Schemable();
       expect(defaults.name, isNull);
       expect(defaults.schemaName, isNull);
-      expect(defaults.caseStyle, AckCaseStyle.none);
+      expect(defaults.caseStyle, isNull);
+      expect(const Schemable(caseStyle: null).caseStyle, isNull);
+      expect(
+        const Schemable(caseStyle: AckCaseStyle.none).caseStyle,
+        AckCaseStyle.none,
+      );
       expect(defaults.discriminatorKey, isNull);
       expect(defaults.discriminatorValue, isNull);
       expect(defaults.unknownProperties, AckUnknownPropertyPolicy.reject);

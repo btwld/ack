@@ -14,6 +14,7 @@ This guide summarizes **what exists in Ack today**, **what changed in 1.7 and 2.
 | Schema-first keys that shadow a generated reference, such as `override` or `identical` | `2.0.0` | Use a class-first model with `@AckKey` to preserve the wire key and give the Dart field a different name. |
 | Schema-first keys and discriminators that generate different Dart names in 2.0 | `2.0.0` | Regenerate and update Dart callers. Keys that worked in beta.3 can now fail if they map to a reserved word such as `Default` → `default` or collide with another key. Use a class-first model with `@AckKey` for those keys. |
 | Implicit field style on an annotated branch of a styled sealed class | `2.0.0` | Regenerate to inherit the base’s style. Use `caseStyle: AckCaseStyle.none` on the branch to retain Dart names on the wire. |
+| Code that reads `Schemable.caseStyle` as non-null | `2.0.0` | Handle a null style as unspecified. Use `annotation.caseStyle ?? AckCaseStyle.none` when you need the standalone default. |
 | Class-owned schema refinements | `2.0.0` | Generated helpers and nested fields now enforce them. Compose `ModelSchema.schema` explicitly when you need the raw generated rules. |
 | Schema-first fields using snake_case or another wire spelling | `2.0.0` | Regenerate and use the lowerCamelCase Dart names in field accesses, constructors and `copyWith`. JSON keys keep their original spelling. |
 | The direct `ackModelBuilder` factory | `2.0.0` | Use the shared `ack_generator:ack_generator` builder with source_gen’s combining builder. |

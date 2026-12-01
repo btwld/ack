@@ -28,6 +28,8 @@
 
 * **Breaking:** Annotated union branches inherit the base case style when
   their own style is omitted. Use `AckCaseStyle.none` to keep Dart names.
+  The generator reads this distinction from the public nullable
+  `Schemable.caseStyle` option.
 
 ### Fixed
 

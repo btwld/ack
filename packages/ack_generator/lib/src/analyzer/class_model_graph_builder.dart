@@ -1422,19 +1422,13 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
         .firstAnnotationOfExact(element);
     if (annotation == null) return null;
     final reader = ConstantReader(annotation);
-    final caseStyleWasSet =
-        annotation.getField('_caseStyleWasSet')?.toBoolValue() ?? true;
-    final caseIndex = reader
-        .read('caseStyle')
-        .objectValue
-        .getField('index')!
-        .toIntValue()!;
+    final caseIndex = reader.peek('caseStyle')?.read('index').intValue;
     return (
       schemaName: _nullableString(reader, 'schemaName'),
       description: _nullableString(reader, 'description'),
-      caseStyle: caseStyleWasSet
-          ? annotations.AckCaseStyle.values[caseIndex]
-          : inheritedCaseStyle,
+      caseStyle: caseIndex == null
+          ? inheritedCaseStyle
+          : annotations.AckCaseStyle.values[caseIndex],
       discriminatorKey: _nullableString(reader, 'discriminatorKey'),
       discriminatorValue: _nullableString(reader, 'discriminatorValue'),
       unknownProperties:

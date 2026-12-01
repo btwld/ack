@@ -2,6 +2,9 @@
 
 ### Breaking
 
+* **Breaking:** `Schemable.caseStyle` is now an `AckCaseStyle?`. An omitted
+  style is null. Use `AckCaseStyle.none` for an explicit override.
+
 * **Breaking:** Annotated union branches inherit the base case style when
   their own style is omitted. Use `AckCaseStyle.none` to keep Dart names.
 
