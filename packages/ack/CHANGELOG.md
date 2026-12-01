@@ -2,6 +2,10 @@
 
 ### Breaking
 
+* **Breaking:** Parsing rejects inputs with more than 100 lists or maps
+  along a path. Deep and cyclic collections fail validation before recursive
+  validation or copying can overflow the stack.
+
 * **Breaking:** `Ack.string().time()` exports a pattern for its
   `HH:MM:SS` rule. Re-imported schemas now accept the same times as
   the native rule, including when format assertions are enabled.

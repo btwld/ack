@@ -29,6 +29,11 @@ if (result.isOk) {
 }
 ```
 
+Parsing accepts up to 100 nested lists or maps along any input path,
+including the outermost collection. Inputs above that limit produce a
+`SchemaValidationError`. A recursive schema can also set its own limit with
+`Ack.lazy`.
+
 ## Schema types
 
 ### String

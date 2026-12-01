@@ -427,6 +427,16 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
       operation: SchemaOperation.parse,
     );
     try {
+      if (exceedsInputCollectionDepth(value)) {
+        return SchemaResult.fail(
+          SchemaValidationError(
+            message:
+                'Input exceeds the maximum collection depth of '
+                '$maxInputCollectionDepth.',
+            context: context,
+          ),
+        );
+      }
       return parseWithContext(value, context);
     } catch (error, stackTrace) {
       return _failFromThrown(

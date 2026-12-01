@@ -1,5 +1,22 @@
 import '../common_types.dart';
 
+/// Maximum number of list or map containers on one path through parse input.
+const maxInputCollectionDepth = 100;
+
+/// Checks depth before any parser or collection copy recurses into the input.
+bool exceedsInputCollectionDepth(Object? value, [int depth = 0]) {
+  final children = switch (value) {
+    List<Object?>() => value,
+    Map<Object?, Object?>() => value.values,
+    _ => null,
+  };
+  return children != null &&
+      (depth == maxInputCollectionDepth ||
+          children.any(
+            (child) => exceedsInputCollectionDepth(child, depth + 1),
+          ));
+}
+
 /// Returns a detached, recursively unmodifiable snapshot of [value].
 ///
 /// Nested maps, lists, and sets are copied without validating their contents.

@@ -170,6 +170,7 @@ and errors:
 | `Ack.enumCodec(MyEnum.values)` | `2.0.0` | `Ack.enumValues(MyEnum.values)` |
 | UTF-16 code-unit counts in string `minLength`, `maxLength`, and `length` | `2.0.0` | Adjust limits to count Unicode code points. Use a custom refinement based on `String.length` if a protocol measures UTF-16 code units. |
 | JSON Schema `format: time` from `Ack.string().time()` | `2.0.0` | Read the exported `pattern`. To require RFC 3339 time with an offset, import a schema with `format: time` and pass `assertFormats: true`. |
+| Parse input with more than 100 nested lists or maps | `2.0.0` | Flatten or parse input in smaller subtrees. Ack reports a validation failure at the root for inputs above the limit. |
 | `schema.toMap()` | `2.0.0` | `schema.toJsonSchema()` or `schema.toSchemaModel()` |
 | `server.registerAckModelTool(...)` (`ack_mcp_dart`) | `2.0.0` | `server.registerAckTool(name, input: Model.schema, callback: ...)`; return a `CallToolResult` from the callback |
 | `convertAckSchemaModelToBuilder(model)` (`ack_json_schema_builder`) | `2.0.0` | `schema.toJsonSchemaBuilder()` |
