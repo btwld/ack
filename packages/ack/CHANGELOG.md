@@ -27,6 +27,7 @@
 * `encode` and `safeEncode` validate untyped nested lists and maps, including
   collections from `jsonDecode`, and apply numeric coercions in nested schemas
   on both the VM and the web.
+* Discriminated object encoding accepts untyped nested maps with string keys.
 
 * Report a nonproductive JSON Schema reference cycle at the `$ref` that
   closes it. The diagnostic pointer no longer names a `$ref` on the schema

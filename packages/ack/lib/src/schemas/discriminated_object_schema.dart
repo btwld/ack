@@ -477,7 +477,9 @@ final class DiscriminatedObjectSchema<T extends Object>
   SchemaResult<T> _checkRuntimeType(Object? value, SchemaContext context) {
     final nullResult = handleNullInput(value, context);
     if (nullResult != null) return nullResult;
-    if (value is! T) {
+    final mapValue = jsonMapOrNull(value);
+    final runtime = value is T ? value : mapValue;
+    if (runtime is! T) {
       return SchemaResult.fail(
         SchemaValidationError(
           message:
@@ -487,7 +489,7 @@ final class DiscriminatedObjectSchema<T extends Object>
       );
     }
 
-    return SchemaResult.ok(value);
+    return SchemaResult.ok(runtime);
   }
 
   @override

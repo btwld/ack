@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:ack/ack.dart';
+import 'package:ack/src/schemas/schema.dart' show SchemaOperation;
 import 'package:test/test.dart';
 
 void main() {
@@ -71,6 +72,37 @@ void main() {
       'tags': [1],
     });
     expect(result.isFail, isTrue);
+  });
+
+  group('discriminated encode with an untyped map', () {
+    final union = Ack.discriminated<JsonMap>(
+      discriminatorKey: 'type',
+      schemas: {
+        'b': Ack.object({'n': Ack.double()}),
+      },
+    );
+    final input = <dynamic, dynamic>{'type': 'b', 'n': 1};
+    final expected = {'type': 'b', 'n': 1.0};
+
+    test('accepts an untyped root value when called internally', () {
+      expect(union.safeParse(input).getOrThrow(), expected);
+      final context = SchemaContext(
+        name: 'union',
+        schema: union,
+        value: input,
+        operation: SchemaOperation.encode,
+      );
+      // The public entry point requires a JsonMap at the root.
+      // ignore: invalid_use_of_protected_member
+      expect(union.encodeWithContext(input, context).getOrThrow(), expected);
+    });
+
+    test('accepts an untyped map nested in an object', () {
+      final schema = Ack.object({'union': union});
+      expect(schema.safeEncode({'union': input}).getOrThrow(), {
+        'union': expected,
+      });
+    });
   });
 
   test('nested encoding checks a constraint before applying a normalizer', () {
