@@ -172,12 +172,18 @@ and errors:
 | `StringSchema.url()` | `2.0.0` | Use `StringSchema.uri()` for the same validation and schema export. |
 | Code matching a dotted built-in constraint key | `2.0.0` | `string.startsWith` → `string_starts_with`, `string.endsWith` → `string_ends_with`, `string.ip` → `string_ip`, `list.unique` → `list_unique_items`, `number.isFinite` → `number_finite`, `integer.isSafe` → `number_safe_integer`. |
 | `AckRule` from `package:ack/annotations.dart` | `2.0.0` | Use the concrete rule annotation type for rule-specific data, or `Object` for a mixed list. |
-| `AckSchemaModel.withJsonSchemaKeywords`, `finishTypeJson`, or `finishCompositionJson` | `2.0.0` | Render the public model with `toJsonSchema()` and apply any custom JSON Schema keywords to the resulting map. |
+| `AckSchemaModel.finishTypeJson` or `AckSchemaModel.finishCompositionJson` | `2.0.0` | Render the public model with `toJsonSchema()` and apply any custom JSON Schema keywords to the resulting map. |
 | `schema.toMap()` | `2.0.0` | `schema.toJsonSchema()` or `schema.toSchemaModel()` |
 | `server.registerAckModelTool(...)` (`ack_mcp_dart`) | `2.0.0` | `server.registerAckTool(name, input: Model.schema, callback: ...)`; return a `CallToolResult` from the callback |
 | `convertAckSchemaModelToBuilder(model)` (`ack_json_schema_builder`) | `2.0.0` | `schema.toJsonSchemaBuilder()` |
 | `Ack.fromJsonSchema(...)` enforcing `format` by default | `2.0.0` | Pass `Ack.fromJsonSchema(schema, assertFormats: true)` (or declare `format-assertion` in `$vocabulary`) when format assertions are required |
 | `schema.toJsonSchema()` lowering imported 2020-12 schemas to Draft-7 | `2.0.0` | `schema.toJsonSchema()` now preserves Draft 2020-12 resources by default; call `schema.toJsonSchemaDraft7()` when Draft-7 lowering is required |
+
+### Internal Runtime APIs
+
+| `1.x` Item | Changed In | Exact `2.0` Substitution |
+| --- | --- | --- |
+| `AckSchemaModel.withJsonSchemaKeywords` | `2.0.0` | The method remains callable and is marked `@internal`. External calls produce an analyzer warning. Render with `toJsonSchema()` and apply custom keywords to the resulting map. |
 
 ---
 

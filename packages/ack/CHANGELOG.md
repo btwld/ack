@@ -5,8 +5,9 @@
 
 ### Breaking
 
-* **Breaking:** JSON Schema rendering and keyword projection helpers are now
-  internal to the schema model. Render public models with `toJsonSchema()`.
+* **Breaking:** `AckSchemaModel.finishTypeJson` and `finishCompositionJson`
+  are private. `withJsonSchemaKeywords` remains callable and is marked
+  `@internal`. Render public models with `toJsonSchema()`.
 
 * **Breaking:** Both public annotation entry points export the same concrete
   rules. The base `AckRule` type is internal.
