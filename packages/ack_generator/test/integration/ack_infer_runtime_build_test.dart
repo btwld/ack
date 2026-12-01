@@ -1003,9 +1003,14 @@ void main() {
     expect(value.name, isNull);
     expect(value.nickname, isNull);
     expect(value.role, 'member');
-    expect(value.codec, isNull);
+    expect(value.codec, 'member');
     expect(value.wrapped, 'member');
-    expect(value.toJson(), {...json, 'role': 'member', 'wrapped': 'member'});
+    expect(value.toJson(), {
+      ...json,
+      'role': 'member',
+      'codec': 'member',
+      'wrapped': 'member',
+    });
     expect(FlagAliases.parse(value.toJson()), value);
     expect(FlagAliases.safeParse({...json, 'role': null}).isFail, isTrue);
     expect(value.copyWith(wrapped: null).toJson()['wrapped'], 'member');
