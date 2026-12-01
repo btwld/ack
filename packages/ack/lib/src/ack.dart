@@ -15,6 +15,9 @@ final class Ack {
   /// them. Unknown asserted formats are rejected when compiling.
   /// Unsupported semantics throw [JsonSchemaImportException].
   ///
+  /// Import schema documents from sources you trust. Compilation and
+  /// validation costs depend on the shape of the schema.
+  ///
   /// [unicodeNormalizer] supplies Unicode NFKC normalization for the
   /// international hostname checks used by `hostname`, `idn-hostname`,
   /// `email` and `idn-email`. Ack has no built-in normalizer, so that its

@@ -21,6 +21,8 @@
 
 ### Changed
 
+* Document the recommended source for JSON Schema imports and validator reuse.
+
 * Remove the `punycoder` and `unorm_dart` dependencies. Ack now has only
   `meta` and `collection` as runtime dependencies. Punycode conversion for
   `xn--` labels is built in.
