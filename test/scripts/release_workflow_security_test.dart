@@ -86,6 +86,19 @@ void main() {
     });
   });
 
+  group('CI', () {
+    test('uses the required check name for the pinned Flutter lane', () {
+      final job = _jobs('.github/workflows/ci.yml')['test'] as Map;
+
+      expect(
+        job['name'],
+        startsWith(
+          "\${{ matrix.flutter-version == '' && 'Run tests for all packages' || ",
+        ),
+      );
+    });
+  });
+
   group('the Flutter SDK', () {
     test('is installed only through the checksum-verified action', () {
       final sources = _automationSources()

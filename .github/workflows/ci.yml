@@ -24,7 +24,7 @@ jobs:
     # That reference was mutable and its FVM step piped an unverified installer
     # into a shell, so every run could execute code that nobody reviewed here.
     # The checks now live in this repository and pin every dependency.
-    name: Run tests for all packages (${{ matrix.sdk }})
+    name: ${{ matrix.flutter-version == '' && 'Run tests for all packages' || format('Run tests for all packages ({0})', matrix.sdk) }}
     if: "github.event_name != 'pull_request' || github.event.pull_request.draft == false"
     runs-on: ubuntu-24.04
     timeout-minutes: 45
