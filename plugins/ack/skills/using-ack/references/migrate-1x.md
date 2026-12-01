@@ -22,20 +22,24 @@ Done when `dart pub deps` shows the agreed 2.x release, the build writes one `.g
 | `@AckField(schema: ...)` / `@JsonConverter` | `static final schema = ...` on the type, or `@Schemable(schemas: [fn])` |
 | `@AckField(description: ...)` | `/// @description ...` doc tag |
 
-## Rule annotations (1.x top-level, or deprecated 2.0 `@Validate.*`)
+## Rule annotations (1.x to 2.0)
+
+For the 2.0 beta namespace, use the [validation annotation table](https://concepta.dev/documentation/ack/getting-started/migration-guide#validation-annotations).
 
 | Old | New |
 |---|---|
-| `@Optional()` / `@Validate.optional()` | `@IsOptional()` |
-| `@Required()` / `@Validate.required()` | `@IsRequired()` |
-| `@NotNull()` / `@Validate.notNull()` | `@IsNotNull()` |
+| `@Optional()` | `@IsOptional()` |
+| `@Required()` | `@IsRequired()` |
+| `@NotNull()` | `@IsNotNull()` |
 | `@Min(n)` / `@Max(n)` | `@HasMin(n)` / `@HasMax(n)` |
 | `@MultipleOf(n)` | `@IsMultipleOf(n)` |
 | `@Positive()` / `@Negative()` | `@IsPositive()` / `@IsNegative()` |
 | `@MinLength(n)` / `@MaxLength(n)` | `@HasMinLength(n)` / `@HasMaxLength(n)` |
-| `@Pattern(r)` / `@Matches(r)` / `@Validate.matches(r)` | `@HasMatch(r)` (unanchored) |
+| `@Pattern(r)` / `@Matches(r)` | `@HasMatch(r)` (unanchored) |
 | `@NotEmpty()` | `@IsNotEmpty()` |
-| `@Email()` `@Url()` `@Uri()` `@Uuid()` | `@IsEmail()` `@IsUrl()` `@IsUri()` `@IsUuid()` |
+| `@Email()` | `@IsEmail()` |
+| `@Url()` / `@Uri()` | `@IsUri()` |
+| `@Uuid()` | `@IsUuid()` |
 | `@Date()` / `@DateTime()` | `@IsDate()` / `@IsDateTime()` |
 | `@Ip()` / `@Ipv4()` / `@Ipv6()` | `@IsIp()` / `@IsIp(version: 4)` / `@IsIp(version: 6)` |
 | `@MinItems(n)` / `@MaxItems(n)` / `@UniqueItems()` | `@HasMinItems(n)` / `@HasMaxItems(n)` / `@HasUniqueItems()` |

@@ -1,6 +1,9 @@
 import '../schema.dart';
 
 /// Adds fluent validation methods to [ObjectSchema].
+///
+/// Shape operations require unrefined operands. Attach object refinements
+/// after the final shape is defined.
 extension ObjectSchemaExtensions on ObjectSchema {
   /// Makes the object schema strict, disallowing any properties not
   /// explicitly defined in the `properties` map.
@@ -14,8 +17,10 @@ extension ObjectSchemaExtensions on ObjectSchema {
     return copyWith(additionalProperties: true);
   }
 
-  /// Merges this schema with another [ObjectSchema].
+  /// Merges properties from [other], retaining this schema's configuration.
   ObjectSchema merge(ObjectSchema other) {
+    _checkUnrefined();
+    other._checkUnrefined();
     final newProperties = {...properties, ...other.properties};
 
     return copyWith(properties: newProperties);
@@ -23,6 +28,7 @@ extension ObjectSchemaExtensions on ObjectSchema {
 
   /// Makes all properties on the schema optional.
   ObjectSchema partial() {
+    _checkUnrefined();
     final optionalProperties = properties.map(
       (key, schema) => MapEntry(key, schema.optional()),
     );
@@ -37,6 +43,7 @@ extension ObjectSchemaExtensions on ObjectSchema {
     bool? isNullable,
     String? description,
   }) {
+    _checkUnrefined();
     final mergedProperties = {...properties, ...newProperties};
 
     return copyWith(
@@ -49,6 +56,7 @@ extension ObjectSchemaExtensions on ObjectSchema {
 
   /// Creates a new schema with a subset of the original's properties.
   ObjectSchema pick(List<String> keysToPick) {
+    _checkUnrefined();
     final pickSet = keysToPick.toSet();
     final newProperties = Map.fromEntries(
       properties.entries.where((entry) => pickSet.contains(entry.key)),
@@ -59,11 +67,18 @@ extension ObjectSchemaExtensions on ObjectSchema {
 
   /// Creates a new schema with a subset of the original's properties removed.
   ObjectSchema omit(List<String> keysToOmit) {
+    _checkUnrefined();
     final omitSet = keysToOmit.toSet();
     final newProperties = Map.fromEntries(
       properties.entries.where((entry) => !omitSet.contains(entry.key)),
     );
 
     return copyWith(properties: newProperties);
+  }
+
+  void _checkUnrefined() {
+    if (refinements.isNotEmpty) {
+      throw ArgumentError('Refine after shaping the object schema.');
+    }
   }
 }

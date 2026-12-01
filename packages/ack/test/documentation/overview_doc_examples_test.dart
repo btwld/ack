@@ -53,7 +53,7 @@ void main() {
             'quantity': Ack.integer().positive(),
             'price': Ack.double().positive(),
           }),
-        ).minLength(1),
+        ).minItems(1),
         'total': Ack.double().positive(),
       });
 
@@ -93,7 +93,7 @@ void main() {
             'quantity': Ack.integer().positive(),
             'price': Ack.double().positive(),
           }),
-        ).minLength(1),
+        ).minItems(1),
         'total': Ack.double().positive(),
       });
 
@@ -204,7 +204,7 @@ void main() {
             'quantity': Ack.integer().positive(),
             'price': Ack.double().positive(),
           }),
-        ).minLength(1),
+        ).minItems(1),
         'total': Ack.double().positive(),
       });
 

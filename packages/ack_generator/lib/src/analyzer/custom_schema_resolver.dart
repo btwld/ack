@@ -2,7 +2,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
-// Analyzer 13 has no public API for substituting supplied method arguments
+// Analyzer 13 and 14 have no public API for substituting method arguments
 // into nested or F-bounded types. Keep its complete substituter for these bounds.
 // ignore: implementation_imports
 import 'package:analyzer/src/dart/element/type_algebra.dart' show Substitution;
@@ -531,8 +531,13 @@ final class CustomSchemaResolver {
           path: path,
           context: field,
         );
-        if (target.library != _library.element &&
-            !_isClassFirstFacadeVisible(target, facadeName, prefix: prefix)) {
+        if (target.getGetter('schema')?.isStatic == true ||
+            target.library != _library.element &&
+                !_isClassFirstFacadeVisible(
+                  target,
+                  facadeName,
+                  prefix: prefix,
+                )) {
           final typeOwned = await typeOwnedSchema(
             interfaceType,
             field,

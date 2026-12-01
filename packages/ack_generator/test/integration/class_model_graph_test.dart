@@ -51,6 +51,112 @@ part 'model.g.dart';
 ''';
 
 void main() {
+  test('rejects explicit caseStyle none on a library annotation', () async {
+    await _expectFailure(
+      r'''
+AckSchema<String, String> textSchema() => Ack.string();
+
+@Schemable()
+final class Model with _$ModelAck {
+  const Model({required this.id});
+  final int id;
+}
+''',
+      ['@Schemable on a library directive only supports schemas', 'caseStyle'],
+      head: '''
+@Schemable(caseStyle: AckCaseStyle.none, schemas: [textSchema])
+library;
+
+import 'package:ack/ack.dart';
+part 'model.g.dart';
+''',
+    );
+  });
+
+  test('reports a hidden constant used by a super-parameter default', () async {
+    await _expectFailure(
+      r'''
+const kRole = 'wrong';
+
+@Schemable()
+final class Model extends Base with _$ModelAck {
+  const Model({super.role});
+}
+''',
+      ['Model.role', 'kRole', 'explicit default'],
+      head: '''
+import 'package:ack/ack.dart';
+import 'base.dart' show Base;
+part 'model.g.dart';
+''',
+      extraSources: {
+        'base.dart': '''
+const kRole = 'right';
+
+class Base {
+  const Base({this.role = kRole});
+  final String role;
+}
+''',
+      },
+    );
+  });
+
+  test('rejects class-owned schemas with an incompatible shape', () async {
+    for (final declaration in [
+      'static final AckSchema<Object, Box> schema = BoxSchema.schema;',
+      'static AckSchema<Map<String, Object?>, Box>? get schema => BoxSchema.schema;',
+    ]) {
+      await _expectFailure(
+        '''
+@Schemable()
+final class Box with _\$BoxAck {
+  const Box({required this.id});
+  final int id;
+  $declaration
+}
+''',
+        ['Box.schema', 'non-nullable', 'AckSchema<Map<String, Object?>, Box>'],
+      );
+    }
+  });
+
+  for (final (owner, baseSchema, branchSchema) in [
+    (
+      'Shape',
+      'static final schema = ShapeSchema.schema.refine((_) => false);',
+      '',
+    ),
+    (
+      'Range',
+      '',
+      'static final schema = RangeSchema.schema.refine((r) => r.lo <= r.hi);',
+    ),
+  ]) {
+    test('rejects a custom schema on union member $owner', () async {
+      await _expectFailure(
+        '''
+@Schemable(discriminatorKey: 'kind')
+sealed class Shape with _\$ShapeAck {
+  const Shape();
+  $baseSchema
+}
+
+final class Range extends Shape with _\$RangeAck {
+  const Range({required this.lo, required this.hi});
+  final int lo;
+  final int hi;
+  $branchSchema
+}
+''',
+        [
+          '$owner.schema must directly expose ${owner}Schema.schema',
+          'Validate at the union level or use a non-union model.',
+        ],
+      );
+    });
+  }
+
   test('rejects a JsonConverter on a field or class', () async {
     const converter = '''
 final class UriText implements JsonConverter<Uri, String> {
@@ -1238,6 +1344,26 @@ final class Address with _\$AddressAck {
         'test_pkg|lib/model.g.dart': decodedMatches(contains('Address.schema')),
       },
     );
+  });
+
+  test('reports invalid rule arguments on the annotated field', () async {
+    for (final (type, annotation, diagnostic) in [
+      ('int', '@HasMin(0.5)', 'Use an integer argument on an int field.'),
+      ('String', '@HasMinLength(-1)', 'The length must be nonnegative.'),
+      ('List<String>', '@HasMaxItems(-1)', 'The count must be nonnegative.'),
+      ('String', "@HasMatch('(')", 'invalid @HasMatch regular expression'),
+    ]) {
+      await _expectFailure(
+        '''
+@Schemable()
+final class User with _\$UserAck {
+  const User({$annotation required this.value});
+  final $type value;
+}
+''',
+        ['User.value', diagnostic],
+      );
+    }
   });
 
   test(

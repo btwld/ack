@@ -278,6 +278,7 @@ sealed class AckSchemaModel {
         ),
       );
 
+  @internal
   AckSchemaModel withJsonSchemaKeywords(Map<String, Object?> keywords) {
     final commonHandled = <String>{};
     var common = _common;
@@ -308,7 +309,7 @@ sealed class AckSchemaModel {
     Set<String> commonHandled,
   ) => _withUnhandledKeywords(keywords, commonHandled);
 
-  Map<String, Object?> finishTypeJson(Map<String, Object?> typeJson) {
+  Map<String, Object?> _finishTypeJson(Map<String, Object?> typeJson) {
     if (!nullable) {
       return {...typeJson, ..._common.toJson()};
     }
@@ -330,7 +331,7 @@ sealed class AckSchemaModel {
   bool _wrapsNullableComposition(List<AckSchemaModel> schemas) =>
       nullable && !schemas.any((schema) => schema is AckNullSchemaModel);
 
-  Map<String, Object?> finishCompositionJson(
+  Map<String, Object?> _finishCompositionJson(
     String keyword,
     List<AckSchemaModel> schemas,
   ) {
@@ -579,7 +580,7 @@ final class AckRefSchemaModel extends AckSchemaModel {
     final refJson = {
       r'$ref': '#/definitions/${escapeJsonPointerToken(refName)}',
     };
-    if (nullable) return finishTypeJson(refJson);
+    if (nullable) return _finishTypeJson(refJson);
 
     final commonJson = _common.toJson();
     if (commonJson.isEmpty) return refJson;
@@ -633,7 +634,7 @@ final class AckStringSchemaModel extends AckSchemaModel {
   final String? pattern;
 
   @override
-  Map<String, Object?> toJsonSchema() => finishTypeJson({
+  Map<String, Object?> toJsonSchema() => _finishTypeJson({
     'type': 'string',
     if (format != null) 'format': format,
     if (constValue != null) 'const': constValue,
@@ -756,7 +757,7 @@ sealed class _AckNumericSchemaModel<T extends num> extends AckSchemaModel {
   });
 
   @override
-  Map<String, Object?> toJsonSchema() => finishTypeJson({
+  Map<String, Object?> toJsonSchema() => _finishTypeJson({
     'type': _jsonType,
     if (format != null) 'format': format,
     if (constValue != null) 'const': constValue,
@@ -959,7 +960,7 @@ final class AckBooleanSchemaModel extends AckSchemaModel {
   final bool? constValue;
 
   @override
-  Map<String, Object?> toJsonSchema() => finishTypeJson({
+  Map<String, Object?> toJsonSchema() => _finishTypeJson({
     'type': 'boolean',
     if (constValue != null) 'const': constValue,
   });
@@ -1011,7 +1012,7 @@ final class AckArraySchemaModel extends AckSchemaModel {
   final bool? uniqueItems;
 
   @override
-  Map<String, Object?> toJsonSchema() => finishTypeJson({
+  Map<String, Object?> toJsonSchema() => _finishTypeJson({
     'type': 'array',
     if (items != null) 'items': items!.toJsonSchema(),
     if (minItems != null) 'minItems': minItems,
@@ -1102,7 +1103,7 @@ final class AckObjectSchemaModel extends AckSchemaModel {
 
   @override
   Map<String, Object?> toJsonSchema() {
-    return finishTypeJson({
+    return _finishTypeJson({
       'type': 'object',
       if (properties != null)
         'properties': properties!.map(
@@ -1214,7 +1215,7 @@ sealed class _AckCompositionSchemaModel extends AckSchemaModel {
 
   @override
   Map<String, Object?> toJsonSchema() =>
-      finishCompositionJson(_compositionKeyword, schemas);
+      _finishCompositionJson(_compositionKeyword, schemas);
 }
 
 final class AckAnyOfSchemaModel extends _AckCompositionSchemaModel {

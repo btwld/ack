@@ -37,7 +37,7 @@ if (result.isOk) {
   final user = result.getOrThrow();       // validated Map<String, Object?>
   print('Valid: $user');
 } else {
-  print('Invalid: ${result.getError()}'); // structured error with a path
+  print(result.getError()); // e.g. #/age: Expected integer, got string
 }
 ```
 
@@ -66,8 +66,7 @@ void checkResult(SchemaResult result) {
   if (result.isOk) {
     print('OK:     ${result.getOrThrow()}');
   } else {
-    final error = result.getError();
-    print('FAILED at ${error.path}: ${error.message}'); // path is a JSON Pointer
+    print(result.getError()); // one JSON Pointer and message per failure
   }
 }
 ```

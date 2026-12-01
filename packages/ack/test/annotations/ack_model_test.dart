@@ -1,4 +1,5 @@
 import 'package:ack/annotations.dart';
+import 'package:ack/src/annotations/constraints.dart' show AckRule;
 import 'package:test/test.dart';
 
 void main() {
@@ -8,7 +9,12 @@ void main() {
       const defaults = Schemable();
       expect(defaults.name, isNull);
       expect(defaults.schemaName, isNull);
-      expect(defaults.caseStyle, AckCaseStyle.none);
+      expect(defaults.caseStyle, isNull);
+      expect(const Schemable(caseStyle: null).caseStyle, isNull);
+      expect(
+        const Schemable(caseStyle: AckCaseStyle.none).caseStyle,
+        AckCaseStyle.none,
+      );
       expect(defaults.discriminatorKey, isNull);
       expect(defaults.discriminatorValue, isNull);
       expect(defaults.unknownProperties, AckUnknownPropertyPolicy.reject);
@@ -57,7 +63,6 @@ void main() {
       IsNegative(),
       IsNotEmpty(),
       IsEmail(),
-      IsUrl(),
       IsUri(),
       IsUuid(),
       IsDate(),

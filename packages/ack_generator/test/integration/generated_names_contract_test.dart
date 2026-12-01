@@ -23,12 +23,75 @@ Future<void> _expectFailure(String source, List<String> messages) async {
   }
 }
 
+Future<void> _expectOutput(String source, List<String> snippets) async {
+  await testBuilder(
+    ackModelBuilder(BuilderOptions.empty),
+    {'test_pkg|lib/models.dart': source},
+    readerWriter: await createTestReaderWriter(),
+    outputs: {
+      'test_pkg|lib/models.g.dart': decodedMatches(
+        allOf(snippets.map(contains).toList()),
+      ),
+    },
+  );
+}
+
 const _head = '''
 import 'package:ack/ack.dart';
 part 'models.g.dart';
 ''';
 
 void main() {
+  for (final name in [
+    'override',
+    'identical',
+    'bool',
+    'int',
+    'double',
+    'num',
+    'deepEquals',
+    'deepHashCode',
+    'deepUnmodifiableCopy',
+    'deepUnmodifiableJsonMap',
+  ]) {
+    test('rejects keys that shadow the generated reference $name', () async {
+      await _expectFailure(
+        '''
+$_head
+@Schemable()
+final userSchema = Ack.object({'$name': Ack.integer()});
+''',
+        ['userSchema.$name', 'shadows', '"$name"'],
+      );
+    });
+  }
+
+  test('rejects a field that shadows the adapter schema', () async {
+    await _expectFailure(
+      '''
+$_head
+@Schemable()
+final userSchema = Ack.object({'userSchema': Ack.string()});
+''',
+      ['userSchema.userSchema', 'shadows', '"userSchema"'],
+    );
+  });
+
+  test('rejects a discriminator that shadows a generated reference', () async {
+    await _expectFailure(
+      '''
+$_head
+@Schemable()
+final catSchema = Ack.object({});
+@Schemable()
+final petSchema = Ack.discriminated(
+  discriminatorKey: 'identical', schemas: {'cat': catSchema},
+);
+''',
+      ['petSchema.identical', 'shadows', '"identical"'],
+    );
+  });
+
   for (final name in [r'$TitleCopyWith', r'_$TitleCopyWith']) {
     test('rejects value-model helper collision $name', () async {
       await _expectFailure(
@@ -44,20 +107,23 @@ final class $name {}
   }
 
   for (final model in ['User', 'Renamed']) {
-    test('rejects field matching generated class $model', () async {
-      await _expectFailure(
+    test('normalizes wire keys spelled like generated class $model', () async {
+      await _expectOutput(
         '''
 $_head
 @Schemable(name: '$model')
 final userSchema = Ack.object({'$model': Ack.string()});
 ''',
-        ['userSchema.$model', 'class name'],
+        [
+          'final String ${model.toLowerCase()};',
+          "'$model': this.${model.toLowerCase()}",
+        ],
       );
     });
   }
 
-  test('checks inherited fields against an alias model name', () async {
-    await _expectFailure(
+  test('keeps a normalized field when its schema is aliased', () async {
+    await _expectOutput(
       '''
 $_head
 @Schemable()
@@ -65,7 +131,7 @@ final originalSchema = Ack.object({'Alias': Ack.string()});
 @Schemable()
 final aliasSchema = originalSchema;
 ''',
-      ['aliasSchema.Alias', 'class name'],
+      ['final class Alias', 'final String alias;', "'Alias': this.alias"],
     );
   });
 
@@ -124,9 +190,11 @@ final aliasSchema = baseSchema$overrides;
   }
 
   for (final discriminator in ['Pet', 'Cat']) {
-    test('rejects discriminator matching class $discriminator', () async {
-      await _expectFailure(
-        '''
+    test(
+      'normalizes wire discriminator spelled like class $discriminator',
+      () async {
+        await _expectOutput(
+          '''
 $_head
 @Schemable()
 final catSchema = Ack.object({});
@@ -135,9 +203,13 @@ final petSchema = Ack.discriminated(
   discriminatorKey: '$discriminator', schemas: {'cat': catSchema},
 );
 ''',
-        [discriminator, 'class name'],
-      );
-    });
+          [
+            'String get ${discriminator.toLowerCase()}',
+            "value['$discriminator']",
+          ],
+        );
+      },
+    );
   }
 
   test(

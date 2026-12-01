@@ -158,7 +158,7 @@ final class StringSchema extends AckSchema<String, String>
 
   @override
   @protected
-  SchemaResult<String> encodeWithContext(String value, SchemaContext context) =>
+  SchemaResult<String> encodeWithContext(Object value, SchemaContext context) =>
       validateRuntimeWithContext(value, context);
 
   @override
@@ -169,7 +169,7 @@ final class StringSchema extends AckSchema<String, String>
     List<Constraint<String>>? constraints,
     List<Refinement<String>>? refinements,
   }) {
-    final nextConstraints = constraints ?? this.constraints;
+    final nextConstraints = _constraintsForCopy(constraints);
     final nextRefinements = refinements ?? this.refinements;
     final nextNormalizers =
         _normalizers.isEmpty || (constraints == null && refinements == null)

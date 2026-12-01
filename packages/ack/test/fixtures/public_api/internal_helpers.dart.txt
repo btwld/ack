@@ -1,0 +1,20 @@
+import 'package:ack/ack.dart';
+
+void checkConstraints(
+  StringSchema schema,
+  AckSchema<String, String> base,
+  Constraint<String> constraint,
+) {
+  schema.constrain(constraint, message: 'Invalid value');
+  schema.withConstraint(constraint);
+  schema.withConstraints([constraint]);
+  base.withConstraint(constraint);
+  base.withConstraints([constraint]);
+}
+
+void main() {
+  final schema = Ack.string();
+  final parent = SchemaContext(name: 'root', schema: schema, value: 'value');
+  parent.createChild(name: 'child', schema: schema, value: 'value');
+  schema.toSchemaModel().withJsonSchemaKeywords({'title': 'item'});
+}

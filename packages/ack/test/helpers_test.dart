@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:ack/src/helpers.dart';
 import 'package:test/test.dart';
 
@@ -26,7 +28,7 @@ void main() {
 
     test('should handle non-serializable objects gracefully', () {
       final object = _NonSerializable();
-      expect(prettyJson(object), object.toString());
+      expect(jsonDecode(prettyJson(object)), object.toString());
     });
 
     test('should handle null input', () {

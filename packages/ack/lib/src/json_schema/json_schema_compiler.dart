@@ -872,23 +872,9 @@ final class _JsonSchemaCompiler {
   ]);
 }
 
-bool _isImportJson(Object? value, Set<Object> active) {
-  if (value == null || value is String || value is bool) return true;
-  if (value is num) return value.isFinite;
-  if (value is! List && value is! Map) return false;
-  if (!active.add(value)) return false;
-  final valid = value is List
-      ? value.every((v) => _isImportJson(v, active))
-      : (value as Map).entries.every(
-          (e) => e.key is String && _isImportJson(e.value, active),
-        );
-  active.remove(value);
-  return valid;
-}
-
 final _notImportJson = Object();
 
-/// Returns [_notImportJson] where [_isImportJson] returns false.
+// Schema documents can be deeply nested. Instance traversal has its own bound.
 Object? _copyImportJson(Object? value, Set<Object> active) {
   if (value == null || value is String || value is bool) return value;
   if (value is num) return value.isFinite ? value : _notImportJson;

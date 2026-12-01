@@ -7,6 +7,9 @@ Your Ack [schema](../core-concepts/schemas.mdx) already describes your data's sh
 Draft-7 imports reject the `dependencies` keyword. Convert the schema to Draft
 2020-12 and use `dependentRequired` or `dependentSchemas`.
 
+Imported schemas share the parse input limit of 100 nested lists or maps
+along any path.
+
 ## Importing published schemas
 
 Import schemas from sources you trust. The cost of compiling and validating a
@@ -680,7 +683,7 @@ final shapeSchema = Ack.discriminated(
 
 // Nested arrays and objects
 final complexSchema = Ack.object({
-  'users': Ack.list(userSchema).minLength(1),
+  'users': Ack.list(userSchema).minItems(1),
   'metadata': Ack.object({
     'version': Ack.string(),
     'tags': Ack.list(Ack.string()).unique(),

@@ -1,0 +1,7 @@
+import 'package:ack/ack.dart';
+
+void main() {
+  final model = Ack.string().toSchemaModel();
+  model.finishTypeJson({'type': 'string'});
+  model.finishCompositionJson('anyOf', [model]);
+}

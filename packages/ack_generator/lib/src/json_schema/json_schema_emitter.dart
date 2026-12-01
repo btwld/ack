@@ -28,7 +28,7 @@ String _emit(
     ..writeln();
   if (includeParts) {
     buffer
-      ..writeln("part '$partStem.g.dart';")
+      ..writeln("part ${dartStringLiteral('$partStem.g.dart')};")
       ..writeln();
   }
   for (final declaration in translator.declarations) {
@@ -47,6 +47,7 @@ String _emitFallback(
   required bool assertFormats,
   required bool normalizeUnicode,
   required List<String> widened,
+  required List<AckJsonSchemaDiagnostic> propertyNameDiagnostics,
 }) {
   final defs = document[r'$defs'] as Map<String, Object?>? ?? const {};
   const rootAnnotations = {
@@ -104,6 +105,9 @@ String _emitFallback(
     ..writeln(
       '// Complex shapes use Object? values, not inferred typed fields.',
     );
+  for (final diagnostic in propertyNameDiagnostics) {
+    buffer.writeln('// Property name fallback: ${_commentText('$diagnostic')}');
+  }
   if (widened.isNotEmpty) {
     buffer.writeln('// unknown_properties: preserve widened these objects:');
     for (final pointer in widened) {
@@ -113,6 +117,7 @@ String _emitFallback(
   buffer
     ..writeln()
     ..writeln("import 'dart:convert';")
+    ..writeln()
     ..writeln("import 'package:ack/ack.dart' as ack;");
   if (normalizeUnicode) {
     buffer.writeln("import 'package:unorm_dart/unorm_dart.dart' as unorm;");

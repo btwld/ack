@@ -116,7 +116,7 @@ void main() {
       });
 
       test('converts array with minItems', () {
-        final schema = Ack.list(Ack.string()).minLength(1);
+        final schema = Ack.list(Ack.string()).minItems(1);
         final result = schema.toJsonSchemaBuilder();
 
         expect(result, isNotNull);

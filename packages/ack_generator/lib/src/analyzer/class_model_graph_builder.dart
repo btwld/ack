@@ -1,5 +1,6 @@
 import 'package:ack/annotations.dart' as annotations;
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/nullability_suffix.dart';
@@ -106,15 +107,22 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
       if (options.discriminatorValue != null) {
         throw InvalidGenerationSource(
           '${element.name} sets discriminatorValue but is not a concrete '
-          'branch of an annotated sealed ${annotationName(element)} base.',
+          'branch of an annotated sealed @Schemable base.',
           element: element,
         );
       }
       if (element.isAbstract || !element.isConstructable) {
         throw InvalidGenerationSource(
-          '${annotationName(element)} requires a constructable class; '
+          '@Schemable requires a constructable class; '
           '${element.name} is abstract.',
           element: element,
+        );
+      }
+      if (element.getGetter('schema') case final getter? when getter.isStatic) {
+        _validateStaticSchema(
+          element,
+          getter,
+          '${_facadeName(element, options)}.schema',
         );
       }
       await _buildObject(element, options: options);
@@ -175,7 +183,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     final name = element.name ?? '';
     if (name.startsWith('_')) {
       throw InvalidGenerationSource(
-        '${annotationName(element)} requires a public class; received '
+        '@Schemable requires a public class; received '
         '"$name".',
         element: element,
         todo: 'Annotate a public class.',
@@ -191,23 +199,22 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
       );
     }
     _rejectRedirectingFactory(element);
-    _validateStaticSchema(element);
     _validateStaticFromJson(element);
     _requireFinalConcreteClass(element);
     if (_jsonSerializableChecker.hasAnnotationOfExact(element)) {
       throw InvalidGenerationSource(
-        '$name cannot use ${annotationName(element)} and @JsonSerializable '
+        '$name cannot use @Schemable and @JsonSerializable '
         'together because both generate the same _\$$name JSON helpers.',
         element: element,
         todo:
-            'Remove @JsonSerializable; ${annotationName(element)} owns JSON '
+            'Remove @JsonSerializable; @Schemable owns JSON '
             'generation.',
       );
     }
     final options = _options(element)!;
     if (element.isSealed && options.discriminatorKey == null) {
       throw InvalidGenerationSource(
-        'Sealed ${annotationName(element)} $name requires discriminatorKey.',
+        'Sealed @Schemable $name requires discriminatorKey.',
         element: element,
       );
     }
@@ -219,7 +226,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     }
     if (element.isSealed && options.discriminatorValue != null) {
       throw InvalidGenerationSource(
-        'Sealed ${annotationName(element)} $name cannot set '
+        'Sealed @Schemable $name cannot set '
         'discriminatorValue.',
         element: element,
       );
@@ -230,23 +237,79 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
   ///
   /// The facade is generated in this build, so the type is checked only once
   /// it resolves.
-  void _validateStaticSchema(ClassElement element) {
-    final getter = element.getGetter('schema');
-    if (getter == null ||
-        !getter.isStatic ||
-        containsInvalidType(getter.returnType)) {
-      return;
+  void _validateStaticSchema(
+    ClassElement element,
+    GetterElement getter,
+    String facadeSchema,
+  ) {
+    final type = getter.returnType;
+    if (containsInvalidType(type)) return;
+    if (type is DynamicType) {
+      final resolved = inputResolved!;
+      final declaration = propertyDeclaration(getter);
+      final node = declarationNode(resolved, declaration);
+      final inferred = switch (node) {
+        VariableDeclaration(parent: VariableDeclarationList(type: null)) ||
+        MethodDeclaration(returnType: null) => true,
+        _ => false,
+      };
+      if (inferred &&
+          declarationExpression(
+                resolved,
+                declaration,
+              )?.unParenthesized.toSource() ==
+              facadeSchema) {
+        return;
+      }
     }
-    final runtime = ackSchemaRuntimeType(getter.returnType);
-    if (runtime != null &&
-        sameTypeIgnoringNullability(runtime, element.thisType)) {
+
+    final arguments = ackSchemaTypeArguments(type);
+    final provider = element.library.typeProvider;
+    final jsonMap = provider.mapType(
+      provider.stringType,
+      provider.objectQuestionType,
+    );
+    if (type.nullabilitySuffix == NullabilitySuffix.none &&
+        arguments != null &&
+        element.library.typeSystem.isSubtypeOf(arguments.boundary, jsonMap) &&
+        arguments.runtime.nullabilitySuffix == NullabilitySuffix.none &&
+        sameTypeIgnoringNullability(arguments.runtime, element.thisType)) {
       return;
     }
     throw InvalidGenerationSource(
-      '${element.name}.schema must be an AckSchema<Map<String, Object?>, '
-      '${element.name}>; it produces '
-      '${runtime?.getDisplayString() ?? 'an untyped value'}.',
+      '${element.name}.schema must be a non-nullable '
+      'AckSchema<Map<String, Object?>, ${element.name}>. '
+      'Its declared type is ${type.getDisplayString()}.',
       element: getter,
+    );
+  }
+
+  void _validateUnionStaticSchema(ClassElement element, _ModelOptions options) {
+    final getter = element.getGetter('schema');
+    final method = element.getMethod('schema');
+    final member = switch ((getter, method)) {
+      (final getter?, _) when getter.isStatic => getter,
+      (_, final method?) when method.isStatic => method,
+      _ => null,
+    };
+    if (member == null) return;
+
+    final facadeSchema = '${_facadeName(element, options)}.schema';
+    final expression = declarationExpression(
+      inputResolved!,
+      propertyDeclaration(member),
+    );
+    if (member is GetterElement &&
+        element.getSetter('schema')?.isStatic != true &&
+        expression?.unParenthesized.toSource() == facadeSchema) {
+      _validateStaticSchema(element, member, facadeSchema);
+      return;
+    }
+
+    throw InvalidGenerationSource(
+      '${element.name}.schema must directly expose $facadeSchema '
+      'in a sealed union. Validate at the union level or use a non-union model.',
+      element: propertyDeclaration(member),
     );
   }
 
@@ -327,7 +390,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     final target = node.redirectedConstructor;
     if (target == null) return;
     throw InvalidGenerationSource(
-      '${annotationName(element)} ${element.name} redirects its unnamed '
+      '@Schemable ${element.name} redirects its unnamed '
       'constructor to ${target.toSource()}. Redirecting factory models are '
       'not supported; declare a final class whose unnamed generative '
       'constructor initializes its fields.',
@@ -339,12 +402,14 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     _requireMixin(base);
     _rejectGeneratedMemberCollisions(base, includeValueMembers: false);
     final baseOptions = _options(base)!;
+    _validateUnionStaticSchema(base, baseOptions);
     final discriminatorKey = baseOptions.discriminatorKey!;
-    _rejectInvalidMemberName(
-      discriminatorKey,
-      base,
-      memberKind: 'discriminator member',
-    );
+    if (discriminatorKey.isEmpty) {
+      throw InvalidGenerationSource(
+        '${base.name} discriminator key must not be empty.',
+        element: base,
+      );
+    }
     if (_reservedMembers.contains(discriminatorKey)) {
       throw InvalidGenerationSource(
         '${base.name}.$discriminatorKey conflicts with a generated member.',
@@ -373,7 +438,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     }
     if (candidates.isEmpty) {
       throw InvalidGenerationSource(
-        'Sealed ${annotationName(base)} ${base.name} has no concrete '
+        'Sealed @Schemable ${base.name} has no concrete '
         'same-library branches.',
         element: base,
       );
@@ -388,7 +453,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     final valueOwners = <String, ClassElement>{};
     for (final branch in candidates) {
       final branchOptions =
-          _options(branch) ??
+          _options(branch, inheritedCaseStyle: baseOptions.caseStyle) ??
           (
             schemaName: null,
             description: null,
@@ -404,6 +469,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
           element: branch,
         );
       }
+      _validateUnionStaticSchema(branch, branchOptions);
       final value = branchOptions.discriminatorValue ?? branch.name!;
       final prior = valueOwners[value];
       if (prior != null) {
@@ -473,7 +539,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     final constructor = element.unnamedConstructor;
     if (constructor == null || !constructor.isGenerative) {
       throw InvalidGenerationSource(
-        '${annotationName(element)} ${element.name} requires an unnamed '
+        '@Schemable ${element.name} requires an unnamed '
         'generative constructor.',
         element: element,
       );
@@ -487,7 +553,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
       if (field.isFinal) continue;
       throw InvalidGenerationSource(
         '${element.name}.${field.name} must be final because '
-        '${annotationName(element)} generates immutable value semantics.',
+        '@Schemable generates immutable value semantics.',
         element: field,
         todo: 'Declare the stored field as final.',
       );
@@ -527,6 +593,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     }
 
     final parameters = <String, FormalParameterElement>{};
+    final defaultExpressions = <String, String?>{};
     final constructorParameters = <AckConstructorParameter>[];
     for (final parameter in constructor.formalParameters) {
       _rejectJsonKey(element, parameter);
@@ -540,6 +607,8 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
         );
       }
       parameters[fieldName] = parameter;
+      final defaultExpression = await _defaultExpression(parameter);
+      defaultExpressions[fieldName] = defaultExpression;
       constructorParameters.add(
         AckConstructorParameter(
           name: parameter.name!,
@@ -550,7 +619,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
           typeRef:
               futureTypes[fieldName]?.runtimeRef ??
               _typeRef(parameter.type, field!),
-          defaultExpression: parameter.defaultValueCode,
+          defaultExpression: defaultExpression,
         ),
       );
     }
@@ -586,14 +655,24 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
         if (parameters.containsKey(name)) {
           throw InvalidGenerationSource(
             '${element.name}.$name is private and cannot participate in '
-            '${annotationName(element)} generation.',
+            '@Schemable generation.',
             element: field,
           );
         }
         continue;
       }
       final parameter = parameters[name];
-      final isDiscriminator = discriminatorKey == name;
+      final explicitKey = _jsonKey(field, parameter);
+      final inferredKey = _rename(name, options.caseStyle);
+      final isDiscriminator =
+          discriminatorKey != null &&
+          (explicitKey == discriminatorKey ||
+              explicitKey == null &&
+                  (name == discriminatorKey ||
+                      inferredKey == discriminatorKey));
+      if (isDiscriminator && name != discriminatorKey) {
+        _validateBranchDiscriminator(element, name, discriminatorValue!);
+      }
       if (parameter == null && !isDiscriminator) {
         throw InvalidGenerationSource(
           '${element.name}.$name must be initialized by a matching unnamed '
@@ -625,8 +704,9 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
         );
       }
       _recordClassFirstDependencies(element, field.type, field);
-      final jsonKey =
-          _jsonKey(field, parameter) ?? _rename(name, options.caseStyle);
+      final jsonKey = isDiscriminator
+          ? discriminatorKey
+          : explicitKey ?? inferredKey;
       final prior = ownerByJsonKey[jsonKey];
       if (prior != null) {
         throw InvalidGenerationSource(
@@ -671,7 +751,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
         schema,
         presence: presence,
         acceptsNull: acceptsNull,
-        defaultCode: parameter?.defaultValueCode,
+        defaultCode: defaultExpressions[name],
         defaultIsNull: parameter?.computeConstantValue()?.isNull ?? false,
       );
       if (rejectNull) {
@@ -686,7 +766,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
           acceptsNull: acceptsNull,
           runtimeRef: futureType?.runtimeRef ?? _typeRef(field.type, field),
           schemaExpression: schema,
-          defaultExpression: parameter?.defaultValueCode,
+          defaultExpression: defaultExpressions[name],
         ),
       );
     }
@@ -820,7 +900,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
       _ => runtimeRef,
     };
     final rendered = _schemaRuntimeRef(setType).render(corePrefix: ackPrefix);
-    return '$listSchema.codec<$rendered>('
+    return '$listSchema.unique().codec<$rendered>('
         'decode: (list) => list.toSet(), '
         'encode: (set) => set.toList(growable: false),'
         ')';
@@ -955,6 +1035,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     final resolved = inputResolved;
     if (resolved == null) return null;
     for (final element in [field, ?parameter]) {
+      if (element.library != library.element) continue;
       final node = declarationNode(resolved, element);
       if (node is FormalParameter) {
         final comment = node.documentationComment;
@@ -1090,7 +1171,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     if (element.isAbstract || element.isSealed || element.isFinal) return;
     throw InvalidGenerationSource(
       '${element.name} must be declared as a final class because '
-      '${annotationName(element)} generates immutable value semantics.',
+      '@Schemable generates immutable value semantics.',
       element: element,
       todo: 'Add the final class modifier.',
     );
@@ -1289,7 +1370,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     if (!RegExp(r'^[A-Z][A-Za-z0-9_$]*$').hasMatch(facadeName) ||
         isDartKeyword(facadeName)) {
       throw InvalidGenerationSource(
-        'Invalid ${annotationName(element)} schema facade name "$facadeName" on '
+        'Invalid @Schemable schema facade name "$facadeName" on '
         '${element.name}; schemaName must be a public UpperCamel identifier.',
         element: element,
       );
@@ -1310,6 +1391,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
       AckClassModelMetadata(
         facadeName: facadeName,
         backingName: backingName,
+        hasStaticSchema: element.getGetter('schema')?.isStatic ?? false,
         copyWithSupertypes: {
           for (final supertype in element.allSupertypes)
             if (supertype.element case final ClassElement parent)
@@ -1323,17 +1405,96 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     );
   }
 
-  _ModelOptions? _options(ClassElement element) {
+  Future<String?> _defaultExpression(FormalParameterElement parameter) async {
+    final original = parameter.defaultValueCode;
+    if (original == null) return null;
+
+    for (
+      FormalParameterElement? source = parameter;
+      source != null;
+      source = source is SuperFormalParameterElement
+          ? source.superConstructorParameter
+          : null
+    ) {
+      final owner = source.enclosingElement?.enclosingElement;
+      if (owner is! ClassElement) return original;
+      final external = owner.library != library.element;
+      final resolved = await resolvedLibraryFor(owner.library);
+      final declaration = resolved.getFragmentDeclaration(source.firstFragment);
+      final content = declaration?.resolvedUnit?.content;
+      final node = declaration?.node;
+      if (content == null || node is! FormalParameter) {
+        if (external) throw _inaccessibleDefault(parameter, owner.name!);
+        return original;
+      }
+      final value = node.defaultClause?.value;
+      if (value == null) continue;
+
+      final visitor = _ConstructorDefaultReferences(owner, external: external);
+      value.accept(visitor);
+      if (visitor.references.isEmpty) return original;
+      var qualified = content.substring(value.offset, value.end);
+      for (final reference in visitor.references.reversed) {
+        final name = external
+            ? _visibleDefaultName(parameter, reference.target)
+            : reference.target.name!;
+        final qualifiedName = reference.member == null
+            ? name
+            : '$name.${reference.member}';
+        qualified = qualified.replaceRange(
+          reference.offset - value.offset,
+          reference.end - value.offset,
+          reference.shortInterpolation && qualifiedName.contains('.')
+              ? '{$qualifiedName}'
+              : qualifiedName,
+        );
+      }
+      return qualified;
+    }
+    return original;
+  }
+
+  String _visibleDefaultName(FormalParameterElement parameter, Element target) {
+    final name = target.name!;
+    final String? prefix;
+    try {
+      prefix = visiblePrefixFor(target, path: name, context: parameter);
+    } on InvalidGenerationSource {
+      throw _inaccessibleDefault(parameter, name);
+    }
+    if (prefix == null &&
+        library.element.firstFragment.scope.lookup(name).getter?.baseElement !=
+            target.baseElement) {
+      throw _inaccessibleDefault(parameter, name);
+    }
+    return qualifySymbol(prefix, name);
+  }
+
+  InvalidGenerationSource _inaccessibleDefault(
+    FormalParameterElement parameter,
+    String reference,
+  ) => InvalidGenerationSource(
+    '${parameter.enclosingElement?.enclosingElement?.name}.${parameter.name} '
+    'inherits a default that references "$reference", which cannot be '
+    'resolved in this library. Declare an explicit default for this parameter.',
+    element: parameter,
+  );
+
+  _ModelOptions? _options(
+    ClassElement element, {
+    annotations.AckCaseStyle inheritedCaseStyle = annotations.AckCaseStyle.none,
+  }) {
     final annotation = ModelGraphBuilderBase.schemableChecker
         .firstAnnotationOfExact(element);
     if (annotation == null) return null;
     final reader = ConstantReader(annotation);
-    final caseStyle = reader.read('caseStyle').objectValue;
-    final caseIndex = caseStyle.getField('index')!.toIntValue()!;
+    final caseIndex = reader.peek('caseStyle')?.read('index').intValue;
     return (
       schemaName: _nullableString(reader, 'schemaName'),
       description: _nullableString(reader, 'description'),
-      caseStyle: annotations.AckCaseStyle.values[caseIndex],
+      caseStyle: caseIndex == null
+          ? inheritedCaseStyle
+          : annotations.AckCaseStyle.values[caseIndex],
       discriminatorKey: _nullableString(reader, 'discriminatorKey'),
       discriminatorValue: _nullableString(reader, 'discriminatorValue'),
       unknownProperties:
@@ -1351,7 +1512,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     final explicit = options.description;
     if (explicit != null && explicit.trim().isEmpty) {
       throw InvalidGenerationSource(
-        '${element.name} ${annotationName(element)}.description must not be '
+        '${element.name} @Schemable.description must not be '
         'blank.',
         element: element,
       );
@@ -1406,7 +1567,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     if (!_jsonKeyChecker.hasAnnotationOfExact(element)) return;
     throw InvalidGenerationSource(
       '${owner.name}.${element.name} uses @JsonKey, which is not supported on '
-      '${annotationName(owner)} classes in Ack 2.0. Use @AckKey(...) '
+      '@Schemable classes in Ack 2.0. Use @AckKey(...) '
       'instead.',
       element: element,
     );
@@ -1489,4 +1650,81 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     libraryUri: library.element.uri,
     declarationName: element.name!,
   );
+}
+
+typedef _DefaultReference = ({
+  Element target,
+  String? member,
+  int offset,
+  int end,
+  bool shortInterpolation,
+});
+
+/// Finds references whose spelling can depend on the declaring scope.
+final class _ConstructorDefaultReferences extends RecursiveAstVisitor<void> {
+  _ConstructorDefaultReferences(this.owner, {required this.external});
+
+  final ClassElement owner;
+  final bool external;
+  final references = <_DefaultReference>[];
+
+  void _add(AstNode node, Element target, {String? member, int? end}) {
+    final parent = node.parent;
+    references.add((
+      target: target,
+      member: member,
+      offset: node.offset,
+      end: end ?? node.end,
+      shortInterpolation:
+          parent is InterpolationExpression && parent.rightBracket == null,
+    ));
+  }
+
+  @override
+  void visitNamedType(NamedType node) {
+    final target = node.element;
+    if (external && target?.enclosingElement is LibraryElement) {
+      _add(node, target!, end: node.name.end);
+    }
+    super.visitNamedType(node);
+  }
+
+  @override
+  void visitPrefixedIdentifier(PrefixedIdentifier node) {
+    final target = node.identifier.element;
+    if (external && node.prefix.element is PrefixElement && target != null) {
+      _add(node, target);
+      return;
+    }
+    super.visitPrefixedIdentifier(node);
+  }
+
+  @override
+  void visitSimpleIdentifier(SimpleIdentifier node) {
+    final element = node.element;
+    if (element == null) return;
+    final parent = node.parent;
+    final isMember =
+        parent is PrefixedIdentifier && identical(parent.identifier, node) ||
+        parent is PropertyAccess && identical(parent.propertyName, node) ||
+        parent is MethodInvocation &&
+            parent.target != null &&
+            identical(parent.methodName, node) ||
+        parent is ConstructorName && identical(parent.name, node);
+    if (isMember) {
+      if (external && node.name.startsWith('_')) _add(node, element);
+      return;
+    }
+    if (element is ExecutableElement &&
+        element.isStatic &&
+        element.enclosingElement == owner) {
+      if (external && node.name.startsWith('_')) {
+        _add(node, element);
+      } else {
+        _add(node, owner, member: node.name);
+      }
+    } else if (external && element.enclosingElement is LibraryElement) {
+      _add(node, element);
+    }
+  }
 }

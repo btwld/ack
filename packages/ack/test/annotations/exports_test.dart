@@ -28,6 +28,23 @@ final class SingleImportContact {
 }
 
 void main() {
+  test('the public context operation can be named by consumers', () {
+    final context = SchemaContext(
+      name: 'value',
+      schema: Ack.string(),
+      value: 'a',
+      operation: SchemaOperation.encode,
+    );
+    final SchemaOperation operation = context.operation;
+    expect(operation, SchemaOperation.encode);
+    expect(
+      context
+          .createChild(name: 'child', schema: Ack.string(), value: 'b')
+          .operation,
+      SchemaOperation.encode,
+    );
+  });
+
   test('package:ack/ack.dart exports the model and rule annotations', () {
     const values = <Object>[
       Schemable(caseStyle: AckCaseStyle.snake),
@@ -45,7 +62,6 @@ void main() {
       HasMatch(r'^\d+$'),
       IsNotEmpty(),
       IsEmail(),
-      IsUrl(),
       IsUri(),
       IsUuid(),
       IsDate(),
@@ -57,8 +73,7 @@ void main() {
       ack.IsUuid(),
     ];
 
-    expect(values, hasLength(25));
-    expect(values.skip(2), everyElement(isA<ack.AckRule>()));
+    expect(values, hasLength(24));
     expect(AckUnknownPropertyPolicy.values, hasLength(3));
   });
 
@@ -110,7 +125,7 @@ void main() {
       const contact = Contact(Email('ada@example.com'));
       const schemable = ack.Schemable(name: 'Contact');
       const key = ack.AckKey('email_address');
-      const rules = <ack.AckRule>[
+      const rules = <Object>[
         ack.IsOptional(),
         ack.IsRequired(),
         ack.IsNotNull(),
@@ -124,7 +139,6 @@ void main() {
         ack.HasMatch('^a'),
         ack.IsNotEmpty(),
         ack.IsEmail(),
-        ack.IsUrl(),
         ack.IsUri(),
         ack.IsUuid(),
         ack.IsDate(),
@@ -138,7 +152,7 @@ void main() {
       expect(contact.email.address, 'ada@example.com');
       expect(schemable.name, 'Contact');
       expect(key.name, 'email_address');
-      expect(rules, hasLength(22));
+      expect(rules, hasLength(21));
       expect((rules[10] as ack.HasMatch).pattern, '^a');
     },
   );

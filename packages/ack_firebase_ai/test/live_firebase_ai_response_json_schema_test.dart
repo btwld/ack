@@ -94,7 +94,7 @@ List<_LiveFirebaseAiSchemaCase> _liveFirebaseAiSchemaCases() => [
             Ack.enumString(['unknown']),
           ]),
         }, additionalProperties: false),
-      ).minLength(2).maxLength(3),
+      ).minItems(2).maxItems(3),
     }, additionalProperties: false).describe('Issue triage response'),
     prompt:
         'Return issue triage JSON only. Use category "bug", confidence 87, '
@@ -148,8 +148,8 @@ List<_LiveFirebaseAiSchemaCase> _liveFirebaseAiSchemaCases() => [
     schema: Ack.object({
       'id': Ack.string().uuid(),
       'labels': Ack.list(Ack.enumString(['alpha', 'beta', 'stable']))
-          .minLength(2)
-          .maxLength(2),
+          .minItems(2)
+          .maxItems(2),
       'payload': Ack.any(),
     }, additionalProperties: true).describe('Flexible event response'),
     prompt:

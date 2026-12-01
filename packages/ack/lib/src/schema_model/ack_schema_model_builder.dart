@@ -766,12 +766,11 @@ Object? _defaultExportValueOrNull(DefaultSchema<dynamic, dynamic> schema) {
 
 bool _isRequiredObjectProperty(AckSchema<dynamic, dynamic> schema) {
   if (schema.isOptional) return false;
-  if (schema is DefaultSchema &&
-      schema.resolveDefaultWithContext(_defaultExportContext(schema)).isOk) {
-    return false;
-  }
-
-  return true;
+  final defaultSource = schema.parseDefault;
+  return defaultSource == null ||
+      defaultSource
+          .resolveDefaultWithContext(_defaultExportContext(defaultSource))
+          .isFail;
 }
 
 /// Throwaway [SchemaContext] used only to drive

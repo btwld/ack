@@ -222,8 +222,15 @@ void main() {
             ),
           );
           expect(resultText(result), 'Use digits only.');
-          expect(received?.cause, isA<FormatException>());
-          expect(received?.message, contains('PRIVATE-TOKEN-123'));
+          expect(
+            received?.cause,
+            isA<FormatException>().having(
+              (error) => error.source,
+              'source',
+              'PRIVATE-TOKEN-123',
+            ),
+          );
+          expect(received?.message, 'Codec decode failed.');
           expect(received?.stackTrace, isNotNull);
         },
       );

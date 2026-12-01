@@ -1,5 +1,14 @@
 ## Unreleased
 
+### Breaking
+
+* **Breaking:** Replace `Ack.string().url()` with `Ack.string().uri()` to
+  export the URI format.
+
+### Changed
+
+* Use `minItems` and `maxItems` in the list conversion example.
+
 * Forward `unicodeNormalizer` from `toAckSchema` to Ack’s JSON Schema
   importer.
 

@@ -324,7 +324,7 @@ void main() {
         expect(result.isFail, isTrue);
         final error = result.getError() as SchemaConstraintsError;
         expect(error.constraints.first.message, contains('2025-01-01'));
-        expect(error.constraints.first.message, contains('2024-12-31'));
+        expect(error.constraints.first.message, isNot(contains('2024-12-31')));
       });
 
       test('provides context with structured data', () {
