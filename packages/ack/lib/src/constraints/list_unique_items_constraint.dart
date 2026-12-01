@@ -36,61 +36,13 @@ bool hasUniqueJsonItems(List<Object?> value) {
   for (final item in value) {
     final hash = _jsonInstanceHashCode(item);
     final bucket = seenByHash.putIfAbsent(hash, () => <Object?>[]);
-    if (bucket.any((seen) => _jsonInstanceEquals(seen, item))) {
+    if (bucket.any((seen) => deepEquals(seen, item))) {
       return false;
     }
     bucket.add(item);
   }
 
   return true;
-}
-
-bool _jsonInstanceEquals(Object? left, Object? right) {
-  if (identical(left, right)) return true;
-
-  if (left is num || right is num) {
-    return left is num && right is num && left == right;
-  }
-
-  if (left is List || right is List) {
-    if (left is! List || right is! List || left.length != right.length) {
-      return false;
-    }
-    for (var index = 0; index < left.length; index++) {
-      if (!_jsonInstanceEquals(left[index], right[index])) return false;
-    }
-    return true;
-  }
-
-  if (left is Map || right is Map) {
-    if (left is! Map || right is! Map || left.length != right.length) {
-      return false;
-    }
-    final unmatched = right.entries.toList();
-    for (final leftEntry in left.entries) {
-      var matchIndex = -1;
-      for (var index = 0; index < unmatched.length; index++) {
-        final rightEntry = unmatched[index];
-        if (_jsonObjectKeyEquals(leftEntry.key, rightEntry.key) &&
-            _jsonInstanceEquals(leftEntry.value, rightEntry.value)) {
-          matchIndex = index;
-          break;
-        }
-      }
-      if (matchIndex == -1) return false;
-      unmatched.removeAt(matchIndex);
-    }
-    return true;
-  }
-
-  return deepEquals(left, right);
-}
-
-bool _jsonObjectKeyEquals(Object? left, Object? right) {
-  if (left is String || right is String) {
-    return left is String && right is String && left == right;
-  }
-  return deepEquals(left, right);
 }
 
 int _jsonInstanceHashCode(Object? value) {

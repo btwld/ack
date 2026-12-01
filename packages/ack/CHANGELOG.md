@@ -50,6 +50,9 @@
 
 ### Fixed
 
+* Compare JSON objects by key lookup for unique items and imported constants,
+  avoiding quadratic scans of large maps with different key orders.
+
 * Use exact decimal `multipleOf` arithmetic for large numbers on the web,
   matching the VM. Document the exact comparison for doubles.
 

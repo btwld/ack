@@ -74,6 +74,7 @@ bool deepEquals(Object? a, Object? b) {
   // dart2js does not preserve the VM's int/double representation boundary.
   // Compare numbers by value so equality is stable across platforms.
   if (a is num || b is num) return a is num && b is num && a == b;
+  if (a is String || b is String) return a is String && b is String && a == b;
 
   // Handle Lists
   if (a is List || b is List) {
@@ -110,6 +111,25 @@ bool deepEquals(Object? a, Object? b) {
   if (a is Map || b is Map) {
     if (a is! Map || b is! Map) return false;
     if (a.length != b.length) return false;
+    // Index ordinary JSON objects by their string keys. Maps with structural
+    // keys or equivalent keys in an identity map retain deep key matching.
+    final lookup = <String, Object?>{};
+    for (final entry in b.entries) {
+      final key = entry.key;
+      if (key is! String || lookup.containsKey(key)) break;
+      lookup[key] = entry.value;
+    }
+    if (lookup.length == b.length) {
+      for (final entry in a.entries) {
+        final key = entry.key;
+        if (key is! String ||
+            !lookup.containsKey(key) ||
+            !deepEquals(entry.value, lookup.remove(key))) {
+          return false;
+        }
+      }
+      return true;
+    }
     final unmatched = b.entries.toList();
     for (final entryA in a.entries) {
       var matchIndex = -1;
@@ -157,6 +177,7 @@ int deepHashCode(Object? value) {
   // Dart numeric equality guarantees equal hash codes across int and double
   // representations, so use one type tag for every numeric value.
   if (value is num) return Object.hash('ack:number', value);
+  if (value is String) return Object.hash(String, value);
 
   if (value is! Iterable && value is! Map) {
     return Object.hash(value.runtimeType, value);
