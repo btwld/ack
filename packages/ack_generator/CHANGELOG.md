@@ -1,5 +1,7 @@
 ## Unreleased
 
+### Breaking
+
 * **Breaking:** Replace `@IsUrl()` with `@IsUri()` and regenerate model parts.
 
 ### Changed

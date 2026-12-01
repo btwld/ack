@@ -1,9 +1,9 @@
 ## Unreleased
 
+### Breaking
+
 * **Breaking:** Replace `StringSchema.url()` with `uri()`, and `@IsUrl()` with
   `@IsUri()`. URI validation and JSON Schema output are unchanged.
-
-### Breaking
 
 * **Breaking:** `AckSchemaModel.finishTypeJson` and `finishCompositionJson`
   are private. `withJsonSchemaKeywords` remains callable and is marked

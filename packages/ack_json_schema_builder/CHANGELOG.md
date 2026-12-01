@@ -1,6 +1,9 @@
 ## Unreleased
 
-* Use `Ack.string().uri()` to export the URI format.
+### Breaking
+
+* **Breaking:** Replace `Ack.string().url()` with `Ack.string().uri()` to
+  export the URI format.
 
 ### Changed
 
