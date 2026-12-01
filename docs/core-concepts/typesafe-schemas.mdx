@@ -574,8 +574,9 @@ types because `Ack.list` has no nullable-item contract.
 
 The generated parse and encode helpers, including `toJson()` and
 `safeToJson()`, validate with a class's static `schema` when it declares one.
-Nested class-first fields also use that schema. The declaration must have a
-non-nullable `AckSchema<Map<String, Object?>, Model>` type, or a subtype.
+Nested class-first fields also use that schema. The declaration must be a
+non-nullable `AckSchema` with the model as its runtime type and a boundary
+type assignable to `Map<String, Object?>`.
 Use `ModelSchema.schema` as the raw generated schema when declaring
 `Model.schema` with refinements.
 

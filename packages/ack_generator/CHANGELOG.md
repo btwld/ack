@@ -5,9 +5,10 @@
 * **Breaking:** Explicit `caseStyle: AckCaseStyle.none` is rejected on
   top-level schema and library annotations. Omit the class-only option there.
 
-* **Breaking:** A class-owned model `schema` must have a non-nullable
-  `AckSchema<Map<String, Object?>, Model>` type or a subtype. The generator
-  reports incompatible declarations before emitting code.
+* **Breaking:** A class-owned model `schema` must be a non-nullable
+  `AckSchema` with the model as its runtime type and a boundary assignable
+  to `Map<String, Object?>`. The generator reports incompatible declarations
+  before emitting code.
 
 * **Breaking:** A JSON Schema property whose wire spelling matches its model
   name can now generate a typed field when its Dart field name is distinct.
