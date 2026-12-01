@@ -18,6 +18,8 @@
 
 ### Fixed
 
+* Show field-level validation output in the quickstart and package example.
+
 * Document that a non-UTC datetime fails with `SchemaValidationError`.
 
 * Report a nonproductive JSON Schema reference cycle at the `$ref` that

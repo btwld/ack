@@ -25,7 +25,7 @@ void main() {
 
   // A missing required field fails, and the error names the field.
   final incomplete = userSchema.safeParse({'name': 'Ada'});
-  print('Missing email: ${incomplete.getError()}');
+  print(incomplete.getError());
 
   // The same schema exports as JSON Schema Draft-7.
   print(const JsonEncoder.withIndent('  ').convert(userSchema.toJsonSchema()));

@@ -66,8 +66,7 @@ void checkResult(SchemaResult result) {
   if (result.isOk) {
     print('OK:     ${result.getOrThrow()}');
   } else {
-    final error = result.getError();
-    print('FAILED at ${error.path}: ${error.message}'); // path is a JSON Pointer
+    print(result.getError()); // each failed field has a JSON Pointer
   }
 }
 ```
