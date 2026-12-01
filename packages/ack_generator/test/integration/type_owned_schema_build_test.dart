@@ -396,7 +396,7 @@ void main() {
           .readAsStringSync();
       expect(generated, contains('Command.schema<CompletionAction>()'));
       expect(generated, contains('Trigger.schema<void>()'));
-      expect(generated, contains('Box.schema<Habit>(HabitSchema.schema)'));
+      expect(generated, contains('Box.schema<Habit>(Habit.schema)'));
       expect(generated, contains('Ack.map(Slot.schema)'));
       _expectSuccess(
         await _run(temporary, ['analyze', '--fatal-infos']),
