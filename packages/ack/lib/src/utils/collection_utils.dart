@@ -23,6 +23,13 @@ Object? deepUnmodifiableCopy(Object? value) => copyInputCollections(value, 0);
 Object? copyInputCollections(Object? value, int depth) =>
     _CollectionWalker(copy: true, jsonOnly: false).walk(value, depth);
 
+/// Snapshots common typed collection leaves without widening their types.
+Object? copyDefaultCollections(Object? value) => _CollectionWalker(
+  copy: true,
+  jsonOnly: false,
+  defaultTypes: true,
+).walk(value, 0);
+
 final nonJsonCollectionValue = Object();
 
 /// Validates JSON collections and optionally makes an immutable snapshot.
@@ -44,10 +51,15 @@ final class CollectionDepthException implements Exception {
 }
 
 final class _CollectionWalker {
-  _CollectionWalker({required this.copy, required this.jsonOnly});
+  _CollectionWalker({
+    required this.copy,
+    required this.jsonOnly,
+    this.defaultTypes = false,
+  });
 
   final bool copy;
   final bool jsonOnly;
+  final bool defaultTypes;
   final _active = HashSet<Object>.identity();
   final _completed = HashMap<Object, (int, Object)>.identity();
   final _path = <Object?>[];
@@ -114,10 +126,29 @@ final class _CollectionWalker {
       items?.add(result);
     }
     if (items == null) return value;
-    return asSet
-        ? Set<Object?>.unmodifiable(items)
-        : List<Object?>.unmodifiable(items);
+    if (defaultTypes) {
+      // Runtime instance schemas can require the collection's element type.
+      // Structural list schemas recover their item type during validation.
+      return switch (value) {
+        Iterable<int>() => _freezeItems<int>(items, asSet),
+        Iterable<double>() => _freezeItems<double>(items, asSet),
+        Iterable<num>() => _freezeItems<num>(items, asSet),
+        Iterable<String>() => _freezeItems<String>(items, asSet),
+        Iterable<bool>() => _freezeItems<bool>(items, asSet),
+        Iterable<int?>() => _freezeItems<int?>(items, asSet),
+        Iterable<double?>() => _freezeItems<double?>(items, asSet),
+        Iterable<num?>() => _freezeItems<num?>(items, asSet),
+        Iterable<String?>() => _freezeItems<String?>(items, asSet),
+        Iterable<bool?>() => _freezeItems<bool?>(items, asSet),
+        _ => _freezeItems<Object?>(items, asSet),
+      };
+    }
+    return _freezeItems<Object?>(items, asSet);
   }
+
+  Object _freezeItems<E>(List<Object?> items, bool asSet) => asSet
+      ? Set<E>.unmodifiable(items.cast<E>())
+      : List<E>.unmodifiable(items);
 
   Object _walkMap(Map<Object?, Object?> value, int depth) {
     final entries = copy ? <Object?, Object?>{} : null;

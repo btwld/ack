@@ -5,6 +5,9 @@
 * **Breaking:** Schema equality is symmetric across generic type arguments.
   Default collections are snapshotted at construction and compared deeply.
 
+* **Breaking:** `withDefault` validates and caches its runtime default at
+  construction. It throws `ArgumentError` for an invalid default.
+
 * **Breaking:** `withConstraint` and `withConstraints` reject constraints
   that lack a matching validator, consistent with `constrain`.
 
@@ -51,6 +54,9 @@
   `xn--` labels is built in.
 
 ### Fixed
+
+* Preserve typed collection defaults through instance schemas, codecs, and
+  generated fields. Valid defaults remain available to JSON Schema export.
 
 * Reuse the effective discriminator branches across parse and encode calls.
 

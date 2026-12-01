@@ -115,16 +115,13 @@ void main() {
       });
     });
 
-    test(
-      'DefaultSchema rejects mutable collection defaults it cannot clone',
-      () {
-        final defaultTags = <String>['guest'];
-        final schema = Ack.instance<List<String>>().withDefault(defaultTags);
-
-        expect(schema.safeParse(null).isFail, true);
-        expect(schema.toJsonSchema().containsKey('default'), false);
-      },
-    );
+    test('DefaultSchema snapshots typed List instances', () {
+      final defaultTags = <String>['guest'];
+      final schema = Ack.instance<List<String>>().withDefault(defaultTags);
+      defaultTags.clear();
+      expect(schema.parse(null), ['guest']);
+      expect(schema.toJsonSchema()['default'], ['guest']);
+    });
 
     test('DefaultSchema emits codec-encoded default (date) cleanly', () {
       final schema = Ack.date().withDefault(DateTime(2026, 1, 1));
@@ -133,14 +130,10 @@ void main() {
       expect(json['default'], '2026-01-01');
     });
 
-    test('DefaultSchema omits non-finite numeric defaults', () {
-      final nanJson = Ack.double().withDefault(double.nan).toJsonSchema();
-      final infinityJson = Ack.double()
-          .withDefault(double.infinity)
-          .toJsonSchema();
-
-      expect(nanJson.containsKey('default'), false);
-      expect(infinityJson.containsKey('default'), false);
+    test('DefaultSchema rejects non-finite numbers at construction', () {
+      for (final value in [double.nan, double.infinity]) {
+        expect(() => Ack.double().withDefault(value), throwsArgumentError);
+      }
     });
 
     test('DefaultSchema default survives a jsonEncode round-trip', () {

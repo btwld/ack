@@ -16,6 +16,7 @@ void main() {
         value = <String, Object?>{'x': value};
         if (defaults) schema = schema.withDefault(value);
       }
+      visits = 0;
       Object? encoded = schema.encode(value);
       for (var i = 0; i < depth; i++) {
         encoded = (encoded as Map)['x'];

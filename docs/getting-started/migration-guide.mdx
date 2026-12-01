@@ -178,6 +178,7 @@ and errors:
 | Shape operations on refined objects | `2.0.0` | Call `pick`, `omit`, `partial`, `merge`, or `extend` before adding a refinement with `refine()`. |
 | Constraints without a `Validator<T>` passed to `withConstraint(s)` | `2.0.0` | Implement `Validator<T>` on each constraint before attaching it. |
 | Mutating a list or map after passing it to `withDefault` | `2.0.0` | Create a new schema to change the default. Ack snapshots the collection at construction. |
+| Invalid defaults detected during parse or encode | `2.0.0` | Pass a valid runtime value to `withDefault`. It validates and caches the default at construction and throws `ArgumentError` if validation fails. |
 | Equality between schemas with different generic types | `2.0.0` | Construct both schemas with the same boundary and runtime types when you need them to compare equal. |
 | `schema.toMap()` | `2.0.0` | `schema.toJsonSchema()` or `schema.toSchemaModel()` |
 | `server.registerAckModelTool(...)` (`ack_mcp_dart`) | `2.0.0` | `server.registerAckTool(name, input: Model.schema, callback: ...)`; return a `CallToolResult` from the callback |

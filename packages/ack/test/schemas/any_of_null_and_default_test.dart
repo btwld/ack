@@ -146,15 +146,11 @@ void main() {
       expect(result.getOrThrow(), equals('fallback'));
     });
 
-    test('should fail when default is invalid for all member schemas', () {
-      // Use a list as default - neither integer nor double accept lists
-      const defaultValue = [1, 2, 3];
-      final schema = Ack.anyOf([Ack.integer(), Ack.double()])
-          .withDefault(defaultValue);
-
-      final result = schema.safeParse(null);
-      expect(result.isFail, isTrue);
-      expect(result.getError(), isA<SchemaNestedError>());
+    test('throws at construction when no branch accepts the default', () {
+      expect(
+        () => Ack.anyOf([Ack.integer(), Ack.double()]).withDefault([1, 2, 3]),
+        throwsArgumentError,
+      );
     });
   });
 

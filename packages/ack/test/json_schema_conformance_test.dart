@@ -265,10 +265,10 @@ void main() {
     });
 
     test('double-price-example', () {
-      final ackSchema = Ack.double().min(0.01).max(999999.99).withDefault(0.0);
-      final ackOutput = ackSchema.toJsonSchema();
+      final ackSchema = Ack.double().min(0.01).max(999999.99);
       final zodReference = loadReferenceFixture('double-price-example');
-      expect(ackOutput, equals(zodReference));
+      expect(() => ackSchema.withDefault(0), throwsArgumentError);
+      expect(ackSchema.toJsonSchema(), equals(zodReference));
     });
   });
 

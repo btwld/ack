@@ -270,22 +270,16 @@ void main() {
       expect(parsed, 'fallback');
     });
 
-    test(
-      'resolveDefaultWithContext validates default through inner schema',
-      () {
-        final schema = Ack.string().minLength(3).withDefault('x');
-        final context = SchemaContext(
-          name: 'name',
-          schema: schema as AnyAckSchema,
-          value: null,
-        );
+    test('resolveDefaultWithContext returns the validated default', () {
+      final schema = Ack.string().minLength(3).withDefault('valid');
+      final context = SchemaContext(
+        name: 'name',
+        schema: schema as AnyAckSchema,
+        value: null,
+      );
 
-        final result = schema.resolveDefaultWithContext(context);
-
-        expect(result.isFail, true);
-        expect(result.getError().path, '#');
-      },
-    );
+      expect(schema.resolveDefaultWithContext(context).getOrThrow(), 'valid');
+    });
 
     test('encode(null) does NOT inject default', () {
       final schema = Ack.string().nullable().withDefault('fallback');

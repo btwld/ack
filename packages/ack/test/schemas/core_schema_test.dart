@@ -74,52 +74,21 @@ void main() {
         expect(result.getOrNull(), 'actual');
       });
 
-      test('default value is still validated against constraints', () {
-        final schema = StringSchema().minLength(10).withDefault('short');
-        final result = schema.safeParse(null);
-        expect(result.isOk, isFalse);
-        final error = result.getError() as SchemaConstraintsError;
-        // The default value should be validated against constraints.
-        // This was fixed in the refactor - now default values are properly validated.
-        expect(
-          error.constraints.first.message,
-          'Too short. Minimum 10 characters, got 5.',
-        );
-      });
-
-      test('nullable schema default should honor constraints', () {
-        final schema = Ack.string().nullable().minLength(5).withDefault('oops');
-
-        final result = schema.safeParse(null);
-
-        expect(result.isOk, isFalse);
-        final error = result.getError();
-        expect(error, isA<SchemaConstraintsError>());
-        expect(
-          (error as SchemaConstraintsError).constraints.first.message,
-          contains('Minimum 5 characters'),
-        );
-      });
-
-      test('optional schema default should honor constraints', () {
-        // Optional defaults apply only when the field is missing from an object,
-        // not for top-level null input. For top-level null with a default,
-        // use the base schema's withDefault instead.
-        final schema = Ack.string()
-            .minLength(5)
-            .withDefault('tiny'); // Default on base schema, not optional
-
-        final result = schema.safeParse(null);
-
-        // Should fail because default doesn't satisfy constraints
-        expect(result.isOk, isFalse);
-        final error = result.getError();
-        expect(error, isA<SchemaConstraintsError>());
-        expect(
-          (error as SchemaConstraintsError).constraints.first.message,
-          contains('Minimum 5 characters'),
-        );
-      });
+      test(
+        'default value is validated against constraints at construction',
+        () {
+          expect(
+            () => Ack.string().minLength(10).withDefault('short'),
+            throwsA(
+              isA<ArgumentError>().having(
+                (error) => error.message,
+                'message',
+                contains('Too short. Minimum 10 characters, got 5.'),
+              ),
+            ),
+          );
+        },
+      );
     });
 
     group('Type Conversion', () {
