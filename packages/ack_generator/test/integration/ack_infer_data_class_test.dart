@@ -244,7 +244,7 @@ final userSchema = Ack.object({
               '/// Creates a copy of this model with selected fields replaced.',
             ),
             contains('User call({'),
-            contains('deepEquals(name, other.name)'),
+            contains('deepEquals(this.name, other.name)'),
             contains('deepHashCode(tags)'),
             contains(r"toString() => 'User(name: ${name}, tags: ${tags})'"),
             isNot(contains('class UserType')),
