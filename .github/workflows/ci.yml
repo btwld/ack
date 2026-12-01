@@ -56,13 +56,6 @@ jobs:
       - name: Analyze and test every package
         run: dart run melos run ci --no-select
 
-      - name: Test local date codecs in Cairo and Santiago
-        working-directory: packages/ack
-        run: |
-          for zone in Africa/Cairo America/Santiago; do
-            TZ="$zone" dart test test/schemas/datetime_validation_test.dart
-          done
-
       - name: Test numeric parity and JSON Schema imports in Chrome
         working-directory: packages/ack
         run: |

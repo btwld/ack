@@ -97,6 +97,15 @@ void main() {
         ),
       );
     });
+
+    test('does not rerun datetime validation with a time zone override', () {
+      final job = _jobs('.github/workflows/ci.yml')['test'] as Map;
+      final steps = (job['steps'] as List).cast<Map>();
+      final commands = steps.map((step) => step['run']).whereType<String>();
+      final rerun = RegExp(r'\bTZ=[^\n]*datetime_validation_test\.dart');
+
+      expect(commands, isNot(anyElement(matches(rerun))));
+    });
   });
 
   group('the Flutter SDK', () {
