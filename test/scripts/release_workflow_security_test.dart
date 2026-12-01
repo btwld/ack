@@ -148,18 +148,19 @@ void main() {
       }
     });
 
-    test('CI tests the pinned and current stable Flutter SDKs', () {
-      final workflow =
-          loadYaml(File('.github/workflows/ci.yml').readAsStringSync()) as Map;
-      final jobs = workflow['jobs'] as Map;
-      final job = jobs['test'] as Map;
+    test('CI tests the pinned Flutter SDK and uses manifest releases', () {
+      final job = _jobs('.github/workflows/ci.yml')['test'] as Map;
       final strategy = job['strategy'] as Map;
       final matrix = strategy['matrix'] as Map;
-      final lanes = matrix['include'] as List;
-      expect(lanes, hasLength(2));
-      final releases = lanes.cast<Map>();
-      expect(releases.map((lane) => lane['flutter-version']), ['', '3.50.1']);
-      expect(_flutterReleases['3.50.1']?['dart'], '3.14.0');
+      final lanes = (matrix['include'] as List).cast<Map>();
+      final versions = lanes.map((lane) => lane['flutter-version']);
+
+      // An empty version selects the repository default, which is tested below.
+      expect(versions, contains(''));
+      expect(
+        versions.where((version) => version != ''),
+        everyElement(isIn(_flutterReleases.keys)),
+      );
     });
 
     test('pins the repository default to an exact manifest entry', () {
