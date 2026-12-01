@@ -1,0 +1,14 @@
+import 'package:ack/ack.dart';
+
+void main() {
+  final schema = Ack.string();
+  final parent = SchemaContext(name: 'root', schema: schema, value: 'value');
+  schema.toSchemaModel().withJsonSchemaKeywords({'title': 'item'});
+  SchemaContext.transparent(
+    name: 'item',
+    schema: schema,
+    value: 'value',
+    parent: parent,
+    operation: SchemaOperation.parse,
+  );
+}

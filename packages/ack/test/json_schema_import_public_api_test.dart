@@ -1,24 +1,53 @@
 @TestOn('vm')
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:test/test.dart';
 
-Future<ProcessResult> _compileFixture(String name) {
+final _packageConfig = File('../../.dart_tool/package_config.json').absolute;
+
+File _copyFixture(String name) {
   final temporary = Directory.systemTemp.createTempSync('ack-import-api-');
   addTearDown(() => temporary.deleteSync(recursive: true));
-  final source = File('test/fixtures/public_api/$name.dart.txt')
+  return File('test/fixtures/public_api/$name.dart.txt')
       .copySync('${temporary.path}/consumer.dart');
+}
 
+Future<ProcessResult> _compileFixture(String name) {
+  final source = _copyFixture(name);
   return Process.run(Platform.resolvedExecutable, [
     'compile',
     'kernel',
-    '--packages=${File('../../.dart_tool/package_config.json').absolute.path}',
+    '--packages=${_packageConfig.path}',
     '-o',
-    '${temporary.path}/consumer.dill',
+    '${source.parent.path}/consumer.dill',
     source.path,
   ]);
+}
+
+Future<ProcessResult> _analyzeFixture(String name) {
+  final source = _copyFixture(name);
+  // Analyze outside Ack and keep workspace package URIs valid in the fixture.
+  final config =
+      jsonDecode(_packageConfig.readAsStringSync()) as Map<String, Object?>;
+  final packages = (config['packages'] as List<Object?>)
+      .cast<Map<String, Object?>>();
+  for (final package in packages) {
+    package['rootUri'] = _packageConfig.uri
+        .resolve(package['rootUri'] as String)
+        .toString();
+  }
+  File('${source.parent.path}/.dart_tool/package_config.json')
+    ..createSync(recursive: true)
+    ..writeAsStringSync(jsonEncode(config));
+
+  return Process.run(Platform.resolvedExecutable, [
+    'analyze',
+    '--format=machine',
+    source.path,
+  ], workingDirectory: source.parent.path);
 }
 
 void main() {
@@ -52,6 +81,33 @@ void main() {
     expect(
       result.stderr,
       contains("The getter 'omitPathSegment' isn't defined"),
+    );
+  });
+
+  test('schema model rendering helpers are private', () async {
+    final result = await _compileFixture('schema_model_rendering_hidden');
+    expect(result.exitCode, isNot(0));
+    for (final name in ['finishTypeJson', 'finishCompositionJson']) {
+      expect(result.stderr, contains("The method '$name' isn't defined"));
+    }
+  });
+
+  test('consumer code gets diagnostics for internal helpers', () async {
+    final result = await _analyzeFixture('internal_helpers');
+    final diagnostics = const LineSplitter().convert(result.stdout as String);
+    expect(result.exitCode, isNot(0), reason: result.stderr as String);
+    expect(
+      diagnostics,
+      unorderedEquals([
+        for (final name in [
+          'withJsonSchemaKeywords',
+          'SchemaContext.transparent',
+        ])
+          allOf(
+            contains('|INVALID_USE_OF_INTERNAL_MEMBER|'),
+            contains("'$name'"),
+          ),
+      ]),
     );
   });
 
