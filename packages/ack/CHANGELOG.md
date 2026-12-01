@@ -23,7 +23,8 @@
 
 ### Changed
 
-* Document the recommended source for JSON Schema imports and validator reuse.
+* Document trusted sources and validator reuse for JSON Schema imports, the
+  default Draft 2020-12 dialect, and when imports can overflow the stack.
 
 * Remove the `punycoder` and `unorm_dart` dependencies. Ack now has only
   `meta` and `collection` as runtime dependencies. Punycode conversion for

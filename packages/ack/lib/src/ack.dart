@@ -14,9 +14,13 @@ final class Ack {
   /// a supplied dialect requiring the format-assertion vocabulary also enables
   /// them. Unknown asserted formats are rejected when compiling.
   /// Unsupported semantics throw [JsonSchemaImportException].
+  /// A document without `$schema` is read as Draft 2020-12, which ignores
+  /// `dependencies`.
   ///
   /// Import schema documents from sources you trust. Compilation and
-  /// validation costs depend on the shape of the schema.
+  /// validation costs depend on the shape of the schema. A `$dynamicRef`
+  /// cycle or a schema nested several thousand levels deep can throw
+  /// [StackOverflowError] during import (tracked for 2.0.x).
   ///
   /// [unicodeNormalizer] supplies Unicode NFKC normalization for the
   /// international hostname checks used by `hostname`, `idn-hostname`,
