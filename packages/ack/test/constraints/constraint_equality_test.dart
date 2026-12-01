@@ -10,6 +10,27 @@ import 'package:ack/src/constraints/validators.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('built-in constraint keys use snake_case', () {
+    expect(
+      [
+        PatternConstraint.startsWith('prefix').constraintKey,
+        PatternConstraint.endsWith('suffix').constraintKey,
+        const StringIpConstraint().constraintKey,
+        const ListUniqueItemsConstraint().constraintKey,
+        const NumberFiniteConstraint().constraintKey,
+        const NumberSafeIntegerConstraint().constraintKey,
+      ],
+      [
+        'string_starts_with',
+        'string_ends_with',
+        'string_ip',
+        'list_unique',
+        'number_is_finite',
+        'integer_is_safe',
+      ],
+    );
+  });
+
   group('Constraint Equality', () {
     group('ComparisonConstraint', () {
       test('equal stringMinLength are equal', () {
@@ -161,7 +182,7 @@ void main() {
 
       test('uses generic number constraint key', () {
         const constraint = NumberFiniteConstraint();
-        expect(constraint.constraintKey, 'number.isFinite');
+        expect(constraint.constraintKey, 'number_is_finite');
       });
     });
 

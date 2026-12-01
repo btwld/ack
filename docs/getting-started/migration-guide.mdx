@@ -170,6 +170,7 @@ and errors:
 | `Ack.enumCodec(MyEnum.values)` | `2.0.0` | `Ack.enumValues(MyEnum.values)` |
 | `ListSchema.minLength`, `maxLength`, `exactLength`, `nonEmpty` | `2.0.0` | Use `minItems`, `maxItems`, `length`, and `notEmpty`, respectively. |
 | `StringSchema.url()` | Use `StringSchema.uri()` for the same validation and schema export. |
+| Code matching a dotted built-in constraint key | `string.startsWith` → `string_starts_with`, `string.endsWith` → `string_ends_with`, `string.ip` → `string_ip`, `list.unique` → `list_unique`, `number.isFinite` → `number_is_finite`, `integer.isSafe` → `integer_is_safe`. |
 | `schema.toMap()` | `2.0.0` | `schema.toJsonSchema()` or `schema.toSchemaModel()` |
 | `server.registerAckModelTool(...)` (`ack_mcp_dart`) | `2.0.0` | `server.registerAckTool(name, input: Model.schema, callback: ...)`; return a `CallToolResult` from the callback |
 | `convertAckSchemaModelToBuilder(model)` (`ack_json_schema_builder`) | `2.0.0` | `schema.toJsonSchemaBuilder()` |

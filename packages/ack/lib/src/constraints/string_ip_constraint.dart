@@ -11,7 +11,7 @@ final class StringIpConstraint extends Constraint<String>
 
   const StringIpConstraint({this.version})
     : super(
-        constraintKey: 'string.ip',
+        constraintKey: 'string_ip',
         description:
             'Value must be a valid IP${version != null ? 'v$version' : ''} address.',
       );

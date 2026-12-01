@@ -262,7 +262,7 @@ Represents a validation failure. See [Error handling](../core-concepts/error-han
 
 Base class for custom validation rules. See [Custom validation](../guides/custom-validation.mdx).
 
-- `String constraintKey`: Unique identifier for the constraint.
+- `String constraintKey`: Unique identifier for the constraint. Built-in identifiers use snake_case.
 - `String description`: Human-readable description.
 - `Map<String, Object?> toMap()`: Serializes the constraint for debugging.
 

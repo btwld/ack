@@ -122,7 +122,7 @@ final class PatternConstraint extends Constraint<String>
   static PatternConstraint startsWith(String prefix) => PatternConstraint(
     type: PatternType.regex,
     pattern: RegExp('^${RegExp.escape(prefix)}'),
-    constraintKey: 'string.startsWith',
+    constraintKey: 'string_starts_with',
     description: 'Value must start with "$prefix".',
     customMessageBuilder: (v) => '"$v" does not start with "$prefix".',
   );
@@ -130,7 +130,7 @@ final class PatternConstraint extends Constraint<String>
   static PatternConstraint endsWith(String suffix) => PatternConstraint(
     type: PatternType.regex,
     pattern: RegExp('${RegExp.escape(suffix)}\$'),
-    constraintKey: 'string.endsWith',
+    constraintKey: 'string_ends_with',
     description: 'Value must end with "$suffix".',
     customMessageBuilder: (v) => '"$v" does not end with "$suffix".',
   );

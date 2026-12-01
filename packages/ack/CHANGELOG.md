@@ -5,6 +5,9 @@
 
 ### Breaking
 
+* **Breaking:** Built-in constraint keys now use snake_case. Update code
+  that matches the former dotted string, list, number, or integer keys.
+
 * **Breaking:** Use `minItems`, `maxItems`, `length`, and `notEmpty` for
   lists. The duplicate list method names are removed.
 
