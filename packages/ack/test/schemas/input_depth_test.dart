@@ -60,6 +60,19 @@ void main() {
     expect(schema.safeEncode(value).getError(), _depthError(path));
   });
 
+  test('depth diagnostics use the collection produced by a codec', () {
+    final value = _nestedList(101);
+    final schema = Ack.list(Ack.integer()).codec<Object>(
+      decode: (_) => value,
+      encode: (_) => <int>[],
+      output: Ack.any(),
+    );
+
+    final error = schema.safeParse(<int>[]).getError();
+    expect(error, _depthError(path));
+    expect(error.value, isEmpty);
+  });
+
   test('the outer object counts toward the collection depth limit', () {
     final schema = Ack.object({'nested': Ack.any()});
     final withinLimit = {'nested': _nestedList(99)};

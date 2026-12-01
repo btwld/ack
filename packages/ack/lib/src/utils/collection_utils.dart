@@ -43,7 +43,7 @@ final class CollectionDepthException implements Exception {
   CollectionDepthException(this.value, this.path);
 
   final Object value;
-  final List<Object?> path;
+  final List<(Object? segment, Object value)> path;
 
   @override
   String toString() =>
@@ -62,7 +62,7 @@ final class _CollectionWalker {
   final bool defaultTypes;
   final _active = HashSet<Object>.identity();
   final _completed = HashMap<Object, (int, Object)>.identity();
-  final _path = <Object?>[];
+  final _path = <(Object?, Object)>[];
 
   Object? walk(Object? value, int depth) {
     if (value is List || value is Map || (!jsonOnly && value is Set)) {
@@ -108,9 +108,10 @@ final class _CollectionWalker {
     if (value is! List && value is! Map && (jsonOnly || value is! Set)) {
       return walk(value, depth);
     }
-    _path.add(segment);
+    final collection = value!;
+    _path.add((segment, collection));
     try {
-      return _walkCollection(value!, depth);
+      return _walkCollection(collection, depth);
     } finally {
       _path.removeLast();
     }
@@ -121,8 +122,9 @@ final class _CollectionWalker {
     var index = 0;
     for (final item in value) {
       final result = _walkChild(item, index++, depth + 1);
-      if (identical(result, nonJsonCollectionValue))
+      if (identical(result, nonJsonCollectionValue)) {
         return nonJsonCollectionValue;
+      }
       items?.add(result);
     }
     if (items == null) return value;
@@ -130,23 +132,23 @@ final class _CollectionWalker {
       // Runtime instance schemas can require the collection's element type.
       // Structural list schemas recover their item type during validation.
       return switch (value) {
-        Iterable<int>() => _freezeItems<int>(items, asSet),
-        Iterable<double>() => _freezeItems<double>(items, asSet),
-        Iterable<num>() => _freezeItems<num>(items, asSet),
-        Iterable<String>() => _freezeItems<String>(items, asSet),
-        Iterable<bool>() => _freezeItems<bool>(items, asSet),
-        Iterable<int?>() => _freezeItems<int?>(items, asSet),
-        Iterable<double?>() => _freezeItems<double?>(items, asSet),
-        Iterable<num?>() => _freezeItems<num?>(items, asSet),
-        Iterable<String?>() => _freezeItems<String?>(items, asSet),
-        Iterable<bool?>() => _freezeItems<bool?>(items, asSet),
-        _ => _freezeItems<Object?>(items, asSet),
+        Iterable<int>() => _freezeItems<int>(items, asSet: asSet),
+        Iterable<double>() => _freezeItems<double>(items, asSet: asSet),
+        Iterable<num>() => _freezeItems<num>(items, asSet: asSet),
+        Iterable<String>() => _freezeItems<String>(items, asSet: asSet),
+        Iterable<bool>() => _freezeItems<bool>(items, asSet: asSet),
+        Iterable<int?>() => _freezeItems<int?>(items, asSet: asSet),
+        Iterable<double?>() => _freezeItems<double?>(items, asSet: asSet),
+        Iterable<num?>() => _freezeItems<num?>(items, asSet: asSet),
+        Iterable<String?>() => _freezeItems<String?>(items, asSet: asSet),
+        Iterable<bool?>() => _freezeItems<bool?>(items, asSet: asSet),
+        _ => _freezeItems<Object?>(items, asSet: asSet),
       };
     }
-    return _freezeItems<Object?>(items, asSet);
+    return _freezeItems<Object?>(items, asSet: asSet);
   }
 
-  Object _freezeItems<E>(List<Object?> items, bool asSet) => asSet
+  Object _freezeItems<E>(List<Object?> items, {required bool asSet}) => asSet
       ? Set<E>.unmodifiable(items.cast<E>())
       : List<E>.unmodifiable(items);
 
@@ -159,8 +161,9 @@ final class _CollectionWalker {
         stringKeys = false;
       }
       final result = _walkChild(value, key, depth + 1);
-      if (identical(result, nonJsonCollectionValue))
+      if (identical(result, nonJsonCollectionValue)) {
         return nonJsonCollectionValue;
+      }
       entries?[key] = result;
     }
     if (entries == null) return value;

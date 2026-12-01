@@ -642,17 +642,19 @@ SchemaError _collectionDepthError(
   CollectionDepthException? failure,
 ]) {
   if (failure != null) {
-    var value = context.value;
-    for (final (index, segment) in failure.path.indexed) {
-      value = switch (value) {
-        final Map map => map[segment],
-        final List list => list[segment as int],
-        _ => null,
-      };
+    if (failure.path.isEmpty && !identical(context.value, failure.value)) {
+      context = context.createChild(
+        name: context.name,
+        schema: context.schema,
+        value: failure.value,
+        omitPathSegment: true,
+      );
+    }
+    for (final (segment, value) in failure.path) {
       context = context.createChild(
         name: '$segment',
         schema: context.schema,
-        value: index == failure.path.length - 1 ? failure.value : value,
+        value: value,
       );
     }
   }

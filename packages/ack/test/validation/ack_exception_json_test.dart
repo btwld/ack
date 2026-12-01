@@ -39,7 +39,7 @@ void main() {
 
     expect(map, containsPair('cause', null));
     expect(error.toString(), isNot(contains(cause.message)));
-    final entry = ((json['validationError'] as List).single as Map);
+    final entry = (json['validationError'] as List).single as Map;
     for (final serialized in [map, entry]) {
       final child = (serialized['nestedErrors'] as List).single as Map;
       expect(child, containsPair('value', input));
