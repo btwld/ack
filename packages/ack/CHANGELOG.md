@@ -18,7 +18,8 @@
 
 ### Changed
 
-* Support `AckSchema.forGeneratedField` as a generated-code entry point.
+* Support `AckSchema.forGeneratedField<B, R>` as a generated-code entry point
+  returning `AckSchema<B, R>`.
 
 * Remove the `punycoder` and `unorm_dart` dependencies. Ack now has only
   `meta` and `collection` as runtime dependencies. Punycode conversion for
