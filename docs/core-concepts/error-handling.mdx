@@ -191,7 +191,10 @@ if (result.isFail) {
 
 ### `SchemaEncodeError`
 
-Raised when `encode()` or `safeEncode()` can't turn a runtime value back into its boundary form — for example, encoding a one-way `transform`, or a value that breaks a codec's invariant (such as a non-UTC `DateTime` for `Ack.datetime()`). Its `kind` field says which case occurred.
+Raised when an encoder cannot turn a runtime value into its boundary form,
+such as encoding through a one-way `transform`. Its `kind` identifies the
+failure. A codec runtime validation rule produces `SchemaValidationError`.
+For example, `Ack.datetime()` rejects a non-UTC `DateTime` with that type.
 
 ### Working with error types
 

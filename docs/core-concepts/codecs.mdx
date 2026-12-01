@@ -99,8 +99,10 @@ if (result.isOk) {
 Errors surface as typed [`SchemaError`](./error-handling.mdx) values:
 
 - `SchemaTransformError` — a `decode` function threw during parsing.
-- `SchemaEncodeError` — encoding failed (for example, a one-way `transform`, or a
-  runtime invariant violation such as a non-UTC `DateTime` for `Ack.datetime()`).
+- `SchemaEncodeError` — encoding failed, for example through a one-way
+  `transform`.
+- `SchemaValidationError` — a codec runtime rule failed, such as passing a
+  non-UTC `DateTime` to `Ack.datetime()`.
 
 An `Error` thrown by a `decode` (or `transform`) or `encode` function is a
 programming bug, not bad data, so it propagates out of `parse` / `safeParse` and
