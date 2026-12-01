@@ -4,6 +4,23 @@ import 'package:test/test.dart';
 void main() {
   group('StringSchemaExtensions', () {
     group('length', () {
+      for (final (name, schema, short, long) in [
+        ('minLength', Ack.string().minLength(2), false, true),
+        ('maxLength', Ack.string().maxLength(1), true, false),
+        ('length', Ack.string().length(1), true, false),
+      ]) {
+        test(
+          '$name counts Unicode code points like its JSON Schema export',
+          () {
+            final imported = Ack.fromJsonSchema(schema.toJsonSchema());
+            for (final (input, expected) in [('😀', short), ('😀a', long)]) {
+              expect(schema.safeParse(input).isOk, expected, reason: input);
+              expect(imported.safeParse(input).isOk, expected, reason: input);
+            }
+          },
+        );
+      }
+
       test('minLength should pass if string is long enough', () {
         final schema = StringSchema().minLength(5);
         final result = schema.safeParse('hello');

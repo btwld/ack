@@ -16,7 +16,9 @@ Applies a custom `Constraint<T>` that also implements `Validator<T>`. See the [C
 
 ## String constraints
 
-Apply these to [`Ack.string()`](./schemas.mdx#string) schemas.
+Apply these to [`Ack.string()`](./schemas.mdx#string) schemas. Length
+constraints count Unicode code points. For example, `😀` counts as one,
+and a base letter followed by a combining mark counts as two.
 
 ### `minLength(int min)`
 Requires at least `min` characters.

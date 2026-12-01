@@ -2,6 +2,10 @@
 
 ### Breaking
 
+* **Breaking:** String `minLength`, `maxLength`, and `length` count Unicode
+  code points, which matches JSON Schema. A supplementary character such as
+  `😀` counts as one.
+
 * **Breaking:** International hostname and email format checks no longer
   apply NFKC normalization by default. Pass `unicodeNormalizer: nfkc` from
   `package:unorm_dart` to `Ack.fromJsonSchema()` to keep the earlier

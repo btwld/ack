@@ -74,7 +74,7 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
       ComparisonConstraint<String>(
         type: ComparisonType.gte,
         threshold: _requireNonNegative(min, 'min'),
-        valueExtractor: (s) => s.length,
+        valueExtractor: (s) => s.runes.length,
         constraintKey: 'string_min_length',
         description: 'String must be at least $min characters.',
         customMessageBuilder: (value, extracted) =>
@@ -84,7 +84,7 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
       ComparisonConstraint<String>(
         type: ComparisonType.lte,
         threshold: _requireNonNegative(max, 'max'),
-        valueExtractor: (s) => s.length,
+        valueExtractor: (s) => s.runes.length,
         constraintKey: 'string_max_length',
         description: 'String must be at most $max characters.',
         customMessageBuilder: (value, extracted) =>
@@ -94,7 +94,7 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
       ComparisonConstraint<String>(
         type: ComparisonType.eq,
         threshold: _requireNonNegative(length, 'length'),
-        valueExtractor: (s) => s.length,
+        valueExtractor: (s) => s.runes.length,
         constraintKey: 'string_exact_length',
         description: 'String must be exactly $length characters.',
         customMessageBuilder: (value, extracted) =>
