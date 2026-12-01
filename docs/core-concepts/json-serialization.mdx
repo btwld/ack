@@ -41,7 +41,7 @@ void processApiResponse(String jsonString) {
 
   if (result.isOk) {
     // Structure and types are valid.
-    final validDataMap = result.getOrThrow();
+    final validDataMap = result.getOrThrow()!;
     print('Valid JSON received: $validDataMap');
 
     // Pass the validated map to your own model layer,
@@ -69,7 +69,7 @@ After successful validation, `result.getOrThrow()` returns a `Map<String, Object
 final result = userSchema.safeParse(jsonData);
 
 if (result.isOk) {
-  final validData = result.getOrThrow();
+  final validData = result.getOrThrow()!;
 
   // Option 1: Work directly with the validated Map
   final name = validData['name'] as String;
@@ -95,7 +95,7 @@ final jsonData = jsonDecode('{"name": "Alice", "email": "alice@example.com"}');
 final result = User.safeParse(jsonData);
 
 if (result.isOk) {
-  final user = result.getOrThrow();
+  final user = result.getOrThrow()!;
   print(user.name);  // typed String
   print(user.email); // typed String?
 }

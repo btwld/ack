@@ -1,3 +1,7 @@
+## Unreleased
+
+* Import the target validation extension in the README example.
+
 ## 2.0.0-beta.3
 
 ### Breaking

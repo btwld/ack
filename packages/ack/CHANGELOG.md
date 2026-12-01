@@ -18,6 +18,8 @@
 
 ### Fixed
 
+* Compile public Dart examples and correct nullable result access.
+
 * Show the actual JSON Schema export and explain unknown keyword handling.
 
 * Use a validation error’s message as Flutter form error text.

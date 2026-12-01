@@ -120,6 +120,7 @@ final jsonSchema = schema.toJsonSchemaBuilder(); // Includes format: date.
 ```dart
 import 'package:ack/ack.dart';
 import 'package:ack_json_schema_builder/ack_json_schema_builder.dart';
+import 'package:json_schema_builder/json_schema_builder.dart';
 
 // 1. Define schema
 final userSchema = Ack.object({

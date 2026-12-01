@@ -22,7 +22,7 @@ final result = userSchema.safeParse({
 });
 
 if (result.isOk) {
-  final validData = result.getOrThrow();
+  final validData = result.getOrThrow()!;
   print('Valid: ${validData['name']}');
 } else {
   print('Error: ${result.getError()}');
@@ -150,7 +150,7 @@ final userSchema = Ack.object({
 final result = userSchema.safeParse(data);
 
 if (result.isOk) {
-  final validData = result.getOrThrow();
+  final validData = result.getOrThrow()!;
 
   // Type cast when accessing
   final name = validData['name'] as String;

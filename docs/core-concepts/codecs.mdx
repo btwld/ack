@@ -119,8 +119,15 @@ Constraints added to a codec validate its **runtime** values, which the encoder
 may map to something else entirely, so they are enforced locally but not
 published: the export omits the keyword and `toSchemaModel().warnings` reports a
 `codec_runtime_constraint_not_exported` warning. Put rules the wire should
-advertise on the input schema instead — `Ack.string().minLength(5).codec(...)`
-exports `minLength: 5`, while `Ack.string().codec(...).minLength(5)` does not.
+advertise on the input schema. This codec exports `minLength: 5`.
+
+```dart
+final wireMinimumLength = Ack.string().minLength(5).codec<String>(
+  decode: (value) => value,
+  encode: (value) => value,
+);
+print(wireMinimumLength.toJsonSchema());
+```
 `Ack.duration()` is the exception: its boundary is the milliseconds its `min()`
 and `max()` already compare, so those constraints do export.
 
