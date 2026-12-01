@@ -21,6 +21,9 @@
 
 ### Fixed
 
+* Object and discriminated object constraints and refinements receive
+  validated runtime values during encoding, including coerced numbers and
+  typed nested collections.
 * `safeEncode` validates untyped list and map inputs, including collections
   from `jsonDecode`. Encode-time numeric coercion now works in nested schemas
   on both the VM and the web.

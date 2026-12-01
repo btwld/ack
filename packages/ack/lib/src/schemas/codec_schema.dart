@@ -153,7 +153,13 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
   SchemaResult<Boundary> encodeWithContext(
     Object value,
     SchemaContext context,
-  ) {
+  ) => _encodeCodec(value, context);
+
+  SchemaResult<Boundary> _encodeCodec(
+    Object value,
+    SchemaContext context, {
+    SchemaError? Function(Runtime)? checkRuntime,
+  }) {
     final encode = _encoder;
     if (encode == null) {
       return SchemaResult.fail(
@@ -164,6 +170,8 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
     final validated = validateRuntimeWithContext(value, context);
     if (validated.isFail) return SchemaResult.fail(validated.getError());
     final runtime = validated.getOrNull()!;
+    final error = checkRuntime?.call(runtime);
+    if (error != null) return SchemaResult.fail(error);
 
     final Object intermediate;
     try {

@@ -204,11 +204,38 @@ final class DiscriminatedObjectSchema<T extends Object>
     AckSchema<JsonMap, T> encodeThrough,
     T runtime,
     SchemaContext branchCtx,
-    String discValue,
-  ) {
+    String discValue, {
+    SchemaError? Function(T)? checkRuntime,
+  }) {
     final SchemaResult<JsonMap> encoded;
     try {
-      encoded = encodeThrough.encodeWithContext(runtime, branchCtx);
+      var branch = encodeThrough;
+      while (branch is DefaultSchema<JsonMap, T>) {
+        branch = branch.inner;
+      }
+      if (checkRuntime == null) {
+        encoded = branch.encodeWithContext(runtime, branchCtx);
+      } else if (branch case final ObjectSchema object) {
+        encoded = object._encodeObject(
+          runtime,
+          branchCtx,
+          checkRuntime: (map) => checkRuntime(map as T),
+        );
+      } else if (branch is CodecSchema<JsonMap, T>) {
+        encoded = branch._encodeCodec(
+          runtime,
+          branchCtx,
+          checkRuntime: checkRuntime,
+        );
+      } else {
+        // A boundary view returns its validated runtime from encode directly.
+        encoded = branch.encodeWithContext(runtime, branchCtx);
+        final map = encoded.getOrNull();
+        if (map != null) {
+          final error = checkRuntime(map as T);
+          if (error != null) return SchemaResult.fail(error);
+        }
+      }
     } catch (e, st) {
       _rethrowIfError(e, st);
 
@@ -468,16 +495,7 @@ final class DiscriminatedObjectSchema<T extends Object>
   SchemaResult<JsonMap> encodeWithContext(Object value, SchemaContext context) {
     final checked = _checkRuntimeType(value, context);
     if (checked.isFail) return SchemaResult.fail(checked.getError());
-    final typed = checked.getOrNull();
-    if (typed == null) return SchemaResult.ok(null);
-
-    // Encoding validates each branch below. Repeating the full runtime
-    // membership check here would execute branch callbacks an extra time.
-    final validated = applyConstraintsAndRefinements(typed, context);
-    if (validated.isFail) {
-      return SchemaResult.fail(validated.getError());
-    }
-    final runtime = validated.getOrNull();
+    final runtime = checked.getOrNull();
     if (runtime == null) return SchemaResult.ok(null);
 
     final mapRuntime = jsonMapOrNull(runtime);
@@ -499,7 +517,18 @@ final class DiscriminatedObjectSchema<T extends Object>
         operation: SchemaOperation.encode,
       );
 
-      final encoded = _encodeBranch(effective, runtime, branchCtx, discValue);
+      // Let the branch validate its runtime as it encodes to avoid running
+      // branch callbacks twice.
+      final encoded = _encodeBranch(
+        effective,
+        runtime,
+        branchCtx,
+        discValue,
+        checkRuntime: (value) {
+          final validated = applyConstraintsAndRefinements(value, context);
+          return validated.isFail ? validated.getError() : null;
+        },
+      );
       if (encoded.isFail) return SchemaResult.fail(encoded.getError());
       final boundary = encoded.getOrNull();
       if (boundary != null) {
@@ -517,6 +546,8 @@ final class DiscriminatedObjectSchema<T extends Object>
     // runtime validation. Require exactly one branch to validate and encode;
     // reject a runtime that matches more than one branch instead of silently
     // picking the first.
+    final validated = applyConstraintsAndRefinements(runtime, context);
+    if (validated.isFail) return SchemaResult.fail(validated.getError());
     final errors = <SchemaError>[];
     JsonMap? matchedBoundary;
     String? matchedDiscValue;
