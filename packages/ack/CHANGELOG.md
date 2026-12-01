@@ -28,6 +28,9 @@
   collections from `jsonDecode`, and apply numeric coercions in nested schemas
   on both the VM and the web.
 * Discriminated object encoding accepts untyped nested maps with string keys.
+* Encoding through an `anyOf` branch applies its constraints and normalizers
+  in declaration order. For example, `Ack.string().minLength(2).trim()`
+  encodes `' x '` as `'x'`.
 
 * Report a nonproductive JSON Schema reference cycle at the `$ref` that
   closes it. The diagnostic pointer no longer names a `$ref` on the schema

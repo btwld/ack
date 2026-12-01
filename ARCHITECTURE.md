@@ -48,7 +48,7 @@ The concrete Is/Has rule annotations form the rule API. The deprecated
 beta namespace and its generic metadata were removed. The generator reads
 the concrete annotation type and each rule’s named fields.
 
-Replaces: [beta rule annotations](#is-has-rule-annotations-superseded).
+Replaces: [beta rule annotations](#ishas-rule-annotations-superseded).
 
 ## Is/Has rule annotations (superseded)
 
@@ -197,4 +197,4 @@ so generation shares an API without a separately versioned annotations package.
 Namespacing avoids the former top-level format and constraint-name collisions,
 at the cost of a source migration for 1.x users.
 
-Replacement: [Is/Has rule annotations](#ishas-rule-annotations).
+Replacement: [Is/Has rule annotations](#ishas-rule-annotations-superseded).

@@ -126,4 +126,10 @@ void main() {
       },
     );
   });
+
+  test('anyOf preserves constraint and normalizer order when encoding', () {
+    final schema = Ack.anyOf([Ack.string().minLength(2).trim(), Ack.integer()]);
+
+    expect(schema.safeEncode(' x ').getOrThrow(), 'x');
+  });
 }
