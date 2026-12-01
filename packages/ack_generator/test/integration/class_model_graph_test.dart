@@ -1240,6 +1240,26 @@ final class Address with _\$AddressAck {
     );
   });
 
+  test('reports invalid rule arguments on the annotated field', () async {
+    for (final (type, annotation, diagnostic) in [
+      ('int', '@HasMin(0.5)', 'Use an integer argument on an int field.'),
+      ('String', '@HasMinLength(-1)', 'The length must be nonnegative.'),
+      ('List<String>', '@HasMaxItems(-1)', 'The count must be nonnegative.'),
+      ('String', "@HasMatch('(')", 'invalid @HasMatch regular expression'),
+    ]) {
+      await _expectFailure(
+        '''
+@Schemable()
+final class User with _\$UserAck {
+  const User({$annotation required this.value});
+  final $type value;
+}
+''',
+        ['User.value', diagnostic],
+      );
+    }
+  });
+
   test(
     'rejects invalid rule annotations on mismatched field types or values',
     () async {

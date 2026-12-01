@@ -10,6 +10,9 @@
 
 ### Fixed
 
+* Report invalid rule arguments on the annotated field, including non-integer
+  arguments on integer fields, negative lengths, and invalid regular expressions.
+
 * Derive UpperCamelCase model names for inline objects under snake_case keys.
 
 * Qualify references to class statics in generated constructor defaults.

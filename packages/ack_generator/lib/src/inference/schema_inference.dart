@@ -107,6 +107,7 @@ final class AckSchemaInference {
         (_core(scalarType, 'int') ||
             _core(scalarType, 'double') ||
             _core(scalarType, 'num'));
+    final isInteger = scalarType is InterfaceType && _core(scalarType, 'int');
     final isString = scalarType is InterfaceType && _core(scalarType, 'String');
     final itemConstraints = <String>[];
     final setConstraints = <String>[];
@@ -142,17 +143,17 @@ final class AckSchemaInference {
         case 'HasMin':
           _require(declaration, type, annotation, isNumeric, '@HasMinLength');
           addScalarConstraint(
-            '.min(${_number(declaration, annotation, value, 'min')})',
+            '.min(${_number(declaration, annotation, value, 'min', requireInteger: isInteger)})',
           );
         case 'HasMax':
           _require(declaration, type, annotation, isNumeric, '@HasMaxLength');
           addScalarConstraint(
-            '.max(${_number(declaration, annotation, value, 'max')})',
+            '.max(${_number(declaration, annotation, value, 'max', requireInteger: isInteger)})',
           );
         case 'IsMultipleOf':
           _require(declaration, type, annotation, isNumeric, 'numeric field');
           addScalarConstraint(
-            '.multipleOf(${_number(declaration, annotation, value, 'divisor')})',
+            '.multipleOf(${_number(declaration, annotation, value, 'divisor', requireInteger: isInteger)})',
           );
         case 'IsPositive':
           _require(declaration, type, annotation, isNumeric, 'numeric field');
@@ -162,15 +163,27 @@ final class AckSchemaInference {
           addScalarConstraint('.negative()');
         case 'HasMinLength':
           _require(declaration, type, annotation, isString, '@HasMin');
-          addScalarConstraint('.minLength(${_int(value, 'length')})');
+          addScalarConstraint(
+            '.minLength(${_nonNegativeInt(declaration, annotation, value, 'length')})',
+          );
         case 'HasMaxLength':
           _require(declaration, type, annotation, isString, '@HasMax');
-          addScalarConstraint('.maxLength(${_int(value, 'length')})');
+          addScalarConstraint(
+            '.maxLength(${_nonNegativeInt(declaration, annotation, value, 'length')})',
+          );
         case 'HasMatch':
           _require(declaration, type, annotation, isString, 'String field');
-          addScalarConstraint(
-            '.matches(${dartStringLiteral(value.getField('pattern')!.toStringValue()!)})',
-          );
+          final pattern = value.getField('pattern')!.toStringValue()!;
+          try {
+            RegExp(pattern);
+          } on FormatException catch (error) {
+            throw InvalidGenerationSource(
+              '${_qualifiedName(declaration)} has an invalid @HasMatch '
+              'regular expression: ${error.message}',
+              element: declaration,
+            );
+          }
+          addScalarConstraint('.matches(${dartStringLiteral(pattern)})');
         case 'IsNotEmpty':
           _require(
             declaration,
@@ -225,7 +238,9 @@ final class AckSchemaInference {
             isCollection,
             'List or Set field',
           );
-          addCollectionConstraint('.minItems(${_int(value, 'count')})');
+          addCollectionConstraint(
+            '.minItems(${_nonNegativeInt(declaration, annotation, value, 'count')})',
+          );
         case 'HasMaxItems':
           _require(
             declaration,
@@ -234,7 +249,9 @@ final class AckSchemaInference {
             isCollection,
             'List or Set field',
           );
-          addCollectionConstraint('.maxItems(${_int(value, 'count')})');
+          addCollectionConstraint(
+            '.maxItems(${_nonNegativeInt(declaration, annotation, value, 'count')})',
+          );
         case 'HasUniqueItems':
           _require(
             declaration,
@@ -355,21 +372,43 @@ final class AckSchemaInference {
 
   String _ack(String symbol) => qualifySymbol(ackPrefix, symbol);
 
-  int _int(DartObject value, String name) =>
-      value.getField(name)!.toIntValue()!;
-
-  String _number(
+  int _nonNegativeInt(
     Element declaration,
     String annotation,
     DartObject value,
     String name,
   ) {
+    final argument = value.getField(name)!.toIntValue()!;
+    if (argument < 0) {
+      throw InvalidGenerationSource(
+        '${_qualifiedName(declaration)} has $annotation($argument). '
+        'The $name must be nonnegative.',
+        element: declaration,
+      );
+    }
+    return argument;
+  }
+
+  String _number(
+    Element declaration,
+    String annotation,
+    DartObject value,
+    String name, {
+    required bool requireInteger,
+  }) {
     final field = value.getField(name)!;
     final number = (field.toIntValue() ?? field.toDoubleValue())!;
     if (!number.isFinite) {
       throw InvalidGenerationSource(
         '${_qualifiedName(declaration)} has '
         '$annotation($number); the value must be a finite number.',
+        element: declaration,
+      );
+    }
+    if (requireInteger && number is! int) {
+      throw InvalidGenerationSource(
+        '${_qualifiedName(declaration)} has $annotation($number). '
+        'Use an integer argument on an int field.',
         element: declaration,
       );
     }
