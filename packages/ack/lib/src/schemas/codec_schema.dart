@@ -151,7 +151,7 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
   @override
   @protected
   SchemaResult<Boundary> encodeWithContext(
-    Runtime value,
+    Object value,
     SchemaContext context,
   ) {
     final encode = _encoder;

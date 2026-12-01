@@ -465,7 +465,7 @@ final class DiscriminatedObjectSchema<T extends Object>
 
   @override
   @protected
-  SchemaResult<JsonMap> encodeWithContext(T value, SchemaContext context) {
+  SchemaResult<JsonMap> encodeWithContext(Object value, SchemaContext context) {
     final checked = _checkRuntimeType(value, context);
     if (checked.isFail) return SchemaResult.fail(checked.getError());
     final typed = checked.getOrNull();
