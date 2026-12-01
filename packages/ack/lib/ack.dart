@@ -4,10 +4,10 @@
 /// with a fluent API for runtime data validation and transformation.
 library;
 
-// Main API
-export 'src/ack.dart';
 // Model annotations
 export 'annotations.dart';
+// Main API
+export 'src/ack.dart';
 // Common types
 export 'src/common_types.dart' show JsonMap;
 // Constraints
