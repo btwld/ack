@@ -118,7 +118,13 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
           element: element,
         );
       }
-      _validateStaticSchema(element);
+      if (element.getGetter('schema') case final getter? when getter.isStatic) {
+        _validateStaticSchema(
+          element,
+          getter,
+          '${_facadeName(element, options)}.schema',
+        );
+      }
       await _buildObject(element, options: options);
     }
     _rejectRecursiveClassFirstGraphs();
@@ -231,22 +237,49 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
   ///
   /// The facade is generated in this build, so the type is checked only once
   /// it resolves.
-  void _validateStaticSchema(ClassElement element) {
-    final getter = element.getGetter('schema');
-    if (getter == null ||
-        !getter.isStatic ||
-        containsInvalidType(getter.returnType)) {
-      return;
+  void _validateStaticSchema(
+    ClassElement element,
+    GetterElement getter,
+    String facadeSchema,
+  ) {
+    final type = getter.returnType;
+    if (containsInvalidType(type)) return;
+    if (type is DynamicType) {
+      final resolved = inputResolved!;
+      final declaration = propertyDeclaration(getter);
+      final node = declarationNode(resolved, declaration);
+      final inferred = switch (node) {
+        VariableDeclaration(parent: VariableDeclarationList(type: null)) ||
+        MethodDeclaration(returnType: null) => true,
+        _ => false,
+      };
+      if (inferred &&
+          declarationExpression(
+                resolved,
+                declaration,
+              )?.unParenthesized.toSource() ==
+              facadeSchema) {
+        return;
+      }
     }
-    final runtime = ackSchemaRuntimeType(getter.returnType);
-    if (runtime != null &&
-        sameTypeIgnoringNullability(runtime, element.thisType)) {
+
+    final arguments = ackSchemaTypeArguments(type);
+    final provider = element.library.typeProvider;
+    final jsonMap = provider.mapType(
+      provider.stringType,
+      provider.objectQuestionType,
+    );
+    if (type.nullabilitySuffix == NullabilitySuffix.none &&
+        arguments != null &&
+        element.library.typeSystem.isSubtypeOf(arguments.boundary, jsonMap) &&
+        arguments.runtime.nullabilitySuffix == NullabilitySuffix.none &&
+        sameTypeIgnoringNullability(arguments.runtime, element.thisType)) {
       return;
     }
     throw InvalidGenerationSource(
-      '${element.name}.schema must be an AckSchema<Map<String, Object?>, '
-      '${element.name}>; it produces '
-      '${runtime?.getDisplayString() ?? 'an untyped value'}.',
+      '${element.name}.schema must be a non-nullable '
+      'AckSchema<Map<String, Object?>, ${element.name}>. '
+      'Its declared type is ${type.getDisplayString()}.',
       element: getter,
     );
   }
@@ -269,7 +302,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     if (member is GetterElement &&
         element.getSetter('schema')?.isStatic != true &&
         expression?.unParenthesized.toSource() == facadeSchema) {
-      // The facade in a clean build has no resolved type yet.
+      _validateStaticSchema(element, member, facadeSchema);
       return;
     }
 

@@ -375,8 +375,9 @@ final class Habit with _$HabitAck {
       errors,
       contains(
         contains(
-          'Habit.schema must be an AckSchema<Map<String, Object?>, Habit>; '
-          'it produces String.',
+          'Habit.schema must be a non-nullable '
+          'AckSchema<Map<String, Object?>, Habit>. '
+          'Its declared type is StringSchema.',
         ),
       ),
     );

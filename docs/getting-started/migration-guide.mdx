@@ -19,6 +19,7 @@ This guide summarizes **what exists in Ack today**, **what changed in 1.7 and 2.
 | JSON Schema properties that cannot become distinct Dart fields, such as `@id` and `id` | `2.0.0` | Automatic generation uses a validated value model. Read the original keys from `model.value`, or define a class-first model with `@AckKey` for typed fields. |
 | A JSON Schema property whose wire spelling matches its model name, such as `Model` | `2.0.0` | Regenerate and use the typed field, such as `model.model`, when the derived Dart name is valid. |
 | Class-owned schema refinements | `2.0.0` | Generated helpers and nested fields now enforce them. Compose `ModelSchema.schema` explicitly when you need the raw generated rules. |
+| A nullable class-owned `schema` or one with a boundary wider than a JSON map | `2.0.0` | Declare a non-nullable `AckSchema<Map<String, Object?>, Model>` or a subtype. Use `ModelSchema.schema` as the base for class-owned refinements. |
 | Schema-first fields using snake_case or another wire spelling | `2.0.0` | Regenerate and use the lowerCamelCase Dart names in field accesses, constructors and `copyWith`. JSON keys keep their original spelling. |
 | The direct `ackModelBuilder` factory | `2.0.0` | Use the shared `ack_generator:ack_generator` builder with source_gen’s combining builder. |
 | Generated `Set<T>` fields that previously accepted duplicate JSON items | `2.0.0` | Remove duplicates or use `List<T>` when duplicates must be accepted. Exported schemas now include `uniqueItems: true` for these fields. |

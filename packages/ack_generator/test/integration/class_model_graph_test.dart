@@ -80,6 +80,25 @@ class Base {
     );
   });
 
+  test('rejects class-owned schemas with an incompatible shape', () async {
+    for (final declaration in [
+      'static final AckSchema<Object, Box> schema = BoxSchema.schema;',
+      'static AckSchema<Map<String, Object?>, Box>? get schema => BoxSchema.schema;',
+    ]) {
+      await _expectFailure(
+        '''
+@Schemable()
+final class Box with _\$BoxAck {
+  const Box({required this.id});
+  final int id;
+  $declaration
+}
+''',
+        ['Box.schema', 'non-nullable', 'AckSchema<Map<String, Object?>, Box>'],
+      );
+    }
+  });
+
   for (final (owner, baseSchema, branchSchema) in [
     (
       'Shape',
