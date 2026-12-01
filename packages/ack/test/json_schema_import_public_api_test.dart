@@ -22,6 +22,16 @@ Future<ProcessResult> _compileFixture(String name) {
 }
 
 void main() {
+  test('both annotation entry points hide the rule base type', () async {
+    final result = await _compileFixture('rule_base_hidden');
+    expect(result.exitCode, isNot(0));
+    expect(
+      RegExp("'AckRule' isn't a type").allMatches(result.stderr as String),
+      hasLength(2),
+      reason: result.stderr as String,
+    );
+  });
+
   test('context path plumbing is hidden from clients', () async {
     final result = await _compileFixture('transparent_context_hidden');
     expect(result.exitCode, isNot(0));

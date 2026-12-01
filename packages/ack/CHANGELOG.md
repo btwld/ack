@@ -5,6 +5,9 @@
 
 ### Breaking
 
+* **Breaking:** Both public annotation entry points export the same concrete
+  rules. The base `AckRule` type is internal.
+
 * **Breaking:** Built-in constraint keys now use snake_case. Update code
   that matches the former dotted string, list, number, or integer keys.
 

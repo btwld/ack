@@ -74,7 +74,6 @@ void main() {
     ];
 
     expect(values, hasLength(24));
-    expect(values.skip(2), everyElement(isA<ack.AckRule>()));
     expect(AckUnknownPropertyPolicy.values, hasLength(3));
   });
 
@@ -126,7 +125,7 @@ void main() {
       const contact = Contact(Email('ada@example.com'));
       const schemable = ack.Schemable(name: 'Contact');
       const key = ack.AckKey('email_address');
-      const rules = <ack.AckRule>[
+      const rules = <Object>[
         ack.IsOptional(),
         ack.IsRequired(),
         ack.IsNotNull(),

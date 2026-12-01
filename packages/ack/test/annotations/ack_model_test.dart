@@ -1,4 +1,5 @@
 import 'package:ack/annotations.dart';
+import 'package:ack/src/annotations/constraints.dart' show AckRule;
 import 'package:test/test.dart';
 
 void main() {
