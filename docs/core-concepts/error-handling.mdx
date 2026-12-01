@@ -232,7 +232,7 @@ In a `TextFormField` validator, return the error string directly:
 validator: (value) {
   final result = someSchema.safeParse(value);
   if (result.isFail) {
-    return result.getError().toString();
+    return result.getError().message;
   }
   return null;
 }

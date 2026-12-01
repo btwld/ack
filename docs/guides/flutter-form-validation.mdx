@@ -77,7 +77,7 @@ class _SignUpFormState extends State<SignUpForm> {
               final result = _usernameSchema.safeParse(value);
               // Return the error message if validation fails
               // See: [Error Handling](../core-concepts/error-handling.mdx)
-              return result.isFail ? result.getError().toString() : null;
+              return result.isFail ? result.getError().message : null;
             },
             autovalidateMode: AutovalidateMode.onUserInteraction,
           ),
@@ -90,7 +90,7 @@ class _SignUpFormState extends State<SignUpForm> {
             keyboardType: TextInputType.emailAddress,
             validator: (value) {
               final result = _emailSchema.safeParse(value);
-              return result.isFail ? result.getError().toString() : null;
+              return result.isFail ? result.getError().message : null;
             },
             autovalidateMode: AutovalidateMode.onUserInteraction,
           ),
@@ -103,7 +103,7 @@ class _SignUpFormState extends State<SignUpForm> {
             obscureText: true,
             validator: (value) {
               final result = _passwordSchema.safeParse(value);
-              return result.isFail ? result.getError().toString() : null;
+              return result.isFail ? result.getError().message : null;
             },
             autovalidateMode: AutovalidateMode.onUserInteraction,
           ),
@@ -146,7 +146,7 @@ class _SignUpFormState extends State<SignUpForm> {
 }
 ```
 
-Key steps: define an `AckSchema` per field; in `TextFormField.validator`, call `schema.safeParse(value)` and return `result.getError().toString()` on failure; trigger full-form validation via `_formKey.currentState!.validate()`; set `autovalidateMode: AutovalidateMode.onUserInteraction` for real-time feedback. Pass `message:` inside the schema definition for [custom error messages](../core-concepts/error-handling.mdx#custom-error-messages).
+Key steps: define an `AckSchema` per field; in `TextFormField.validator`, call `schema.safeParse(value)` and return `result.getError().message` on failure; trigger full-form validation via `_formKey.currentState!.validate()`; set `autovalidateMode: AutovalidateMode.onUserInteraction` for real-time feedback. Pass `message:` inside the schema definition for [custom error messages](../core-concepts/error-handling.mdx#custom-error-messages).
 
 ## Real-time validation with `TextField`
 
@@ -187,7 +187,7 @@ class _RealtimeValidationFieldState extends State<RealtimeValidationField> {
       final result = _emailSchema.safeParse(text);
       // Update the error state variable, triggering a rebuild
       setState(() {
-        _emailErrorText = result.isFail ? result.getError().toString() : null;
+        _emailErrorText = result.isFail ? result.getError().message : null;
       });
     } else {
       // Clear error if field becomes empty

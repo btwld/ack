@@ -18,6 +18,8 @@
 
 ### Fixed
 
+* Use a validation error’s message as Flutter form error text.
+
 * Show field-level validation output in the quickstart and package example.
 
 * Document that a non-UTC datetime fails with `SchemaValidationError`.
