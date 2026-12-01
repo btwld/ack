@@ -118,6 +118,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
           element: element,
         );
       }
+      _validateStaticSchema(element);
       await _buildObject(element, options: options);
     }
     _rejectRecursiveClassFirstGraphs();
@@ -192,7 +193,6 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
       );
     }
     _rejectRedirectingFactory(element);
-    _validateStaticSchema(element);
     _validateStaticFromJson(element);
     _requireFinalConcreteClass(element);
     if (_jsonSerializableChecker.hasAnnotationOfExact(element)) {
@@ -248,6 +248,34 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
       '${element.name}>; it produces '
       '${runtime?.getDisplayString() ?? 'an untyped value'}.',
       element: getter,
+    );
+  }
+
+  void _validateUnionStaticSchema(ClassElement element, _ModelOptions options) {
+    final getter = element.getGetter('schema');
+    final method = element.getMethod('schema');
+    final member = switch ((getter, method)) {
+      (final getter?, _) when getter.isStatic => getter,
+      (_, final method?) when method.isStatic => method,
+      _ => null,
+    };
+    if (member == null) return;
+
+    final facadeSchema = '${_facadeName(element, options)}.schema';
+    final expression = declarationExpression(
+      inputResolved!,
+      propertyDeclaration(member),
+    );
+    if (member is GetterElement &&
+        expression?.unParenthesized.toSource() == facadeSchema) {
+      _validateStaticSchema(element);
+      return;
+    }
+
+    throw InvalidGenerationSource(
+      '${element.name}.schema must directly expose $facadeSchema '
+      'in a sealed union. Validate at the union level or use a non-union model.',
+      element: propertyDeclaration(member),
     );
   }
 
@@ -340,6 +368,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     _requireMixin(base);
     _rejectGeneratedMemberCollisions(base, includeValueMembers: false);
     final baseOptions = _options(base)!;
+    _validateUnionStaticSchema(base, baseOptions);
     final discriminatorKey = baseOptions.discriminatorKey!;
     if (discriminatorKey.isEmpty) {
       throw InvalidGenerationSource(
@@ -406,6 +435,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
           element: branch,
         );
       }
+      _validateUnionStaticSchema(branch, branchOptions);
       final value = branchOptions.discriminatorValue ?? branch.name!;
       final prior = valueOwners[value];
       if (prior != null) {

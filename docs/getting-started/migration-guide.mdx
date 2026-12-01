@@ -6,6 +6,12 @@ This guide summarizes **what exists in Ack today**, **what changed in 1.7 and 2.
 
 ---
 
+## Beta.3 to 2.0: generated models
+
+| Affected code | Changed in | Migration |
+| --- | --- | --- |
+| A custom static `schema` on a class-first sealed union base or branch | `2.0.0` | Expose the generated facade's `schema` directly. Apply custom validation at the union level or use a non-union model. |
+
 ## Beta.2 to beta.3: `Is…`/`Has…` rule annotations
 
 2.0.0-beta.3 replaces the `Validate` namespace with top-level rule

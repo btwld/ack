@@ -484,12 +484,14 @@ final class OptionalCollections with _$OptionalCollectionsAck {
 @Schemable(discriminatorKey: 'type')
 sealed class Pet with _$PetAck {
   const Pet({required this.id});
+  static final schema = PetSchema.schema;
   final String id;
 }
 
-@Schemable(discriminatorValue: 'cat')
+@Schemable(discriminatorValue: 'cat', schemaName: 'PetCatSchema')
 final class Cat extends Pet with _$CatAck {
   const Cat({required super.id, required this.lives});
+  static get schema => PetCatSchema.schema;
   final int lives;
 }
 
@@ -1182,7 +1184,7 @@ void main() {
     expect(dog, isA<Dog>());
     expect(dog.toJson(), {'type': 'Dog', 'id': 'd1', 'breed': 'lab'});
     expect((cat as Cat).copyWith(lives: 8).id, 'c1');
-    final direct = CatSchema.parse({'id': 'c2', 'lives': 7});
+    final direct = PetCatSchema.parse({'id': 'c2', 'lives': 7});
     expect(direct.toJson(), {'type': 'cat', 'id': 'c2', 'lives': 7});
     expect(PetSchema.safeParse({'id': 'c2', 'lives': 7}).isFail, isTrue);
   });

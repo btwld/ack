@@ -2,6 +2,10 @@
 
 ### Breaking
 
+* **Breaking:** Class-first sealed union bases and branches may declare a
+  static `schema` only as a direct alias of their generated facade's schema.
+  Apply custom validation at the union level or use a non-union model.
+
 * **Breaking:** Use the configured shared part builder instead of the
   generator's old direct `ackModelBuilder` export.
 

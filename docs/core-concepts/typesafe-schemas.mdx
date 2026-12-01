@@ -558,6 +558,12 @@ raw generated schema when declaring `Model.schema` with refinements.
 
 ### Class-first unions
 
+The sealed base and its branches may expose a static `schema` only as a
+direct alias of their generated facade's `schema`, such as
+`static final schema = PetSchema.schema;`. Apply custom validation to the
+union schema where you use it, or use a non-union model for a class-owned
+schema with refinements.
+
 Every branch inherits the sealed base’s `caseStyle` by default, including
 branches with `@Schemable(discriminatorValue: ...)`. Set a branch’s own
 `caseStyle` to override the base. Use `AckCaseStyle.none` to preserve the

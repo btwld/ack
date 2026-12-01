@@ -51,6 +51,42 @@ part 'model.g.dart';
 ''';
 
 void main() {
+  for (final (owner, baseSchema, branchSchema) in [
+    (
+      'Shape',
+      'static final schema = ShapeSchema.schema.refine((_) => false);',
+      '',
+    ),
+    (
+      'Range',
+      '',
+      'static final schema = RangeSchema.schema.refine((r) => r.lo <= r.hi);',
+    ),
+  ]) {
+    test('rejects a custom schema on union member $owner', () async {
+      await _expectFailure(
+        '''
+@Schemable(discriminatorKey: 'kind')
+sealed class Shape with _\$ShapeAck {
+  const Shape();
+  $baseSchema
+}
+
+final class Range extends Shape with _\$RangeAck {
+  const Range({required this.lo, required this.hi});
+  final int lo;
+  final int hi;
+  $branchSchema
+}
+''',
+        [
+          '$owner.schema must directly expose ${owner}Schema.schema',
+          'Validate at the union level or use a non-union model.',
+        ],
+      );
+    });
+  }
+
   test('rejects a JsonConverter on a field or class', () async {
     const converter = '''
 final class UriText implements JsonConverter<Uri, String> {
