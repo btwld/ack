@@ -1,6 +1,6 @@
 ## Unreleased
 
-- Document the stable URI, list, string length, date codec, constraint error,
+* Document the stable URI, list, string length, date codec, constraint error,
   and JSON Schema export behavior in the guides and agent skills.
 * List the MCP adapter among the related packages.
 
@@ -28,6 +28,8 @@
 * Show the root schema error name and JSON Pointer in the error-handling guide.
 
 * Compile public Dart examples and correct nullable result access.
+* Check every public Dart fence and correct examples for optional fields, JSON
+  encoding, custom constraints, nested models, and Flutter form submission.
 
 * Show the actual JSON Schema export and explain unknown keyword handling.
 

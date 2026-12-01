@@ -4,7 +4,7 @@ title: Codecs
 
 Your API sends a timestamp as an ISO string, but your code wants a `DateTime`. A codec handles that round-trip: it validates the incoming string, decodes it into the Dart type you actually use, and encodes it back when you send data out.
 
-```dart
+```dart compile=body
 final when = Ack.datetime(); // CodecSchema<String, DateTime>
 
 final dt = when.parse('2026-01-01T00:00:00Z'); // decode: String -> DateTime
@@ -35,7 +35,7 @@ Ack ships codecs for the most common boundary conversions:
 | `Ack.uri()` | `String` ↔ `Uri` | absolute URI (scheme + host) |
 | `Ack.duration()` | milliseconds `int` ↔ `Duration` | whole milliseconds |
 
-```dart
+```dart compile=body
 final schema = Ack.object({
   'startsAt': Ack.datetime(),
   'website': Ack.uri(),
@@ -63,7 +63,7 @@ preserved.
 
 Create a codec from any input schema with `Ack.codec(...)`, providing a `decode` function (boundary → runtime) and an `encode` function (runtime → boundary):
 
-```dart
+```dart compile=body
 final csv = Ack.codec<String, String, List<String>>(
   input: Ack.string(),
   decode: (s) => s.split(','),
@@ -78,7 +78,7 @@ The three type arguments are the boundary type, the input schema's runtime type,
 
 Call `.codec<R>(...)` on an existing schema to add a reversible conversion:
 
-```dart
+```dart compile=body
 final trimmed = Ack.string().codec<String>(
   decode: (s) => s.trim(),
   encode: (s) => s,
@@ -89,7 +89,7 @@ final trimmed = Ack.string().codec<String>(
 
 Use `encode` (throws on failure) or `safeEncode` (returns a `SchemaResult`):
 
-```dart
+```dart compile=body
 final result = Ack.datetime().safeEncode(DateTime.utc(2026));
 if (result.isOk) {
   print(result.getOrThrow()); // 2026-01-01T00:00:00.000Z
@@ -121,7 +121,7 @@ published: the export omits the keyword and `toSchemaModel().warnings` reports a
 `codec_runtime_constraint_not_exported` warning. Put rules the wire should
 advertise on the input schema. This codec exports `minLength: 5`.
 
-```dart
+```dart compile=body
 final wireMinimumLength = Ack.string().minLength(5).codec<String>(
   decode: (value) => value,
   encode: (value) => value,

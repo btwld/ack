@@ -19,7 +19,7 @@ siblings are applied as in draft 2020-12. Draft-4 boolean `exclusiveMinimum`
 and `exclusiveMaximum` values are rejected, and Draft-4 `integer` rejects `1.0`
 where this importer accepts it.
 
-```dart
+```dart compile=body
 import 'package:ack/ack.dart';
 
 final AckSchema<Object, Object> schema = Ack.fromJsonSchema({
@@ -53,7 +53,7 @@ exporter or dependency on a Flutter runtime.
 
 You can import an existing export directly:
 
-```dart
+```dart compile=library
 final document = Ack.object({'name': Ack.string()}).toJsonSchema();
 final AckSchema<Object, Object> schema = Ack.fromJsonSchema(document);
 final exportedAgain = schema.toJsonSchema();
@@ -79,7 +79,7 @@ Draft 2020-12 format suite (`date-time`, `date`, `time`, `duration`, `email`,
 `relative-json-pointer`, `regex`) as well as standard numeric format bounds
 (`int32`, `int64`, `uint32`, `uint64`, `float`, `double`):
 
-```dart
+```dart compile=body
 final timestamp = Ack.fromJsonSchema(
   {'type': 'string', 'format': 'date-time'},
   assertFormats: true,
@@ -105,7 +105,7 @@ that `xn--` A-labels are checked for normalized form only when a normalizer is
 given. For full IDNA normalization of international names, pass an NFKC
 function as `unicodeNormalizer`, for example from `package:unorm_dart`:
 
-```dart
+```dart compile=body
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 final host = Ack.fromJsonSchema(
@@ -171,7 +171,7 @@ base is provided, the importer uses `ack-import:///root.json`. The importer
 never reads files or fetches URLs (standard `https://json-schema.org/draft/2020-12/...`
 meta-schemas are bundled offline).
 
-```dart
+```dart compile=library
 final AckSchema<Object, Object> schema = Ack.fromJsonSchema(
   {r'$ref': r'types.json#/$defs/message'},
   baseUri: Uri.parse('https://example.com/protocol/root.json'),
@@ -219,7 +219,7 @@ targets:
 `part '<name>.schema.g.dart';`), which `ack_generator:ack_generator` compiles
 in the same `dart run build_runner build` pass:
 
-```dart
+```dart compile=person-schema
 import 'person.schema.dart';
 
 final person = Person.parse({'name': 'Ada', 'age': 36});
@@ -244,7 +244,7 @@ When a value fails a keyword of an imported schema, the error is a
 `JsonSchemaValidationError`. It names the failing keyword and locates it in the
 source schema, so callers do not parse the message:
 
-```dart
+```dart compile=body
 final schema = Ack.fromJsonSchema({
   'properties': {
     'tags': {
@@ -281,7 +281,7 @@ empty when the root schema is `false`.
 
 The existing bridge works in both directions:
 
-```dart
+```dart compile=library
 import 'package:ack/ack.dart';
 import 'package:ack_json_schema_builder/ack_json_schema_builder.dart';
 import 'package:json_schema_builder/json_schema_builder.dart' as jsb;
@@ -311,7 +311,7 @@ and the full upstream JSON Schema Draft 2020-12 test suite passes offline.
 
 Call `toJsonSchema()` on any `AckSchema` instance. This is the same generic Draft-7 renderer used by `schema.toSchemaModel().toJsonSchema()`.
 
-```dart
+```dart compile=schema-export
 import 'dart:convert';
 
 import 'package:ack/ack.dart';
@@ -352,7 +352,7 @@ void main() {
 
 Use `toSchemaModel()` for a reusable, target-independent view of an Ack schema:
 
-```dart
+```dart compile=exported-model
 final model = userSchema.toSchemaModel();
 final jsonSchemaMap = model.toJsonSchema();
 
@@ -556,7 +556,7 @@ The nested nullable-union shape is intentional for generic Draft-7 output and ma
 
 Use the generated JSON Schema map within a larger API documentation structure.
 
-```dart
+```dart compile=api-specification
 // Assume you have a function to build the full API spec
 Map<String, dynamic> buildApiSpecification() {
   final userJsonSchema = userSchema.toJsonSchema();
@@ -599,7 +599,7 @@ This keeps your validation logic and API documentation in one place.
 
 Add descriptions and metadata to your schemas for better documentation:
 
-```dart
+```dart compile=library
 final userSchema = Ack.object({
   'id': Ack.string().uuid().describe('Unique user identifier'),
   'name': Ack.string().minLength(1).describe('User\'s full name'),
@@ -615,7 +615,7 @@ final jsonSchema = userSchema.toJsonSchema();
 
 Schemas with default values include them in the generated JSON Schema:
 
-```dart
+```dart compile=library
 enum Theme { light, dark }
 
 final configSchema = Ack.object({
@@ -632,7 +632,7 @@ final jsonSchema = configSchema.toJsonSchema();
 
 JSON Schema generation works with all Ack schema types:
 
-```dart
+```dart compile=complex-schema
 // Union types
 final mixedValueSchema = Ack.anyOf([
   Ack.string(),

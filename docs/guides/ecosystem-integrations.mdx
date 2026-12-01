@@ -14,7 +14,7 @@ Reuse an `AckSchema` (or a `@Schemable()` model's `Model.schema`) across Ack's o
 
 ## 1. Define a Model or Schema Once
 
-```dart title="lib/weather_models.dart"
+```dart title="lib/weather_models.dart" compile=model
 import 'package:ack/ack.dart';
 
 part 'weather_models.g.dart';
@@ -55,7 +55,7 @@ dart pub add ack:^2.0.0-beta.3 ack_mcp_dart:^2.0.0-beta.3 mcp_dart
 
 Pass `WeatherQuery.schema` through `input`. The callback receives a `WeatherQuery` and returns a `CallToolResult`; output validation and serialization belong to the callback:
 
-```dart
+```dart compile=library
 import 'dart:convert';
 
 import 'package:ack_mcp_dart/ack_mcp_dart.dart';
@@ -110,7 +110,7 @@ flutter pub add ack:^2.0.0-beta.3 ack_firebase_ai:^2.0.0-beta.3 firebase_ai fire
 
 ### Generate and validate structured output
 
-```dart
+```dart compile=library
 import 'dart:convert';
 
 import 'package:ack_firebase_ai/ack_firebase_ai.dart';

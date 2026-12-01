@@ -23,7 +23,7 @@ Ack works with Flutter form APIs by running `safeParse` inside
 (`null` when valid). For example, an invalid email can produce a message that
 starts with `Constraints not met: Invalid email format`.
 
-```dart
+```dart compile=sign-up
 import 'package:ack/ack.dart';
 import 'package:flutter/material.dart';
 
@@ -153,7 +153,7 @@ Key steps: define an `AckSchema` per field; in `TextFormField.validator`, call `
 
 Without a `Form` widget, listen to controller changes and update the error state directly.
 
-```dart
+```dart compile=library
 import 'package:ack/ack.dart';
 import 'package:flutter/material.dart';
 
@@ -229,9 +229,9 @@ Key steps: hold a state variable for the error message; add a listener to `TextE
 
 Instead of validating field by field, validate the complete data structure on submission using [`Ack.object`](../core-concepts/schemas.mdx#object).
 
-```dart
+```dart compile=form-submission
 // Define a schema for the whole form data
-final _formSchema = Ack.object({
+late final _formSchema = Ack.object({
   'username': _usernameSchema, // Reuse field schemas
   'email': _emailSchema,
   'password': _passwordSchema,

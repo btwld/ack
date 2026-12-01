@@ -114,7 +114,7 @@ as model guidance and ACK validation as the authoritative runtime check.
 discriminator property; the schema model injects an exact `const`
 discriminator into each branch export.
 
-```dart
+```dart compile=firebase-shape
 final shapeSchema = Ack.discriminated<Map<String, Object?>>(
   discriminatorKey: 'type',
   schemas: {

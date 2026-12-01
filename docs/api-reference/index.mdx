@@ -351,7 +351,7 @@ here. For `Ack.discriminated(...)` constraints, see
 [Model Code Generation](../core-concepts/typesafe-schemas.mdx#schema-first-unions).
 
 **Example:**
-```dart
+```dart compile=reference-user
 import 'package:ack/ack.dart';
 
 part 'user.g.dart';
@@ -422,7 +422,7 @@ Class projection is a later step: `discard` is only for tolerant, read-only
 consumers, while models that round-trip unknown keys must use `capture` and may
 select the target map with `captureField`.
 
-```dart
+```dart compile=reference-account
 import 'package:ack/ack.dart';
 
 part 'account.g.dart';
@@ -560,7 +560,7 @@ In class-first `@Schemable()` models, use `sealed class JsonMaybe<T>` (`JsonAbse
   `generateAckSchemaLibrary` returns an `AckJsonSchemaLibrary` containing
   `source`, `effectiveDocument`, and `widenedPointers`. All parameters are named:
 
-  ```dart
+  ```dart compile=generator-signature
   AckJsonSchemaLibrary generateAckSchemaLibrary({
     required Object? document,
     required Uri documentUri,

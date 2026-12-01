@@ -12,7 +12,7 @@ This guide summarizes **what exists in Ack today**, **what changed in 1.7 and 2.
 annotations. `Is…` names what a value is; `Has…` names a bound or property it
 has:
 
-```dart
+```dart compile=migration-account
 @Schemable()
 final class const Account({
   @HasMinLength(2) required final String name,
@@ -185,6 +185,8 @@ and errors:
 
 ### Class-First Model Migration
 
+**Compile check skipped:** This historical example requires Ack 1.6 and its retired generator.
+
 ```dart
 // ❌ BEFORE (Ack 1.6)
 import 'package:ack/ack.dart';
@@ -209,7 +211,7 @@ final class Account with _$AccountAck {
 }
 ```
 
-```dart
+```dart compile=model
 // ✅ AFTER (Ack 2.0)
 import 'package:ack/ack.dart';
 
@@ -230,6 +232,8 @@ final class const Account({
 
 ### Schema-First Model Migration
 
+**Compile check skipped:** This historical example requires Ack 1.6 and its retired generator.
+
 ```dart
 // ❌ BEFORE (Ack 1.6, @AckInfer)
 import 'package:ack/ack.dart';
@@ -245,7 +249,7 @@ final userSchema = Ack.object({
 });
 ```
 
-```dart
+```dart compile=model
 // ✅ AFTER (Ack 2.0)
 import 'package:ack/ack.dart';
 

@@ -27,7 +27,7 @@ codec, default, and discriminator handling in Ack's export layer.
 
 If the target accepts Ack's rendered JSON Schema, the conversion can be small:
 
-```dart
+```dart compile=target-extension
 import 'package:ack/ack.dart';
 
 extension TargetJsonSchemaExtension on AckSchema {
@@ -113,7 +113,7 @@ renderer so definitions and resource identities remain intact.
 Use meaningful assertions against real Ack schemas. For the JSON-map extension
 above, a small fixture can verify required keys, constraints, and codec boundaries:
 
-```dart
+```dart compile=target-test
 import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 

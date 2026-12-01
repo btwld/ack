@@ -22,7 +22,7 @@ dependencies:
 
 ## Register a tool
 
-```dart
+```dart compile=search-tool
 import 'package:ack/ack.dart';
 import 'package:ack_mcp_dart/ack_mcp_dart.dart';
 import 'package:mcp_dart/mcp_dart.dart';
@@ -68,7 +68,7 @@ The model is constructed after ACK parses defaults and codecs.
 
 Apps that own registration can use the helpers independently:
 
-```dart
+```dart compile=raw-search-tool
 server.registerTool(
   'search',
   inputSchema: searchInput.toMcpToolInputSchema(),

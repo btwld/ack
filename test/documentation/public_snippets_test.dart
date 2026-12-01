@@ -1,55 +1,109 @@
+@Tags(['integration'])
+library;
+
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
+import 'package:yaml/yaml.dart';
 
-final _dartBlock = RegExp(r'```dart[^\n]*\n([\s\S]*?)\n```');
-const _ackImport = "import 'package:ack/ack.dart';";
+import 'public_snippet_wrappers.dart';
 
-Iterable<String> _snippets(String path) sync* {
-  final content = File(path).readAsStringSync();
-  for (final match in _dartBlock.allMatches(content)) {
-    yield match[1]!;
-  }
-}
-
-String _snippet(String path, String marker) =>
-    _snippets(path).singleWhere((source) => source.contains(marker));
-
-String _wrap(String source, {String declarations = ''}) {
-  final lines = source.split('\n');
-  final imports = lines.where((line) => line.startsWith('import ')).toSet();
-  final body = lines.where((line) => !line.startsWith('import ')).join('\n');
-  return '''
-${{_ackImport, ...imports}.join('\n')}
-$declarations
-Future<void> main() async {
-$body
-}
-''';
-}
-
-Future<void> _compile(String source) async {
-  final temporary = await Directory.systemTemp.createTemp('ack-public-docs-');
-  addTearDown(() => temporary.delete(recursive: true));
-  final entry = File('${temporary.path}/snippet.dart')
-    ..writeAsStringSync(source);
-  final result = await Process.run(Platform.resolvedExecutable, [
-    'compile',
-    'kernel',
-    '--packages=${File('.dart_tool/package_config.json').absolute.path}',
-    '-o',
-    '${temporary.path}/snippet.dill',
-    entry.path,
-  ]);
-  expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
-}
+final _fence = RegExp(r'^([ \t]*)(`{3,}|~{3,})[ \t]*(.*)$');
+final _main = RegExp(r'^(?:void|Future<void>) main\s*\(', multiLine: true);
+final _skip = RegExp(r'^\*\*Compile check skipped:\*\*\s+(\S.*)$');
+final _wrapperInfo = RegExp(r'(?:^|\s)compile=([\w-]+)(?=\s|$)');
 
 void main() {
-  const schemas = 'docs/core-concepts/schemas.mdx';
-  const serialization = 'docs/core-concepts/json-serialization.mdx';
-  const adapter = 'packages/ack_json_schema_builder/README.md';
+  test(
+    'every public Dart example has a compile check or visible skip reason',
+    () {
+      final snippets = _readSnippets().toList();
+      expect(snippets, isNotEmpty);
+      expect(
+        snippets
+            .where((snippet) => snippet.mode == null)
+            .map((s) => s.location),
+        isEmpty,
+        reason: 'Declare compile=<wrapper> or a visible skip reason.',
+      );
+    },
+  );
 
-  final sources = [
+  test('compile the public Dart examples together', () async {
+    final snippets = _readSnippets().where((s) => s.mode != 'skip').toList();
+    if (snippets.any((s) => s.mode == null)) return;
+    final project = await Directory.systemTemp.createTemp(
+      'ack_public_examples',
+    );
+    addTearDown(() => project.delete(recursive: true));
+    final files = <String, String>{...projectFiles(_lockedVersions())};
+    final imports = <String>[];
+    final examples = <String>[];
+    final models = ['lib/**/address.dart', 'lib/**/*.schema.dart'];
+
+    for (final (index, snippet) in snippets.indexed) {
+      final wrapper = publicSnippetWrappers[snippet.mode]!;
+      final base = p.withoutExtension(snippet.path);
+      final partOnly = snippet.mode == 'part-directive';
+      final folder = partOnly ? '$base/line_${snippet.line}' : base;
+      final source = wrapper.render(snippet.source, snippet.location);
+      final name =
+          wrapper.fileName(snippet.source) ?? 'line_${snippet.line}.dart';
+      final asset = p.posix.join(folder, name);
+      expect(files, isNot(contains('lib/$asset')), reason: snippet.location);
+      files['lib/$asset'] = source;
+      if (wrapper.generated) models.add('lib/$asset');
+      if (partOnly) {
+        final partName = snippet.source.split("'")[1];
+        files['lib/$folder/$partName'] = "part of '$name';";
+      }
+      imports.add("import 'package:ack_public_examples/$asset' as s$index;");
+      if (wrapper.run) {
+        examples.add('test(${jsonEncode(snippet.location)}, s$index.main);');
+      }
+      if (snippet.mode == 'target-test') examples.add('s$index.main();');
+    }
+
+    files['build.yaml'] =
+        '''
+targets:
+  \$default:
+    builders:
+      ack_generator:ack_json_schema:
+        enabled: true
+      ack_generator:ack_generator:
+        generate_for:
+${models.map((asset) => '          - ${jsonEncode(asset)}').join('\n')}
+''';
+    files['test/docs_test.dart'] =
+        '''
+import 'package:flutter_test/flutter_test.dart';
+${imports.join('\n')}
+
+void main() {
+  test('load compiled public examples', () {});
+  ${examples.join('\n  ')}
+}
+''';
+    for (final entry in files.entries) {
+      final file = File(p.join(project.path, entry.key));
+      await file.create(recursive: true);
+      await file.writeAsString(entry.value);
+    }
+    await _run(project, 'flutter', ['pub', 'get', '--offline']);
+    await _run(project, Platform.resolvedExecutable, [
+      'run',
+      'build_runner',
+      'build',
+    ]);
+    await _run(project, 'flutter', ['test', '--no-pub', 'test/docs_test.dart']);
+  }, timeout: const Timeout(Duration(minutes: 5)));
+}
+
+Iterable<_Snippet> _readSnippets() sync* {
+  final files = [
     ...Directory('docs')
         .listSync(recursive: true)
         .whereType<File>()
@@ -57,105 +111,92 @@ void main() {
     ...Directory('packages')
         .listSync()
         .whereType<Directory>()
-        .map((package) => File('${package.path}/README.md'))
+        .map((directory) => File(p.join(directory.path, 'README.md')))
         .where((file) => file.existsSync()),
-  ];
+  ]..sort((a, b) => a.path.compareTo(b.path));
 
-  for (final file in sources) {
-    final standalone = _snippets(file.path).where(
-      (snippet) =>
-          snippet.contains(_ackImport) &&
-          RegExp(r'\b(?:void|Future<void>) main\(').hasMatch(snippet) &&
-          !snippet.contains('package:ack_firebase_ai/') &&
-          !snippet.contains('// Import the adapter library') &&
-          !RegExp(
-            r"^import '(?!dart:|package:)",
-            multiLine: true,
-          ).hasMatch(snippet),
-    );
-    for (final (index, source) in standalone.indexed) {
-      test(
-        '${file.path} standalone Dart program ${index + 1}',
-        () => _compile(source),
+  for (final file in files) {
+    final lines = file.readAsLinesSync();
+    var preceding = '';
+    for (var index = 0; index < lines.length; index++) {
+      final start = _fence.firstMatch(lines[index]);
+      if (start == null) {
+        if (lines[index].trim().isNotEmpty) preceding = lines[index].trim();
+        continue;
+      }
+      final startLine = index + 1;
+      final info = start[3]!.trim();
+      final closing = RegExp(
+        '^[ \\t]*${start[2]![0]}{${start[2]!.length},}[ \\t]*\$',
       );
+      final indent = start[1]!;
+      final body = <String>[];
+      while (++index < lines.length && !closing.hasMatch(lines[index])) {
+        final line = lines[index];
+        body.add(
+          line.startsWith(indent) ? line.substring(indent.length) : line,
+        );
+      }
+      final path = p.posix.joinAll(p.split(file.path));
+      final location = '$path:$startLine';
+      expect(
+        index,
+        lessThan(lines.length),
+        reason: 'Unclosed fence at $location',
+      );
+      if (RegExp(r'^dart(?:\s|$)').hasMatch(info)) {
+        final source = body.join('\n');
+        final wrapper = _wrapperInfo.firstMatch(info)?[1];
+        final skipped = _skip.hasMatch(preceding);
+        if (wrapper != null) {
+          expect(
+            skipped,
+            isFalse,
+            reason: '$location has a wrapper and a skip reason',
+          );
+          expect(publicSnippetWrappers, contains(wrapper), reason: location);
+        }
+        final mode = skipped
+            ? 'skip'
+            : wrapper ??
+                  pendingSiblingWrapper(path, source) ??
+                  (_main.hasMatch(source) ? 'program' : null);
+        yield _Snippet(path, startLine, source, mode);
+      }
+      preceding = '';
     }
   }
-
-  test('adapter authoring guide compiles its implementation and test', () {
-    const guide = 'docs/guides/creating-schema-converter-packages.mdx';
-    final example = _snippet(guide, 'void main()');
-    final extension = _snippet(
-      guide,
-      'extension TargetJsonSchemaExtension',
-    ).replaceFirst(_ackImport, '');
-    return _compile('$example\n$extension');
-  });
-
-  test('codecs guide places string length on the wire schema', () {
-    const path = 'docs/core-concepts/codecs.mdx';
-    return _compile(_wrap(_snippet(path, 'final wireMinimumLength')));
-  });
-
-  test('schemas guide validates and reads the first object', () {
-    return _compile(_wrap(_snippet(schemas, '// Define schema')));
-  });
-
-  test('schemas guide reads nested values after parsing', () {
-    final setup = _snippet(schemas, "'zipCode': Ack.string()");
-    final read = _snippet(schemas, '// Type cast when accessing');
-    return _compile(
-      _wrap('''
-$setup
-final data = {
-  'name': 'Ada',
-  'address': {'street': 'Main', 'city': 'A', 'zipCode': '01010'},
-};
-$read
-'''),
-    );
-  });
-
-  test('serialization guide reads validated map fields', () {
-    final source = _snippet(serialization, '// Option 1: Work directly');
-    return _compile(
-      _wrap('''
-final userSchema = Ack.object({'name': Ack.string(), 'age': Ack.integer()});
-const jsonData = {'name': 'Ada', 'age': 20};
-$source
-'''),
-    );
-  });
-
-  test('serialization guide reads a generated model after parsing', () {
-    final source = _snippet(serialization, 'final result = User.safeParse(');
-    return _compile(
-      _wrap(
-        source,
-        declarations: '''
-final class User {
-  const User(this.name, this.email);
-  final String name;
-  final String? email;
-  static SchemaResult<User> safeParse(Object? value) =>
-      SchemaResult.ok(const User('Ada', null));
 }
-''',
-      ),
-    );
-  });
 
-  test('JSON Schema Builder README validates with the target library', () {
-    final source = _snippet(
-      adapter,
-      'final errors = await jsonSchema.validate',
-    );
-    return _compile(
-      _wrap(
-        source,
-        declarations: '''
-const data = {'name': 'Ada', 'email': 'ada@example.com', 'age': 20};
-''',
-      ),
-    );
-  });
+class _Snippet {
+  const _Snippet(this.path, this.line, this.source, this.mode);
+
+  final String path;
+  final int line;
+  final String source;
+  final String? mode;
+
+  String get location => '$path:$line';
+}
+
+Map<String, String> _lockedVersions() {
+  final lock = loadYaml(File('pubspec.lock').readAsStringSync()) as YamlMap;
+  final packages = lock['packages'] as YamlMap;
+  return {
+    for (final entry in packages.entries)
+      entry.key as String: (entry.value as YamlMap)['version'] as String,
+  };
+}
+
+Future<void> _run(Directory project, String command, List<String> args) async {
+  final result = await Process.run(
+    command,
+    args,
+    workingDirectory: project.path,
+  );
+  expect(
+    result.exitCode,
+    0,
+    reason: '$command ${args.join(' ')}\n${result.stdout}\n${result.stderr}',
+  );
 }

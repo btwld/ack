@@ -11,7 +11,7 @@ and imports builder models via `.toAckSchema()`.
 
 ## Importing a schema
 
-```dart
+```dart compile=library
 import 'package:ack/ack.dart';
 import 'package:ack_json_schema_builder/ack_json_schema_builder.dart';
 import 'package:json_schema_builder/json_schema_builder.dart' as jsb;
@@ -88,7 +88,7 @@ constraints:
 Conversion succeeds and omits custom refinements from the generated JSON
 Schema. Validate data with the original Ack schema when those rules matter.
 
-```dart
+```dart compile=builder-data
 final schema = Ack.string().refine((s) => s.startsWith('ACK_'));
 final jsonSchema = schema.toJsonSchemaBuilder();
 final result = schema.safeParse(data);
@@ -103,7 +103,7 @@ schema into legacy Draft-7 `definitions`, call
 `schema.toJsonSchemaBuilderDraft7()`. If a downstream validator or consumer
 ignores a JSON Schema keyword, validate with ACK after parsing.
 
-```dart
+```dart compile=builder-library
 final schema = Ack.date().min(DateTime(2026));
 final jsonSchema = schema.toJsonSchemaBuilder(); // Includes format: date.
 ```
@@ -114,7 +114,7 @@ Use `DateTime.utc(...)` with `Ack.datetime()`, which requires UTC.
 
 ## Usage
 
-```dart
+```dart compile=builder-validate
 import 'package:ack/ack.dart';
 import 'package:ack_json_schema_builder/ack_json_schema_builder.dart';
 import 'package:json_schema_builder/json_schema_builder.dart';

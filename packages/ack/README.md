@@ -21,7 +21,7 @@ Ack is a schema validation library for Dart and Flutter that helps you validate 
 dart pub add ack:^2.0.0-beta.3
 ```
 
-```dart
+```dart compile=body
 import 'package:ack/ack.dart';
 
 // Define a schema for a user object
@@ -53,7 +53,7 @@ Use `.optional()` when a field may be omitted entirely. Chain `.nullable()` if a
 
 Import a decoded draft 2020-12 schema without re-declaring it in Dart:
 
-```dart
+```dart compile=body
 import 'package:ack/ack.dart';
 
 final AckSchema<Object, Object> schema = Ack.fromJsonSchema({

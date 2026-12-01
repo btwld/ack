@@ -27,7 +27,7 @@ dart pub add ack:^2.0.0-beta.3 dev:ack_generator:^2.0.0-beta.3 dev:build_runner
 
 Every annotated library needs the generated part:
 
-```dart
+```dart compile=part-directive
 part 'models.g.dart';
 ```
 
@@ -42,7 +42,7 @@ dart run build_runner build
 This file contains one schema-first model and one class-first model. Both use
 the same builder and generated part.
 
-```dart title="lib/models.dart"
+```dart title="lib/models.dart" compile=model
 import 'package:ack/ack.dart';
 
 part 'models.g.dart';
@@ -70,7 +70,7 @@ final class const Account({
 
 After generation, both directions have a typed parsing and JSON boundary:
 
-```dart
+```dart compile=model-usage
 final order = Order.parse({'id': 'o1', 'total': 12.5});
 print(order.total); // double
 
@@ -98,7 +98,7 @@ Use schema-first generation when the wire contract is the primary artifact.
 The source schema owns validation, defaults, codecs, and JSON Schema export;
 Ack generates the stored Dart type around it.
 
-```dart
+```dart compile=schema-first-user
 @Schemable()
 final userSchema = Ack.object({
   'id': Ack.string().uuid(),
@@ -142,7 +142,7 @@ unresolved dynamic schema factories, and cross-library union branches.
 
 Each branch must be a named `@Schemable()` object schema in the same library:
 
-```dart
+```dart compile=schema-first-pet
 @Schemable()
 final catSchema = Ack.object({'lives': Ack.integer()});
 
@@ -165,7 +165,7 @@ reads the fields that the class's constructor declares and generates a codec
 schema whose runtime value is your class. The examples use Dart 3.13 primary
 constructors, so each declaring parameter carries its own annotations:
 
-```dart
+```dart compile=profile
 @Schemable(caseStyle: AckCaseStyle.snake)
 final class Profile({
   @HasMinLength(2) required final String displayName,
@@ -208,7 +208,7 @@ Generated `toJson()` and `safeToJson()` methods delegate through that same
 facade. Ack cannot inject static members or constructors into a hand-written
 class, so the recommended conventions are one-line static tear-offs/fields:
 
-```dart
+```dart compile=profile-static-members
 static final schema = ProfileSchema.schema;
 static final fromJson = ProfileSchema.fromJson;
 ```
@@ -223,14 +223,14 @@ Generation rejects a `schema` static whose type produces another class.
 
 If a framework specifically requires a factory constructor for `fromJson`, use:
 
-```dart
+```dart compile=profile-factory
 factory Profile.fromJson(Map<String, dynamic> json) =>
     ProfileSchema.fromJson(json);
 ```
 
 An explicit function-field type is also valid but normally unnecessary:
 
-```dart
+```dart compile=profile-typed-member
 static final Profile Function(Map<String, dynamic>) fromJson =
     ProfileSchema.fromJson;
 ```
@@ -247,7 +247,7 @@ A class description applies to its object schema and model codec. This includes
 sealed union bases and branches. A field description applies at its property.
 It does not change a nested model's own description.
 
-```dart
+```dart compile=task
 /// Tracks one unit of work. This prose is not exported.
 @Schemable(description: 'A task the person can complete.')
 final class const Task({
@@ -270,7 +270,7 @@ generated.
 A classic constructor works the same and generates identical code. Put the
 annotations on the fields it initializes:
 
-```dart
+```dart compile=classic-profile
 @Schemable(caseStyle: AckCaseStyle.snake)
 final class Profile with _$ProfileAck {
   Profile({
@@ -336,7 +336,7 @@ carries no `default`.
 `@IsOptional()` alone on `String?` still accepts JSON `null`. Add
 `@IsNotNull()` when a present value must not be `null`:
 
-```dart
+```dart compile=optional-example
 @Schemable()
 final class const Example({@IsOptional() @IsNotNull() final String? label})
     with _$ExampleAck;
@@ -363,7 +363,7 @@ values use the Dart types you already write:
 Use `JsonMaybe<T>` when a `PATCH` request needs to distinguish an omitted field
 (`JsonAbsent`) from an explicit `null` (`JsonValue(null)`):
 
-```dart
+```dart compile=profile-patch
 @Schemable()
 final class const ProfilePatch({
   final JsonMaybe<String> bio = const JsonMaybe.absent(),
@@ -426,7 +426,7 @@ A type you own can declare its schema once, as a static member named
 `schema`. Any field of that type then resolves to it with no annotation on
 the field, also as a `List` or `Set` item and as a `Map` value:
 
-```dart
+```dart compile=section
 final class Slot {
   const Slot(this.id);
   final String id;
@@ -449,7 +449,7 @@ The static can be a field or a getter typed `AckSchema<Boundary, Slot>`. It
 works the same on an extension type; declare it `implements Object` so it
 satisfies the codec's `Object` bound:
 
-```dart
+```dart compile=library
 extension type const WidgetId(String value) implements Object {
   static final schema = Ack.string().codec<WidgetId>(
     decode: WidgetId.new,
@@ -466,7 +466,7 @@ declares a static generic method instead. It takes one of two forms. With no
 parameters, the generator calls it with the field's type arguments, written as
 they are, including `void` and `Object?`:
 
-```dart
+```dart compile=library
 final class Command<A> {
   const Command(this.name);
   final String name;
@@ -488,7 +488,7 @@ its type parameter `A`. The generator passes the
 schema it infers for each type argument: a facade for a `@Schemable` class, a
 built-in schema for a primitive, and the collection schema for a `List`:
 
-```dart
+```dart compile=library
 final class Box<A extends Object> {
   const Box(this.value);
   final A value;
@@ -523,6 +523,8 @@ For a third-party type you cannot edit:
   in `@Schemable(schemas: [colorSchema])` on the class, union base, or `library;`
   directive (including an imported shared `library;` directive).
 
+**Compile check skipped:** This example uses an application-specific `Color` library.
+
 ```dart
 @Schemable(schemas: [colorSchema])
 library;
@@ -552,7 +554,7 @@ Annotate a sealed base with a discriminator key. Concrete branches in the same
 library are included automatically, and inherited constructor fields may use
 super parameters:
 
-```dart
+```dart compile=class-first-pet
 @Schemable(discriminatorKey: 'type')
 sealed class const Pet({required final String id}) with _$PetAck;
 
@@ -601,7 +603,7 @@ inputs without validating them.
 Nested class-first fields compose through the target facade (or `Address.schema`
 when declared on the class) automatically:
 
-```dart
+```dart compile=other-file-order
 import 'address.dart' as address;
 
 @Schemable()
@@ -613,11 +615,13 @@ final class const Order({required final address.Address shipping})
 
 Schema-first declarations can use `Address.schema` or the facade explicitly:
 
-```dart
+```dart compile=envelope
+import 'address.dart' as models;
+
 @Schemable()
 final envelopeSchema = Ack.object({
-  'address': address.AddressSchema.schema,
-  'history': Ack.list(address.AddressSchema.schema),
+  'address': models.AddressSchema.schema,
+  'history': Ack.list(models.AddressSchema.schema),
 });
 ```
 
@@ -636,14 +640,14 @@ When importing with `show` / `hide` combinators, if a class-first model declares
 `static final schema = AddressSchema.schema;`, importing libraries only need to expose
 `Address`:
 
-```dart
+```dart compile=library
 import 'address.dart' show Address;
 ```
 
 If `Address` does not declare a static `schema`, expose both the hand-written
 model and its generated facade:
 
-```dart
+```dart compile=library
 import 'address.dart' show Address, AddressSchema;
 ```
 

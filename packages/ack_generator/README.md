@@ -98,7 +98,7 @@ bounds count Unicode code points in both typed output and imported schemas.
 
 ## Schema-first usage
 
-```dart
+```dart compile=model
 import 'package:ack/ack.dart';
 
 part 'user_schema.g.dart';
@@ -113,7 +113,7 @@ final userSchema = Ack.object({
 Run `dart run build_runner build`. A declaration ending in `Schema` loses that
 suffix, so `userSchema` generates `User`:
 
-```dart
+```dart compile=readme-user-parse
 void main() {
   final user = User.parse({
     'name': 'Ada',
@@ -128,7 +128,7 @@ void main() {
 `User.schema` is the model-valued schema: it parses input into `User` and
 encodes a `User` back, so it composes like any other Ack schema:
 
-```dart
+```dart compile=readme-user-list
 final users = Ack.list(User.schema).parse(json)!; // List<User>
 ```
 
@@ -151,7 +151,7 @@ names must be unchanged UpperCamelCase identifiers.
 In a class-first library, keep the model in source (using a standard or Dart 3.13+
 primary constructor) and apply the generated mixin:
 
-```dart
+```dart compile=model
 import 'package:ack/ack.dart';
 
 part 'account.g.dart';
@@ -167,7 +167,7 @@ final class const Account({@HasMinLength(2) required final String name})
 After generation, `Account.schema`, the public `AccountSchema` facade, and model
 JSON methods all use the same Ack codec boundary:
 
-```dart
+```dart compile=readme-account
 void main() {
   final account = Account.fromJson({'name': 'Ada'});
   print(account.toJson());
@@ -182,7 +182,7 @@ A field whose values are native JSON needs no wrapper. `Ack.any()` and an
 booleans, `Ack.any()`, inline objects, and lists, maps, unions, or lazy schemas
 of those) become `Object` fields, including as list items and map values:
 
-```dart
+```dart compile=readme-answer
 final answerValue = Ack.anyOf([
   Ack.string(), Ack.number(), Ack.list(Ack.string()),
 ]);
@@ -296,7 +296,7 @@ wrap such a schema as a value model.
 
 Every annotated library declares a single `.g.dart` part:
 
-```dart
+```dart compile=part-directive
 part 'account.g.dart';
 ```
 
