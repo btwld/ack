@@ -33,6 +33,9 @@
 
 ### Fixed
 
+* Clarify that exhaustive switches are supported for `SchemaError`. A switch
+  over the public `AckSchema` types needs a fallback branch.
+
 * Export `SchemaOperation` so callers can read and set `SchemaContext.operation`.
 
 * Report a nonproductive JSON Schema reference cycle at the `$ref` that

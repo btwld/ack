@@ -195,7 +195,9 @@ Raised when `encode()` or `safeEncode()` can't turn a runtime value back into it
 
 ### Working with error types
 
-`SchemaError` (and `AckSchema`) is a `sealed class`, so you can use exhaustive pattern matching without a wildcard branch:
+Switch exhaustively on `SchemaError` by covering the error types below.
+When listing the public concrete `AckSchema` types in a switch, include a
+fallback branch for other implementations, including imported schemas.
 
 ```dart
 final result = schema.safeParse(data);

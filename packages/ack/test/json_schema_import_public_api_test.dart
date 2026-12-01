@@ -22,6 +22,15 @@ Future<ProcessResult> _compileFixture(String name) {
 }
 
 void main() {
+  test(
+    'schema switches need a fallback for the hidden imported schema',
+    () async {
+      final result = await _compileFixture('schema_switch_requires_fallback');
+      expect(result.exitCode, isNot(0));
+      expect(result.stderr, contains('not exhaustively matched'));
+    },
+  );
+
   test('both annotation entry points hide the rule base type', () async {
     final result = await _compileFixture('rule_base_hidden');
     expect(result.exitCode, isNot(0));
