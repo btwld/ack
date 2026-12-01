@@ -7,6 +7,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import 'offline_build_versions.dart';
+
 import 'helpers/presence_matrix.dart';
 
 Future<ProcessResult> _run(Directory directory, List<String> arguments) =>
@@ -109,7 +111,7 @@ dependencies:
 dev_dependencies:
   ack_generator:
     path: ${p.join(projectRoot.path, 'packages', 'ack_generator')}
-  build_runner: ^2.15.0
+$offlineBuildVersions
   json_serializable: ^6.14.1
   # json_serializable 6.14.1 does not compile against source_helper 1.4.0.
   # 6.15.1 fixes that and requires Dart 3.12.
