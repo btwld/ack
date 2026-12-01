@@ -30,7 +30,7 @@ Future<void> _expectOutput(String source, List<String> snippets) async {
     readerWriter: await createTestReaderWriter(),
     outputs: {
       'test_pkg|lib/models.g.dart': decodedMatches(
-        allOf(snippets.map(contains)),
+        allOf(snippets.map(contains).toList()),
       ),
     },
   );
