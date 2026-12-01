@@ -12,6 +12,83 @@ void main() {
     });
   });
 
+  for (final keyword in [r'$ref', r'$dynamicRef']) {
+    test('nullable public raw schema relocates nested $keyword pointers', () {
+      final model = AckRawSchemaModel(
+        nullable: true,
+        schema: {
+          'type': 'object',
+          'properties': {
+            'a': {'type': 'string'},
+            'b': {keyword: '#/properties/a'},
+            'default': {keyword: '#/properties/a'},
+          },
+        },
+      );
+      final restored = Ack.fromJsonSchema(model.toJsonSchema());
+      expect(restored.safeParse(null).isOk, isTrue);
+      expect(restored.safeParse({'b': 'ok', 'default': 'ok'}).isOk, isTrue);
+      expect(restored.safeParse({'b': 1}).isFail, isTrue);
+      expect(restored.safeParse({'default': 1}).isFail, isTrue);
+    });
+  }
+
+  test('nullable public raw schema keeps recursive refs on the source', () {
+    const model = AckRawSchemaModel(
+      nullable: true,
+      schema: {
+        'type': 'object',
+        'properties': {
+          'child': {r'$ref': '#'},
+        },
+      },
+    );
+    final restored = Ack.fromJsonSchema(model.toJsonSchema());
+    expect(restored.safeParse(null).isOk, isTrue);
+    expect(restored.safeParse({'child': <String, Object?>{}}).isOk, isTrue);
+    expect(restored.safeParse({'child': null}).isFail, isTrue);
+  });
+
+  for (final id in ['https://example.test/root#', 'nested/root#']) {
+    test('nullable public raw schema relocates refs at $id', () {
+      final model = AckRawSchemaModel(
+        nullable: true,
+        schema: {
+          r'$id': id,
+          r'$ref': '#/allOf/0',
+          'allOf': [
+            {'type': 'string'},
+          ],
+        },
+      );
+      final restored = Ack.fromJsonSchema(model.toJsonSchema());
+      expect(restored.safeParse(null).isOk, isTrue);
+      expect(restored.safeParse('ok').isOk, isTrue);
+      expect(restored.safeParse(1).isFail, isTrue);
+    });
+  }
+
+  test('nullable public raw schema preserves instance keyword values', () {
+    const literal = {r'$ref': '#', r'$dynamicRef': '#/properties/a'};
+    const property = {
+      'const': literal,
+      'enum': [literal],
+      'examples': [literal],
+      'default': literal,
+    };
+    const model = AckRawSchemaModel(
+      nullable: true,
+      schema: {
+        'type': 'object',
+        'properties': {'a': property},
+      },
+    );
+    final exported = model.toJsonSchema();
+    expect(_resolvePointer(exported, '#/anyOf/0/properties/a'), property);
+    final restored = Ack.fromJsonSchema(exported);
+    expect(restored.safeParse({'a': literal}).isOk, isTrue);
+  });
+
   test('nested schema model warnings report their JSON Pointer', () {
     final model = Ack.object({
       'a/b~c': Ack.object({'x': Ack.any()}),

@@ -390,6 +390,11 @@ sealed class AckSchemaModel {
 /// A precompiled JSON Schema resource whose 2020-12 keywords must remain
 /// attached to their original resource instead of being lowered to Draft 7.
 final class AckRawSchemaModel extends AckSchemaModel {
+  /// Creates a model from a raw JSON Schema.
+  ///
+  /// When nullable, the renderer relocates local references as the original
+  /// schema moves under `anyOf/0`. It treats nested maps as schemas, skipping
+  /// the values of `const`, `enum`, `examples`, and `default`.
   const AckRawSchemaModel({
     required this.schema,
     super.title,
@@ -431,7 +436,7 @@ final class AckRawSchemaModel extends AckSchemaModel {
     const resourceKeywords = {r'$schema', r'$id', r'$defs', 'definitions'};
     final relocated = _relocateRootPointers(
       body,
-      Uri.parse(body[r'$id'] as String? ?? ''),
+      Uri.parse(body[r'$id'] as String? ?? '').removeFragment(),
       resourceKeywords,
       _indexedSchemas,
     );
@@ -464,18 +469,39 @@ Map<String, Object?> _relocateRootPointers(
   Set<String> retainedKeywords,
   Set<Map<String, Object?>> indexedSchemas,
 ) {
+  const instanceKeywords = {'const', 'enum', 'examples', 'default'};
+  // The keys of these containers are schema names, including names that
+  // happen to match schema keywords.
+  const schemaMapKeywords = {
+    r'$defs',
+    'definitions',
+    'properties',
+    'patternProperties',
+    'dependentSchemas',
+    'dependencies',
+  };
   late Object? Function(Object?, Uri) visit;
 
-  Object? visitExtension(Object? value, Uri base) {
+  Object? visitNested(
+    Object? value,
+    Uri base, {
+    required bool inferSchemas,
+    bool schemaMap = false,
+  }) {
     if (value is Map<String, Object?>) {
-      if (indexedSchemas.contains(value)) return visit(value, base);
+      if ((inferSchemas && !schemaMap) || indexedSchemas.contains(value)) {
+        return visit(value, base);
+      }
       return {
         for (final entry in value.entries)
-          entry.key: visitExtension(entry.value, base),
+          entry.key: visitNested(entry.value, base, inferSchemas: inferSchemas),
       };
     }
     if (value is List) {
-      return [for (final item in value) visitExtension(item, base)];
+      return [
+        for (final item in value)
+          visitNested(item, base, inferSchemas: inferSchemas),
+      ];
     }
     return value;
   }
@@ -484,7 +510,7 @@ Map<String, Object?> _relocateRootPointers(
     if (value is! Map<String, Object?>) return value;
     final declaredId = value[r'$id'];
     var currentBase = base;
-    if (declaredId is String) {
+    if (!identical(value, source) && declaredId is String) {
       try {
         currentBase = base.resolve(declaredId).removeFragment();
       } on FormatException {
@@ -504,19 +530,21 @@ Map<String, Object?> _relocateRootPointers(
       }
       final fragment = resolved.fragment;
       if (resolved.removeFragment() != rootUri) continue;
-      if (fragment.isEmpty) {
-        rewritten[key] = rootUri.replace(fragment: '/anyOf/0').toString();
-        continue;
+      if (fragment.isNotEmpty) {
+        if (!fragment.startsWith('/')) continue;
+        final first = fragment.substring(1).split('/').first;
+        if (retainedKeywords.contains(first)) continue;
       }
-      if (!fragment.startsWith('/')) continue;
-      final first = fragment.substring(1).split('/').first;
-      if (retainedKeywords.contains(first)) continue;
-      rewritten[key] = rootUri
-          .replace(fragment: '/anyOf/0$fragment')
-          .toString();
+      final target = rootUri.isAbsolute ? rootUri : Uri.parse(reference);
+      rewritten[key] = target.replace(fragment: '/anyOf/0$fragment').toString();
     }
     for (final key in rewritten.keys.toList(growable: false)) {
-      rewritten[key] = visitExtension(rewritten[key], currentBase);
+      rewritten[key] = visitNested(
+        rewritten[key],
+        currentBase,
+        inferSchemas: indexedSchemas.isEmpty && !instanceKeywords.contains(key),
+        schemaMap: schemaMapKeywords.contains(key),
+      );
     }
     return rewritten;
   };

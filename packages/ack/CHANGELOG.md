@@ -47,6 +47,8 @@
   lazy definitions.
 * Export nullable raw schema models without a resource ID, and clarify why
   an imported nullable item schema cannot be passed to `Ack.list`.
+* Rewrite local references in nullable raw schema models created with the public
+  constructor, including recursive references and resource IDs ending in `#`.
 
 * Accept year `0000` in imported `date` assertions, matching `date-time`.
 
