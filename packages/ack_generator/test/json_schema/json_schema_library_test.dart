@@ -212,6 +212,27 @@ void main() {
       );
     });
 
+    test('snake_case inline object keys produce UpperCamelCase models', () {
+      final source = _squash(
+        _generate(
+          _model({
+            'shipping_address': {
+              'type': 'object',
+              'properties': {
+                'city': {'type': 'string'},
+              },
+              'additionalProperties': false,
+            },
+          }),
+        ).source,
+      );
+      expect(source, contains("@ack.Schemable(name:'ModelShippingAddress')"));
+      expect(
+        source,
+        contains("'shipping_address':modelShippingAddressSchema.optional()"),
+      );
+    });
+
     test(r'a $ref as the referenced model', () {
       final source = _squash(
         _generate({

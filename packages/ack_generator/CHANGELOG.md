@@ -7,6 +7,8 @@
 
 ### Fixed
 
+* Derive UpperCamelCase model names for inline objects under snake_case keys.
+
 * Qualify references to class statics in generated constructor defaults.
 
 * Escape literal dollar signs and quotes in generated discriminator messages.

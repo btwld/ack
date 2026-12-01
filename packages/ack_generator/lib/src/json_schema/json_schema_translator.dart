@@ -881,7 +881,7 @@ final class _Translator {
           value,
           fieldPointer,
           owner: owner,
-          hoistName: '$hoistName${key[0].toUpperCase()}${key.substring(1)}',
+          hoistName: '$hoistName${ackSchemaFirstTypeNameSegment(key)}',
         );
         if (field == null) continue;
         entries.add(

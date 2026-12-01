@@ -45,3 +45,10 @@ String? ackSchemaFirstFieldNameProblem(
   }
   return null;
 }
+
+/// UpperCamelCase segment for a generated model name derived from a key.
+String ackSchemaFirstTypeNameSegment(String key) => key
+    .split(RegExp(r'[^A-Za-z0-9]+'))
+    .where((segment) => segment.isNotEmpty)
+    .map((segment) => '${segment[0].toUpperCase()}${segment.substring(1)}')
+    .join();
