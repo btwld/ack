@@ -62,6 +62,8 @@ jobs:
           dart test --platform chrome \
             test/schemas/numeric_platform_parity_test.dart \
             test/schemas/duration_range_test.dart \
+            test/schemas/core_schema_test.dart \
+            test/schemas/*encode*test.dart \
             test/schemas/nullability_export_contract_test.dart \
             test/schemas/extensions/numeric_extensions_test.dart \
             test/schemas/extensions/list_schema_extensions_test.dart \
@@ -70,6 +72,18 @@ jobs:
             test/json_schema_bundled_dialect_test.dart \
             test/json_schema_vocabulary_contract_test.dart \
             test/json_schema_import_api_test.dart
+
+      - name: Test JSON Schema conformance and international formats in Chrome
+        working-directory: packages/ack
+        run: |
+          dart test --platform chrome \
+            test/json_schema_2020_12_full_conformance_test.dart \
+            test/json_schema_dynamic_ref_conformance_test.dart \
+            test/json_schema_import_conformance_test.dart \
+            test/json_schema_format_conformance_test.dart \
+            test/json_schema_idna_decode_failure_test.dart \
+            test/json_schema_idna_validity_test.dart \
+            test/json_schema_iri_format_test.dart
 
       - name: Test JSON Schema import bridge in Chrome
         working-directory: packages/ack_json_schema_builder

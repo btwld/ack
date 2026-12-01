@@ -1,31 +1,14 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:ack/ack.dart';
-import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
-void main() {
-  const fixtureRoot = 'test/fixtures/json_schema_2020_12_full';
-  final remoteRoot = Directory('$fixtureRoot/remotes/draft2020-12');
-  final documents = <Uri, Object>{
-    for (final file in remoteRoot.listSync(recursive: true).whereType<File>())
-      if (file.path.endsWith('.json'))
-        Uri.parse(
-          'http://localhost:1234/draft2020-12/'
-          '${p.relative(file.path, from: remoteRoot.path).replaceAll('\\', '/')}',
-        ): jsonDecode(
-          file.readAsStringSync(),
-        )!,
-  };
-  final corpus = Directory('$fixtureRoot/draft2020-12');
+import 'support/draft_2020_12_fixtures.dart';
+
+Future<void> main() async {
+  final documents = await readDraft2020Remotes();
+  final required = await readDraft2020Cases('required');
 
   group('official draft 2020-12 complete required suite', () {
-    for (final file in corpus.listSync().whereType<File>()) {
-      if (!file.path.endsWith('.json')) continue;
-      final filename = p.basename(file.path);
-      final groups = (jsonDecode(file.readAsStringSync()) as List)
-          .cast<Map<String, Object?>>();
+    for (final MapEntry(key: filename, value: groups) in required.entries) {
       for (final group in groups) {
         test('$filename: ${group['description']}', () {
           final schema = Ack.fromJsonSchema(

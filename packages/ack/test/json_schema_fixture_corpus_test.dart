@@ -12,7 +12,11 @@ void main() {
     final jsonFiles = root
         .listSync(recursive: true)
         .whereType<File>()
-        .where((file) => file.path.endsWith('.json'))
+        .where(
+          (file) =>
+              file.path.endsWith('.json') &&
+              p.basename(file.path) != 'index.json',
+        )
         .toList();
     expect(jsonFiles, hasLength(159));
 
@@ -33,6 +37,29 @@ void main() {
       File(p.join(root.path, 'README.md')).readAsStringSync(),
       contains('80c87e8fca8b207a7a7ae944b875f0fcf889f46a'),
     );
+  });
+
+  test('the browser index covers the fixtures used by conformance tests', () {
+    final manifest = jsonDecode(
+      File(p.join(fixtureRoot, 'index.json')).readAsStringSync(),
+    ) as Map<String, Object?>;
+    for (final (name, directory, recursive) in [
+      ('required', 'draft2020-12', false),
+      ('format', 'draft2020-12/optional/format', false),
+      ('remotes', 'remotes/draft2020-12', true),
+    ]) {
+      final expectedPaths = Directory(p.join(fixtureRoot, directory))
+          .listSync(recursive: recursive)
+          .whereType<File>()
+          .where((file) => file.path.endsWith('.json'))
+          .map(
+            (file) => p.posix.joinAll(
+              p.split(p.relative(file.path, from: fixtureRoot)),
+            ),
+          )
+          .toList();
+      expect(manifest[name], unorderedEquals(expectedPaths));
+    }
   });
 
   test('all required 2020-12 groups have executable case data', () {

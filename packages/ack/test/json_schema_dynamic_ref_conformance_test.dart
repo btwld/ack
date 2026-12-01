@@ -1,36 +1,22 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:ack/ack.dart';
-import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
-void main() {
-  const fixtureRoot = 'test/fixtures/json_schema_2020_12_full';
+import 'support/draft_2020_12_fixtures.dart';
+
+Future<void> main() async {
+  final required = await readDraft2020Cases('required');
   final groups = <Map<String, Object?>>[
     for (final filename in [
       'dynamicRef.json',
       'unevaluatedProperties.json',
       'unevaluatedItems.json',
     ])
-      for (final group in (jsonDecode(
-        File('$fixtureRoot/draft2020-12/$filename').readAsStringSync(),
-      ) as List).cast<Map<String, Object?>>())
+      for (final group in required[filename]!)
         if (filename == 'dynamicRef.json' ||
             (group['description'] as String).contains(r'$dynamicRef'))
           {...group, 'description': '$filename: ${group['description']}'},
   ];
-  final remotes = Directory('$fixtureRoot/remotes/draft2020-12');
-  final documents = <Uri, Object>{
-    for (final file in remotes.listSync(recursive: true).whereType<File>())
-      if (file.path.endsWith('.json'))
-        Uri.parse(
-          'http://localhost:1234/draft2020-12/'
-          '${p.relative(file.path, from: remotes.path).replaceAll('\\', '/')}',
-        ): jsonDecode(
-          file.readAsStringSync(),
-        )!,
-  };
+  final documents = await readDraft2020Remotes();
 
   group('official 2020-12 dynamicRef validation', () {
     for (final group in groups) {

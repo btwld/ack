@@ -1,13 +1,12 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:ack/ack.dart';
-import 'package:path/path.dart' as p;
 import 'package:punycoder/punycoder.dart' as punycoder;
 import 'package:test/test.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
-void main() {
+import 'support/draft_2020_12_fixtures.dart';
+import 'support/read_json_fixture.dart';
+
+Future<void> main() async {
   for (final format in ['idn-hostname', 'idn-email', 'hostname', 'email']) {
     for (final operation in ['parse', 'encode']) {
       test('$format enforces Unicode Bidi rules during $operation', () {
@@ -120,15 +119,10 @@ void main() {
     }
   });
 
-  const root = 'test/fixtures/json_schema_2020_12_full/draft2020-12';
-  final formatDirectory = Directory('$root/optional/format');
+  final formats = await readDraft2020Cases('format');
 
   group('official 2020-12 optional format assertion', () {
-    for (final file in formatDirectory.listSync().whereType<File>()) {
-      if (!file.path.endsWith('.json')) continue;
-      final filename = p.basename(file.path);
-      final groups = (jsonDecode(file.readAsStringSync()) as List)
-          .cast<Map<String, Object?>>();
+    for (final MapEntry(key: filename, value: groups) in formats.entries) {
       for (final group in groups) {
         test('$filename: ${group['description']}', () {
           if (filename == 'unknown.json') {
@@ -251,19 +245,11 @@ void main() {
     });
   });
 
+  final groups = (await readJsonFixture(
+    '$draft2020FixtureRoot/draft2020-12/optional/format-assertion.json',
+  ) as List).cast<Map<String, Object?>>();
+  final documents = await readDraft2020Remotes();
   group('official 2020-12 format-assertion vocabulary', () {
-    final groups = (jsonDecode(
-      File('$root/optional/format-assertion.json').readAsStringSync(),
-    ) as List).cast<Map<String, Object?>>();
-    final documents = <Uri, Object>{
-      for (final value in ['true', 'false'])
-        Uri.parse(
-          'http://localhost:1234/draft2020-12/format-assertion-$value.json',
-        ): jsonDecode(
-          File('$root/../remotes/draft2020-12/format-assertion-$value.json')
-              .readAsStringSync(),
-        )!,
-    };
     for (final group in groups) {
       test(group['description']! as String, () {
         final schema = Ack.fromJsonSchema(
