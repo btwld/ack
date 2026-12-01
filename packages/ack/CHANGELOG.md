@@ -30,8 +30,10 @@
   `string.endsWith` → `string_ends_with`,
   `string.ip` → `string_ip`,
   `list.unique` → `list_unique_items`,
-  `number.isFinite` → `number_finite`, and
-  `integer.isSafe` → `number_safe_integer`.
+  `number.isFinite` → `number_finite`,
+  `integer.isSafe` → `number_safe_integer`, and
+  `string_format_time` → `string_time`.
+  `time()` exports a pattern for local `HH:MM:SS` values.
 
 * **Breaking:** Use `minItems`, `maxItems`, `length`, and `notEmpty` for
   lists. The duplicate list method names are removed.

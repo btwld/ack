@@ -170,7 +170,7 @@ and errors:
 | `Ack.enumCodec(MyEnum.values)` | `2.0.0` | `Ack.enumValues(MyEnum.values)` |
 | `ListSchema.minLength`, `maxLength`, `exactLength`, `nonEmpty` | `2.0.0` | Use `minItems`, `maxItems`, `length`, and `notEmpty`, respectively. |
 | `StringSchema.url()` | `2.0.0` | Use `StringSchema.uri()` for the same validation and schema export. |
-| Code matching a dotted built-in constraint key | `2.0.0` | `string.startsWith` → `string_starts_with`, `string.endsWith` → `string_ends_with`, `string.ip` → `string_ip`, `list.unique` → `list_unique_items`, `number.isFinite` → `number_finite`, `integer.isSafe` → `number_safe_integer`. |
+| Code matching a renamed built-in constraint key | `2.0.0` | `string.startsWith` → `string_starts_with`, `string.endsWith` → `string_ends_with`, `string.ip` → `string_ip`, `list.unique` → `list_unique_items`, `number.isFinite` → `number_finite`, `integer.isSafe` → `number_safe_integer`, `string_format_time` → `string_time`. |
 | `AckRule` from `package:ack/annotations.dart` | `2.0.0` | Use the concrete rule annotation type for rule-specific data, or `Object` for a mixed list. |
 | `implements SchemaContext` | `2.0.0` | Read the context from `SchemaError.context`. `SchemaContext` is a `base` class, so external subclasses require a `base`, `final`, or `sealed` modifier. |
 | `SchemaContext.transparent` | `2.0.0` | Ack creates transparent contexts while validating wrapper schemas. Read the resulting context through `SchemaError.context`. |
