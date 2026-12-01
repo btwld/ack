@@ -2,6 +2,8 @@
 
 * Support `normalize_unicode: true` for international hostname and email
   format assertions in generated JSON Schema models.
+* Report a build error when `normalize_unicode: true` is enabled and
+  `unorm_dart` is missing from the package resolution.
 
 ## 2.0.0-beta.3
 

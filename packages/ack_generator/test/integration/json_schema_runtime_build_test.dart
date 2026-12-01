@@ -19,14 +19,76 @@ void _succeeds(ProcessResult result, String command) {
 }
 
 void main() {
+  var repository = Directory.current;
+  while (!Directory(p.join(repository.path, 'packages', 'ack_generator'))
+      .existsSync()) {
+    repository = repository.parent;
+  }
+
+  test(
+    'normalize_unicode reports a missing runtime dependency during the build',
+    () async {
+      final project = await Directory.systemTemp.createTemp('ack_json_schema_');
+      addTearDown(() => project.delete(recursive: true));
+      Directory(p.join(project.path, 'lib')).createSync();
+      File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync('''
+name: ack_json_schema_unicode
+publish_to: none
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+dependencies:
+  ack:
+    path: ${p.join(repository.path, 'packages', 'ack')}
+dev_dependencies:
+  ack_generator:
+    path: ${p.join(repository.path, 'packages', 'ack_generator')}
+  build_runner: ^2.15.0
+dependency_overrides:
+  ack:
+    path: ${p.join(repository.path, 'packages', 'ack')}
+''');
+      File(p.join(project.path, 'build.yaml')).writeAsStringSync(r'''
+targets:
+  $default:
+    builders:
+      ack_generator:ack_json_schema:
+        enabled: true
+        options:
+          assert_formats: true
+          normalize_unicode: true
+''');
+      File(p.join(project.path, 'lib', 'host.schema.json'))
+          .writeAsStringSync('{"type":"string","format":"idn-hostname"}');
+
+      _succeeds(
+        await _run(project, ['pub', 'get', '--offline']),
+        'dart pub get --offline',
+      );
+      const build = ['run', 'build_runner', 'build', '--force-jit'];
+      final missingDependency = await _run(project, build);
+      final output = '${missingDependency.stdout}\n${missingDependency.stderr}';
+      expect(missingDependency.exitCode, isNot(0), reason: output);
+      expect(output, contains('normalize_unicode: true requires unorm_dart'));
+
+      _succeeds(
+        await _run(project, ['pub', 'add', '--offline', 'unorm_dart']),
+        'dart pub add --offline unorm_dart',
+      );
+      _succeeds(
+        await _run(project, build),
+        'build_runner build with unorm_dart',
+      );
+      _succeeds(
+        await _run(project, ['analyze', '--fatal-infos']),
+        'dart analyze --fatal-infos',
+      );
+    },
+    timeout: const Timeout(Duration(minutes: 5)),
+  );
+
   test(
     'JSON Schema builds into usable models in one deterministic build',
     () async {
-      var repository = Directory.current;
-      while (!Directory(p.join(repository.path, 'packages', 'ack_generator'))
-          .existsSync()) {
-        repository = repository.parent;
-      }
       final project = await Directory.systemTemp.createTemp('ack_json_schema_');
       try {
         Directory(p.join(project.path, 'lib')).createSync();

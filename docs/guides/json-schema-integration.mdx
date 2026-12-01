@@ -223,7 +223,13 @@ targets:
           - lib/**/*.schema.json
         options:
           assert_formats: false
+          normalize_unicode: false
 ```
+
+Set `normalize_unicode: true` to apply NFKC normalization when generated
+validators assert international hostname and email formats. Add `unorm_dart`
+to the consuming package's runtime `dependencies` with
+`dart pub add unorm_dart` before building.
 
 `ack_generator:ack_json_schema` emits `<name>.schema.dart` (declaring
 `part '<name>.schema.g.dart';`), which `ack_generator:ack_generator` compiles
