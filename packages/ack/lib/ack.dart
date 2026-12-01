@@ -56,7 +56,7 @@ export 'src/schemas/extensions/string_schema_extensions.dart';
 // Core schemas
 // `WrapperSchema` is internal infrastructure; users compose wrappers via
 // `withDefault`, `codec`, `transform`, etc., not by implementing the mixin.
-// `Refinement`, `SchemaOperation`, and `AnyAckSchema` are traversal
+// `Refinement` and `AnyAckSchema` are traversal
 // plumbing for subclasses; consumers use `.refine(...)`, `safeParse`, and
 // concrete schema types instead.
 export 'src/schemas/schema.dart'
@@ -64,7 +64,6 @@ export 'src/schemas/schema.dart'
         AnyAckSchema,
         ImportedJsonSchema,
         Refinement,
-        SchemaOperation,
         WrapperSchema,
         createCodecSchemaInternal,
         jsonMapOrNull;

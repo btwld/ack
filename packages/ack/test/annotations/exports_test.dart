@@ -28,6 +28,23 @@ final class SingleImportContact {
 }
 
 void main() {
+  test('the public context operation can be named by consumers', () {
+    final context = SchemaContext(
+      name: 'value',
+      schema: Ack.string(),
+      value: 'a',
+      operation: SchemaOperation.encode,
+    );
+    final SchemaOperation operation = context.operation;
+    expect(operation, SchemaOperation.encode);
+    expect(
+      context
+          .createChild(name: 'child', schema: Ack.string(), value: 'b')
+          .operation,
+      SchemaOperation.encode,
+    );
+  });
+
   test('package:ack/ack.dart exports the model and rule annotations', () {
     const values = <Object>[
       Schemable(caseStyle: AckCaseStyle.snake),

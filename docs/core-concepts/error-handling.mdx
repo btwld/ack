@@ -237,6 +237,9 @@ validator: (value) {
 
 *See the [Form Validation Guide](../guides/flutter-form-validation.mdx) for details.*
 
+A `SchemaContext.operation` is either `SchemaOperation.parse` or
+`SchemaOperation.encode`. Both values are available from `package:ack/ack.dart`.
+
 ## Custom error messages
 
 Built-in constraints ship with default messages. For a custom message, pass `message:` to `.refine()`, or attach a constraint with `.constrain(..., message: ...)` — see [Custom Validation](../guides/custom-validation.mdx).
