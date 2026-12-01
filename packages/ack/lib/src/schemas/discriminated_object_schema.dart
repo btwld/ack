@@ -16,6 +16,7 @@ final class DiscriminatedObjectSchema<T extends Object>
     with FluentSchema<JsonMap, T, DiscriminatedObjectSchema<T>> {
   final String discriminatorKey;
   final Map<String, AckSchema<JsonMap, T>> schemas;
+  final _effectiveBranches = <(String, bool), AckSchema<JsonMap, T>>{};
 
   DiscriminatedObjectSchema({
     required this.discriminatorKey,
@@ -265,14 +266,19 @@ final class DiscriminatedObjectSchema<T extends Object>
       );
     }
 
-    final effective = effectiveDiscriminatedBranch(
-      discriminatorKey: discriminatorKey,
-      discriminatorValue: discriminatorValue,
-      branchSchema: branchSchema,
-      optionalDiscriminator: optionalDiscriminator,
+    return _effectiveBranches.putIfAbsent(
+      (discriminatorValue, optionalDiscriminator),
+      () {
+        final effective = effectiveDiscriminatedBranch(
+          discriminatorKey: discriminatorKey,
+          discriminatorValue: discriminatorValue,
+          branchSchema: branchSchema,
+          optionalDiscriminator: optionalDiscriminator,
+        );
+        return _withRuntimeDiscriminator(effective, discriminatorValue)
+            as AckSchema<JsonMap, T>;
+      },
     );
-    return _withRuntimeDiscriminator(effective, discriminatorValue)
-        as AckSchema<JsonMap, T>;
   }
 
   AnyAckSchema _withRuntimeDiscriminator(

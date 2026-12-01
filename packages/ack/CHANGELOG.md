@@ -50,6 +50,8 @@
 
 ### Fixed
 
+* Reuse the effective discriminator branches across parse and encode calls.
+
 * `AckModelAdapter.safeParse` preserves successful null results from a
   nullable source schema. The non-nullable `parse` helper reports an
   `AckException` when a null result cannot construct a model.

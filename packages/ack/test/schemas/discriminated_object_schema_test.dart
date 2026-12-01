@@ -16,6 +16,24 @@ final class _Dog {
 }
 
 void main() {
+  test('reuses the required and optional forms of an effective branch', () {
+    final schema = Ack.discriminated(
+      discriminatorKey: 'type',
+      schemas: {
+        'cat': Ack.object({'name': Ack.string()}),
+      },
+    );
+
+    final required = schema.effectiveBranch('cat');
+    final optional = schema.effectiveBranch('cat', optionalDiscriminator: true);
+    expect(schema.effectiveBranch('cat'), same(required));
+    expect(
+      schema.effectiveBranch('cat', optionalDiscriminator: true),
+      same(optional),
+    );
+    expect(required, isNot(same(optional)));
+  });
+
   group('DiscriminatedObjectSchema', () {
     late ObjectSchema catSchema;
     late ObjectSchema dogSchema;
