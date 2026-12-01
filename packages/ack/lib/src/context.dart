@@ -4,7 +4,7 @@ import 'schemas/schema.dart';
 
 /// Represents the context in which a schema operation is occurring.
 @immutable
-class SchemaContext {
+base class SchemaContext {
   final String name;
   final Object? value;
   final AnyAckSchema schema;
@@ -63,6 +63,7 @@ class SchemaContext {
   /// Creates a child context for nested validation.
   ///
   /// The child inherits the parent's [operation] unless overridden.
+  @internal
   SchemaContext createChild({
     required String name,
     required AnyAckSchema schema,

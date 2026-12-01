@@ -70,6 +70,12 @@ void main() {
     );
   });
 
+  test('consumers cannot implement SchemaContext', () async {
+    final result = await _compileFixture('context_implementation_rejected');
+    expect(result.exitCode, isNot(0));
+    expect(result.stderr, contains("can't be implemented outside"));
+  });
+
   test('context path plumbing is hidden from clients', () async {
     final result = await _compileFixture('transparent_context_hidden');
     expect(result.exitCode, isNot(0));
@@ -102,6 +108,7 @@ void main() {
         for (final name in [
           'withJsonSchemaKeywords',
           'SchemaContext.transparent',
+          'createChild',
           // Calls through StringSchema reach the mixin declarations.
           'withConstraint',
           'withConstraints',

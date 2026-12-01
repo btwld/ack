@@ -2,6 +2,9 @@
 
 ### Breaking
 
+* **Breaking:** `SchemaContext` is a `base` class and `createChild` is internal.
+  Read the context from `SchemaError.context` when handling validation errors.
+
 * **Breaking:** Use `constrain(constraint)` to attach a custom constraint.
   `withConstraint` and `withConstraints` are now marked `@internal`.
   Chain `constrain` calls to attach multiple constraints.
