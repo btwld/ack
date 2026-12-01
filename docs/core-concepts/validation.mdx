@@ -93,7 +93,8 @@ Ack.string().datetime()
 ```
 
 ### `time()`
-Requires a valid time string in `HH:MM:SS` format.
+Requires a 24-hour time string in `HH:MM:SS` format with no offset or
+fractional seconds. JSON Schema export uses a `pattern` for this same rule.
 ```dart
 Ack.string().time()
 ```

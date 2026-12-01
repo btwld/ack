@@ -27,7 +27,6 @@ final class PatternConstraint extends Constraint<String>
     'string_format_uuid': 'uuid',
     'string_format_datetime': 'date-time',
     'string_format_date': 'date',
-    'string_format_time': 'time',
     'string_format_uri': 'uri',
     'string_format_ipv4': 'ipv4',
     'string_format_ipv6': 'ipv6',
@@ -166,22 +165,8 @@ final class PatternConstraint extends Constraint<String>
   );
 
   static PatternConstraint time() => PatternConstraint(
-    type: PatternType.format,
-    formatValidator: (value) {
-      final match = RegExp(r'^\d{2}:\d{2}:\d{2}$').firstMatch(value);
-      if (match == null) return false;
-      final parts = value.split(':').map(int.parse).toList();
-      if (parts.length != 3) return false;
-      final hours = parts[0];
-      final minutes = parts[1];
-      final seconds = parts[2];
-      return hours >= 0 &&
-          hours < 24 &&
-          minutes >= 0 &&
-          minutes < 60 &&
-          seconds >= 0 &&
-          seconds < 60;
-    },
+    type: PatternType.regex,
+    pattern: RegExp(r'^(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$'),
     constraintKey: 'string_format_time',
     description: 'Must be a valid time in HH:MM:SS format.',
     example: '23:59:59',

@@ -87,6 +87,30 @@ void main() {
     });
 
     group('format', () {
+      test('time exports the native HH:MM:SS rule as a pattern', () {
+        final native = Ack.string().time();
+        final exported = native.toJsonSchema();
+        expect(exported['pattern'], isA<String>());
+        expect(exported, isNot(contains('format')));
+        final imported = Ack.fromJsonSchema(exported, assertFormats: true);
+        for (final (input, accepted) in [
+          ('00:00:00', true),
+          ('10:00:00', true),
+          ('23:59:59', true),
+          ('24:00:00', false),
+          ('10:60:00', false),
+          ('10:00:60', false),
+          ('1:00:00', false),
+          ('10:00:00Z', false),
+          ('10:00:00+01:00', false),
+          ('10:00:00.001', false),
+          ('10:00:00\n', false),
+        ]) {
+          expect(native.safeParse(input).isOk, accepted, reason: input);
+          expect(imported.safeParse(input).isOk, accepted, reason: input);
+        }
+      });
+
       test('email should pass for valid email', () {
         final schema = StringSchema().email();
         final result = schema.safeParse('test@example.com');

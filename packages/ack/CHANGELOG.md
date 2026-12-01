@@ -2,6 +2,10 @@
 
 ### Breaking
 
+* **Breaking:** `Ack.string().time()` exports a pattern for its
+  `HH:MM:SS` rule. Re-imported schemas now accept the same times as
+  the native rule, including when format assertions are enabled.
+
 * **Breaking:** String `minLength`, `maxLength`, and `length` count Unicode
   code points, which matches JSON Schema. A supplementary character such as
   `😀` counts as one.
