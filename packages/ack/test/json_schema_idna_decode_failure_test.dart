@@ -22,6 +22,21 @@ void main() {
   }
 
   for (final format in ['idn-hostname', 'idn-email']) {
+    test('$format rejects oversized Unicode labels', () {
+      final schema = Ack.fromJsonSchema({
+        'format': format,
+      }, assertFormats: true);
+      final prefix = format.endsWith('email') ? 'user@' : '';
+      final oversizedLabel = String.fromCharCodes(
+        List.generate(40000, (index) => 0x4e00 + index % 20000),
+      );
+      expect(schema.safeParse('$prefix$oversizedLabel').isFail, isTrue);
+
+      final supplementaryLabel = '\u{20000}' * 50;
+      expect(supplementaryLabel.length, greaterThan(63));
+      expect(schema.safeParse('$prefix$supplementaryLabel').isOk, isTrue);
+    });
+
     for (final encode in [false, true]) {
       test('$format ${encode ? 'encode' : 'parse'} rejects malformed ACE', () {
         final schema = Ack.fromJsonSchema({

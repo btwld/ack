@@ -270,6 +270,7 @@ bool _isHostname(
   final asciiLabels = <String>[];
   final unicodeLabels = <String>[];
   for (final rawLabel in mapped.split('.')) {
+    if (rawLabel.runes.length > 63) return false;
     if (rawLabel.isEmpty ||
         rawLabel.startsWith('-') ||
         rawLabel.endsWith('-')) {
@@ -280,7 +281,6 @@ bool _isHostname(
     }
     var label = rawLabel;
     if (rawLabel.startsWith('xn--')) {
-      if (rawLabel.length > 63) return false;
       try {
         label = _punycodeDecode(rawLabel.substring(4));
       } on FormatException {
