@@ -23,7 +23,12 @@ void main() {
     print('Validation failed: ${result.getError()}');
   }
 
-  // A missing required field fails, and the error names the field.
+  // Root errors use # as their path.
+  print(
+    Ack.string().safeParse(42).getError(),
+  ); // #: Expected string, got integer
+
+  // The missing field is reported at #/email.
   final incomplete = userSchema.safeParse({'name': 'Ada'});
   print(incomplete.getError());
 

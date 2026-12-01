@@ -55,14 +55,18 @@ mixin FluentSchema<
   Schema describe(String description) => copyWith(description: description);
 
   /// Adds a validation constraint to the schema.
+  @internal
   @override
   Schema withConstraint(Constraint<Runtime> constraint) =>
-      copyWith(constraints: [...constraints, constraint]);
+      withConstraints([constraint]);
 
   /// Adds a list of validation constraints to the schema.
+  @internal
   @override
-  Schema withConstraints(List<Constraint<Runtime>> newConstraints) =>
-      copyWith(constraints: [...constraints, ...newConstraints]);
+  Schema withConstraints(List<Constraint<Runtime>> newConstraints) {
+    newConstraints.forEach(_requireValidator);
+    return copyWith(constraints: [...constraints, ...newConstraints]);
+  }
 
   /// Adds a custom validation check that runs after all other validations.
   @override

@@ -1,8 +1,103 @@
 ## Unreleased
 
+### Breaking
+
+* **Breaking:** Explicit `caseStyle: AckCaseStyle.none` is rejected on
+  top-level schema and library annotations. Omit the class-only option there.
+
+* **Breaking:** A class-owned model `schema` must be a non-nullable
+  `AckSchema` with the model as its runtime type and a boundary assignable
+  to `Map<String, Object?>`. The generator reports incompatible declarations
+  before emitting code.
+
+* **Breaking:** A JSON Schema property whose wire spelling matches its model
+  name can now generate a typed field when its Dart field name is distinct.
+  Regenerate and update callers that used the previous value model.
+
+* **Breaking:** Inherited constructor defaults from another library must use
+  declarations visible to the generated part. Import the referenced names or
+  give the super parameter an explicit default.
+
+* **Breaking:** Reject schema-first field and discriminator names that shadow
+  generated references such as `override` and `identical`.
+
+* **Breaking:** Class-first sealed union bases and branches may declare a
+  static `schema` only as a direct alias of their generated facade's schema.
+  Apply custom validation at the union level or use a non-union model.
+
+* **Breaking:** Use the configured shared part builder instead of the
+  generator's old direct `ackModelBuilder` export.
+
+* **Breaking:** Generated `Set<T>` fields reject duplicate JSON values.
+  Their exported JSON Schemas include `uniqueItems: true`.
+* **Breaking:** A stored discriminator uses its configured JSON key once.
+  Schema-first discriminator getters use lowerCamelCase.
+
+* **Breaking:** Generate lowerCamelCase Dart fields from schema-first JSON
+  keys. One naming rule handles field names, discriminator getters, and inline
+  JSON Schema type names. For example, `UserID` maps to `userId`, `URLs` maps
+  to `urls`, and `ipv4Address` retains its case boundary. Inline type segments
+  normalize acronyms too, such as `UserID` to `UserId`. Generation rejects keys
+  containing non-ASCII letters and invalid or colliding Dart names. Wire keys
+  keep their original spelling.
+
+* **Breaking:** Generated helpers and nested fields enforce class-owned
+  schema refinements (#263).
+
+* **Breaking:** Annotated union branches inherit the base case style when
+  their own style is omitted. Use `AckCaseStyle.none` to keep Dart names.
+  The generator reads this distinction from the public nullable
+  `Schemable.caseStyle` option.
+
+* **Breaking:** Replace `@IsUrl()` with `@IsUri()` and regenerate model parts.
+* **Breaking:** Remove the deprecated beta validation annotation aliases and
+  their generic `kind` and `value` getters. Use the Is/Has rule annotations.
+* **Breaking:** Raise the minimum supported Analyzer version to 13.3.0.
+
+### Changed
+
 * Clarify that generated string length rules count Unicode code points.
 * Correct the import prefix in the nested schema-first model example.
 * Document the generator installation command for Ack projects.
+
+* Use the canonical Ack list constraint names in generator fixtures.
+* Expand support to Analyzer 14.x and build 5.x. The generator can resolve
+  with Freezed 4.0.3 and build_runner 2.17.1.
+
+### Added
+
+* Support `normalize_unicode: true` for international hostname and email
+  format assertions in generated JSON Schema models.
+
+### Fixed
+
+* Report a build error when `normalize_unicode: true` is enabled and
+  `unorm_dart` is missing from the package resolution.
+
+* Keep generated class-first runtime locals from capturing identifiers used
+  by constructor defaults.
+
+* Suggest `@Schemable()` in the build error when a union branch cannot resolve
+  to a model.
+* Document JSON converters for Ack model fields in json_serializable classes.
+
+* Report invalid rule arguments on the annotated field, including non-integer
+  arguments on integer fields, negative lengths, and invalid regular expressions.
+
+* Derive UpperCamelCase model names for inline objects under snake_case keys.
+
+* Qualify references to class statics in generated constructor defaults.
+* Preserve short string interpolations when qualifying constructor defaults.
+* Fall back to validated value models when JSON Schema property names collide
+  in Dart, shadow generated references, or contain non-ASCII letters.
+  Generated comments identify the properties that led to the fallback.
+* Preserve constructor defaults inherited through super parameters, including
+  defaults that refer to statics on the declaring class.
+
+* Escape literal dollar signs and quotes in generated discriminator messages.
+
+* Generated models compare declared fields and encode passthrough JSON
+  correctly when field names overlap with generator parameters or locals.
 
 ## 2.0.0-beta.3
 

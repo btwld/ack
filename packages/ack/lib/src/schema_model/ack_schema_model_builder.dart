@@ -217,7 +217,7 @@ final class _SchemaModelBuilder {
         );
         return AckAllOfSchemaModel(
           schemas: [
-            AckRawSchemaModel(
+            AckRawSchemaModel.indexed(
               schema: _shareImportedResources(document, indexedSchemas),
               indexedSchemas: indexedSchemas,
             ),
@@ -230,7 +230,7 @@ final class _SchemaModelBuilder {
           },
         );
       }
-      return AckRawSchemaModel(
+      return AckRawSchemaModel.indexed(
         schema: schema.export2020Document(
           importIndex: importIndex,
           onSchema: indexedSchemas.add,
@@ -599,13 +599,17 @@ final class _SchemaModelBuilder {
         !root.extensions.containsKey(r'$schema');
     if (_definitions.isEmpty && !needs2020Dialect) return root;
 
-    return root.withExtensions({
-      if (needs2020Dialect)
-        r'$schema': 'https://json-schema.org/draft/2020-12/schema',
-      ...root.extensions,
-      if (_definitions.isNotEmpty)
-        'definitions': _mergeRootDefinitions(root.extensions['definitions']),
-    });
+    return root
+        .withExtensions({
+          if (needs2020Dialect)
+            r'$schema': 'https://json-schema.org/draft/2020-12/schema',
+          ...root.extensions,
+          if (_definitions.isNotEmpty)
+            'definitions': _mergeRootDefinitions(
+              root.extensions['definitions'],
+            ),
+        })
+        .withDefinitionWarnings(_definitions);
   }
 }
 
@@ -762,12 +766,11 @@ Object? _defaultExportValueOrNull(DefaultSchema<dynamic, dynamic> schema) {
 
 bool _isRequiredObjectProperty(AckSchema<dynamic, dynamic> schema) {
   if (schema.isOptional) return false;
-  if (schema is DefaultSchema &&
-      schema.resolveDefaultWithContext(_defaultExportContext(schema)).isOk) {
-    return false;
-  }
-
-  return true;
+  final defaultSource = schema.parseDefault;
+  return defaultSource == null ||
+      defaultSource
+          .resolveDefaultWithContext(_defaultExportContext(defaultSource))
+          .isFail;
 }
 
 /// Throwaway [SchemaContext] used only to drive
@@ -796,7 +799,9 @@ T _wrapPropertyConversion<T>(String key, T Function() fn) {
   try {
     return fn();
   } catch (e, st) {
-    final msg = 'Error converting property "$key": $e';
+    final detail = e is UnsupportedError ? e.message : e;
+    final context = 'Error converting property "$key"';
+    final msg = detail == null ? context : '$context: $detail';
     if (e is UnsupportedError) {
       Error.throwWithStackTrace(UnsupportedError(msg), st);
     } else if (e is ArgumentError) {

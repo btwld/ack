@@ -1,10 +1,18 @@
-// Generated parts use this helper across the package boundary.
-// ignore_for_file: invalid_use_of_internal_member
-
 import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
+typedef _GeneratedFieldFactory = AckSchema<String, Uri> Function(
+  AckSchema<String, Uri>,
+);
+
 void main() {
+  test('the generated field factory exposes the abstract schema type', () {
+    expect(
+      AckSchema.forGeneratedField<String, Uri>.runtimeType,
+      _GeneratedFieldFactory,
+    );
+  });
+
   test('field policies replace custom presence while keeping the codec', () {
     final custom = Ack.string()
         .minLength(2)

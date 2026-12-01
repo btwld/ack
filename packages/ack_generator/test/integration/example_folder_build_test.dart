@@ -6,6 +6,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import 'offline_build_versions.dart';
+
 void _copyDirectory(
   Directory source,
   Directory destination, {
@@ -91,7 +93,7 @@ dependencies:
 dev_dependencies:
   ack_generator:
     path: ${p.join(projectRoot.path, 'packages', 'ack_generator')}
-  build_runner: ^2.15.0
+$offlineBuildVersions
   test: ^1.29.0
 dependency_overrides:
   ack:
@@ -187,7 +189,7 @@ dependencies:
 dev_dependencies:
   ack_generator:
     path: ${p.join(projectRoot.path, 'packages', 'ack_generator')}
-  build_runner: ^2.15.0
+$offlineBuildVersions
   test: ^1.29.0
 dependency_overrides:
   ack:

@@ -6,6 +6,9 @@ codec schema from a hand-written class. `@Schemable()`, `@AckKey()`, and the
 `Is…`/`Has…` rule annotations (such as `@IsEmail()` and `@HasMinLength(2)`) are
 all exported from `package:ack/ack.dart`.
 
+The generator supports Analyzer 13.3.0 through 14.x and build 4.x through 5.x.
+When keeping build_runner 2.16, use a compatible Analyzer 13.x release from
+13.3.0 onward. Use build_runner 2.17 or later with Analyzer 14.x.
 
 ## Installation
 
@@ -48,6 +51,7 @@ targets:
         options:
           unknown_properties: schema
           assert_formats: false
+          normalize_unicode: false
           model_mode: auto # use validated for exact source-schema parity
           # Optional offline resources: retrieval URI -> package asset path.
           # documents:
@@ -80,6 +84,9 @@ length and item bounds are normalized to integers; bounds outside the Dart
 integer range use validated value models. `assert_formats: true` opts into
 format assertions under the standard dialect; unknown asserted formats and
 unresolved or malformed schemas fail the build with a JSON-pointer diagnostic.
+Set `normalize_unicode: true` and add `unorm_dart` to the consuming package's
+runtime dependencies to use NFKC for international hostname labels in generated
+format assertions. This also applies to the hostname part of email addresses.
 External resources are read only from the explicit `documents` mapping; the
 builder never fetches URLs. The complete required 2020-12 corpus generates
 offline with its supplied resources. Custom vocabulary support is limited to

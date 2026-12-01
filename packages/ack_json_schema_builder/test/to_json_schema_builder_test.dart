@@ -116,7 +116,7 @@ void main() {
       });
 
       test('converts array with minItems', () {
-        final schema = Ack.list(Ack.string()).minLength(1);
+        final schema = Ack.list(Ack.string()).minItems(1);
         final result = schema.toJsonSchemaBuilder();
 
         expect(result, isNotNull);
@@ -533,7 +533,10 @@ void main() {
 
       test('wraps property conversion errors with path', () {
         final schema = Ack.object({
-          'bad': Ack.fromJsonSchema({'type': 'string', 'format': 'email'}),
+          'bad': Ack.fromJsonSchema({
+            'type': 'string',
+            'format': 'email',
+          }, assertFormats: true),
         });
 
         expect(

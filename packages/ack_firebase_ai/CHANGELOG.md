@@ -1,5 +1,8 @@
 ## Unreleased
 
+### Changed
+
+* Use the canonical Ack list constraint names in adapter fixtures.
 
 ## 2.0.0-beta.3
 

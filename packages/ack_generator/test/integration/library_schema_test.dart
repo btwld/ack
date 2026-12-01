@@ -49,7 +49,9 @@ final class Theme with _$ThemeAck {
       allOf([
         containsCode('colorSchema'),
         containsCode("'palette': Ack.list(colorSchema),"),
-        containsCode("'swatches': Ack.list(colorSchema).codec<Set<Color>>("),
+        containsCode(
+          "'swatches': Ack.list(colorSchema).unique().codec<Set<Color>>(",
+        ),
         containsCode("'namedColors': Ack.map(colorSchema),"),
         containsCode('Box.schema<Color>(colorSchema)'),
         containsCode('centsSchema'),

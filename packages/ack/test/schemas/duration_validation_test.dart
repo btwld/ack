@@ -140,7 +140,7 @@ void main() {
         final error = result.getError() as SchemaConstraintsError;
         final message = error.constraints.first.message;
         expect(message, contains('at least 1500 milliseconds'));
-        expect(message, contains('got 1000 milliseconds'));
+        expect(message, isNot(contains('1000 milliseconds')));
       });
 
       test('max error includes clear ms values', () {
@@ -150,7 +150,7 @@ void main() {
         final error = result.getError() as SchemaConstraintsError;
         final message = error.constraints.first.message;
         expect(message, contains('at most 500 milliseconds'));
-        expect(message, contains('got 600 milliseconds'));
+        expect(message, isNot(contains('600 milliseconds')));
       });
 
       test('error context includes comparisonType, value, and reference', () {

@@ -4,13 +4,29 @@ title: JSON Schema Integration
 
 Your Ack [schema](../core-concepts/schemas.mdx) already describes your data's shape — so you can import and export JSON Schema (preserving Draft 2020-12 resources for imported schemas and emitting Draft-7 for native schemas) and reuse it to document an API, drive a form library, or define an LLM tool, all from one source of truth.
 
+Draft-7 imports reject the `dependencies` keyword. Convert the schema to Draft
+2020-12 and use `dependentRequired` or `dependentSchemas`. Draft-7 lowering
+also rejects `dependencies` in imported 2020-12 schemas and reports the
+keyword’s JSON Pointer.
+
+Imported schemas share the parse input limit of 100 nested lists or maps
+along any path.
+
 ## Importing published schemas
+
+Import schemas from sources you trust. The cost of compiling and validating a
+schema can grow with nested composition and repeated references. Reuse the
+compiled validator when checking multiple values against the same schema.
+A `$dynamicRef` cycle or a schema nested several thousand levels deep can
+throw `StackOverflowError` during import
+([tracked for 2.0.x in #279](https://github.com/btwld/ack/issues/279)).
 
 Use strict `Ack.fromJsonSchema()` to turn a decoded JSON Schema document
 (a map or boolean, not a JSON string) into an
 `AckSchema<Object, Object>`. The input dialect is draft 2020-12 or Draft-7
-(`http(s)://json-schema.org/draft-07/schema(#)`), including when `$schema` is
-absent. Other explicitly declared dialects are rejected.
+(`http(s)://json-schema.org/draft-07/schema(#)`). Ack reads a document without
+`$schema` as Draft 2020-12 and ignores `dependencies` in that document.
+Other explicitly declared dialects are rejected.
 
 Only the declared `$schema` string is checked — a document is never matched
 against a dialect by shape. Draft-7 documents are evaluated under the same
@@ -102,8 +118,10 @@ input mapping. The data is bundled; validation does not fetch it at runtime.
 Ack does not bundle Unicode normalization tables, so its core has no extra
 dependencies. ASCII hostnames and email addresses need nothing more, except
 that `xn--` A-labels are checked for normalized form only when a normalizer is
-given. For full IDNA normalization of international names, pass an NFKC
-function as `unicodeNormalizer`, for example from `package:unorm_dart`:
+given. Pass an NFKC function as `unicodeNormalizer` to map compatibility
+forms such as full-width letters. Ack lowercases ASCII letters only. After
+normalization, non-ASCII uppercase letters disallowed by IDNA2008 are
+rejected. With `unorm.nfkc`, `ＥＸＡＭＰＬＥ.com` passes and `MÜNCHEN.de` fails.
 
 ```dart compile=body
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
@@ -195,7 +213,8 @@ imported Draft 2020-12 resources by default** (`$defs`, `$dynamicRef`,
 self-contained Draft-7 document with root-scoped `definitions` and rewritten
 references, call `schema.toJsonSchemaDraft7()` or `schema.toSchemaModelDraft7()`
 (which throws `UnsupportedError` if the imported schema relies on 2020-12-only
-semantics).
+semantics). Format annotations are preserved. An asserted `format` causes
+lowering to report the keyword and its JSON Pointer.
 
 ### Generating Dart models from `.schema.json` files
 
@@ -213,7 +232,13 @@ targets:
           - lib/**/*.schema.json
         options:
           assert_formats: false
+          normalize_unicode: false
 ```
+
+Set `normalize_unicode: true` to apply NFKC normalization when generated
+validators assert international hostname and email formats. Add `unorm_dart`
+to the consuming package's runtime `dependencies` with
+`dart pub add unorm_dart` before building.
 
 `ack_generator:ack_json_schema` emits `<name>.schema.dart` (declaring
 `part '<name>.schema.g.dart';`), which `ack_generator:ack_generator` compiles
@@ -295,9 +320,8 @@ final builderSchema = ackSchema.toJsonSchemaBuilder();
 the validator directly and accepts `Map<Uri, jsb.Schema>` bundles. Pass
 `unicodeNormalizer: unorm.nfkc` from `package:unorm_dart` to opt in to
 [NFKC normalization](#importing-format) for international format checks.
-`toJsonSchemaBuilder()`
-preserves imported Draft 2020-12 resources by default; use
-`toJsonSchemaBuilderDraft7()` when Draft-7 lowering is required.
+`toJsonSchemaBuilder()` preserves imported Draft 2020-12 resources by default.
+Use `toJsonSchemaBuilderDraft7()` when Draft-7 lowering is required.
 
 ### A2UI compatibility and verification
 
@@ -309,7 +333,7 @@ and the full upstream JSON Schema Draft 2020-12 test suite passes offline.
 
 ## Generating JSON schemas
 
-Call `toJsonSchema()` on any `AckSchema` instance. This is the same generic Draft-7 renderer used by `schema.toSchemaModel().toJsonSchema()`.
+Call `toJsonSchema()` on any `AckSchema` instance. This uses the same renderer as `schema.toSchemaModel().toJsonSchema()`. Native schemas emit Draft-7 and imported schemas preserve their resources.
 
 ```dart compile=schema-export
 import 'dart:convert';
@@ -356,10 +380,17 @@ Use `toSchemaModel()` for a reusable, target-independent view of an Ack schema:
 final model = userSchema.toSchemaModel();
 final jsonSchemaMap = model.toJsonSchema();
 
-for (final warning in model.warnings) {
-  print('${warning.code}: ${warning.message}');
+for (final warning in model.allWarnings) {
+  print('${warning.path} ${warning.code}: ${warning.message}');
 }
 ```
+
+`model.warnings` holds the node's own warnings. The builder leaves their
+`path` null. `model.allWarnings` yields the node's warnings first, then its
+definition warnings, then its descendants' warnings. It fills null paths with
+fragment JSON Pointers like `#` and `#/anyOf/0/properties/a~1b`, using RFC 6901
+token escaping without percent-encoding. It rebases any supplied
+`#`-prefixed path to the warning's node and passes other paths through unchanged.
 
 `AckSchemaModel` describes the boundary values a schema accepts and exports, keeping adapter metadata such as property ordering and discriminator info. Native models render as Draft-7-compatible JSON Schema. Imported models
 preserve supported Draft 2020-12 resources. Adapter renderers add
@@ -544,9 +575,11 @@ The nested nullable-union shape is intentional for generic Draft-7 output and ma
 -   **Date/time range constraints:** Draft-7 has no standard `formatMinimum` or
     `formatMaximum` keywords. ACK validates `.min()` and `.max()` at runtime and
     records schema-model warnings instead of rendering non-standard keywords.
--   **List item nullability:** `Ack.list(...)` does not support nullable item
-    schemas yet. Make the list itself nullable with `Ack.list(item).nullable()`
-    when the whole field may be null.
+-   **List item nullability:** `Ack.list(item)` requires a schema that rejects
+    null items. An imported schema without an explicit non-null type may admit
+    null. Use `Ack.list(item.nullable(value: false))` to explicitly reject null elements,
+    or import the entire array schema to preserve nullable item behavior.
+    Use `Ack.list(item).nullable()` when the whole list may be null.
 -   **Discriminated branches:** `Ack.discriminated(...)` owns the discriminator.
     Branches may omit the discriminator field; compatible `Ack.literal(...)` or
     `Ack.enumString(...)` fields are accepted; generated branches expose the
@@ -656,7 +689,7 @@ final shapeSchema = Ack.discriminated(
 
 // Nested arrays and objects
 final complexSchema = Ack.object({
-  'users': Ack.list(userSchema).minLength(1),
+  'users': Ack.list(userSchema).minItems(1),
   'metadata': Ack.object({
     'version': Ack.string(),
     'tags': Ack.list(Ack.string()).unique(),

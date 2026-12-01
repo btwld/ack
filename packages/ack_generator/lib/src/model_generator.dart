@@ -89,10 +89,13 @@ final class AckModelGenerator extends Generator {
 
     ({AckModelGraph graph, String? ackPrefix})? schemaFirst;
     if (annotated.isNotEmpty) {
-      final graph = await SchemaModelGraphBuilder(library).build(annotated);
+      final ackPrefix = _ackRuntimeQualifier(library, annotated.first);
       schemaFirst = (
-        graph: graph,
-        ackPrefix: _ackRuntimeQualifier(library, annotated.first),
+        graph: await SchemaModelGraphBuilder(
+          library,
+          ackPrefix: ackPrefix,
+        ).build(annotated),
+        ackPrefix: ackPrefix,
       );
     }
     ({AckModelGraph graph, String? ackPrefix})? classFirst;
@@ -143,7 +146,6 @@ final class AckModelGenerator extends Generator {
     final body = output.where((chunk) => chunk.trim().isNotEmpty).join('\n\n');
     if (body.isEmpty) return '';
     return '// ignore_for_file: type=lint\n'
-        '// ignore_for_file: invalid_use_of_internal_member\n'
         '// coverage:ignore-file\n\n'
         '$body';
   }
@@ -204,13 +206,12 @@ final class AckModelGenerator extends Generator {
     final annotation = _schemableChecker.firstAnnotationOfExact(libraryElement);
     if (annotation == null) return;
     final reader = ConstantReader(annotation);
-    int index(String option) =>
-        reader.read(option).objectValue.getField('index')!.toIntValue()!;
+    int? index(String option) => reader.peek(option)?.read('index').intValue;
     final configured = [
       if (!reader.read('name').isNull) 'name',
       if (!reader.read('schemaName').isNull) 'schemaName',
       if (!reader.read('description').isNull) 'description',
-      if (index('caseStyle') != 0) 'caseStyle',
+      if (!reader.read('caseStyle').isNull) 'caseStyle',
       if (!reader.read('discriminatorKey').isNull) 'discriminatorKey',
       if (!reader.read('discriminatorValue').isNull) 'discriminatorValue',
       if (index('unknownProperties') != 0) 'unknownProperties',

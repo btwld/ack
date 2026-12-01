@@ -154,8 +154,8 @@ List<FirebaseAiResponseJsonSchemaCase> firebaseAiResponseJsonSchemaCases() => [
       'default',
     ],
     schema: Ack.list(Ack.string().uuid())
-        .minLength(1)
-        .maxLength(3)
+        .minItems(1)
+        .maxItems(3)
         .unique()
         .withDefault(['00000000-0000-0000-0000-000000000000']),
   ),
@@ -173,7 +173,7 @@ List<FirebaseAiResponseJsonSchemaCase> firebaseAiResponseJsonSchemaCases() => [
       'name': Ack.string().minLength(2).maxLength(50).describe('Full name'),
       'age': Ack.integer().min(0).max(120).optional(),
       'role': Ack.enumString(['admin', 'member']),
-      'tags': Ack.list(Ack.string()).minLength(1).maxLength(5).optional(),
+      'tags': Ack.list(Ack.string()).minItems(1).maxItems(5).optional(),
     }, additionalProperties: false).describe('User payload'),
   ),
   AckSchemaResponseJsonSchemaCase(

@@ -11,7 +11,7 @@ final class StringIpConstraint extends Constraint<String>
 
   const StringIpConstraint({this.version})
     : super(
-        constraintKey: 'string.ip',
+        constraintKey: 'string_ip',
         description:
             'Value must be a valid IP${version != null ? 'v$version' : ''} address.',
       );
@@ -37,15 +37,16 @@ final class StringIpConstraint extends Constraint<String>
 
   @override
   String buildMessage(String value) =>
-      '"$value" is not a valid IP${version != null ? 'v$version' : ''} address.';
+      'Value is not a valid IP${version != null ? 'v$version' : ''} address.';
 
   @override
   Map<String, Object?> toJsonSchema() {
     if (version == 4) return {'format': 'ipv4'};
     if (version == 6) return {'format': 'ipv6'};
 
+    // Both branches can match when format is an annotation.
     return {
-      'oneOf': [
+      'anyOf': [
         {'format': 'ipv4'},
         {'format': 'ipv6'},
       ],

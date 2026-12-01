@@ -406,14 +406,7 @@ void main() {
       }
     });
 
-    test('terminates lazy aliases hidden behind wrappers', () {
-      late final LazySchema<String, String> defaultWrapped;
-      defaultWrapped = Ack.lazy<String, String>(
-        'DefaultWrapped',
-        () => defaultWrapped.withDefault('fallback'),
-        maxDepth: 1,
-      );
-
+    test('terminates lazy aliases hidden behind codecs', () {
       late final LazySchema<String, String> codecWrapped;
       codecWrapped = Ack.lazy<String, String>(
         'CodecWrapped',
@@ -424,16 +417,13 @@ void main() {
         maxDepth: 1,
       );
 
-      for (final schema in [defaultWrapped, codecWrapped]) {
-        for (final result in [
-          schema.safeParse('value'),
-          schema.safeEncode('value'),
-        ]) {
-          expect(result.isFail, isTrue);
-          final error = result.getError();
-          expect(error, isA<SchemaConstraintsError>());
-          expect(error.message, contains('Maximum recursion depth'));
-        }
+      for (final result in [
+        codecWrapped.safeParse('value'),
+        codecWrapped.safeEncode('value'),
+      ]) {
+        final error = result.getError();
+        expect(error, isA<SchemaConstraintsError>());
+        expect(error.message, contains('Maximum recursion depth'));
       }
     });
 

@@ -72,7 +72,7 @@ void main() {
     });
 
     test('string-url', () {
-      final ackSchema = Ack.string().url();
+      final ackSchema = Ack.string().uri();
       final ackOutput = ackSchema.toJsonSchema();
       final zodReference = loadReferenceFixture('string-url');
       expect(ackOutput, equals(zodReference));
@@ -265,10 +265,10 @@ void main() {
     });
 
     test('double-price-example', () {
-      final ackSchema = Ack.double().min(0.01).max(999999.99).withDefault(0.0);
-      final ackOutput = ackSchema.toJsonSchema();
+      final ackSchema = Ack.double().min(0.01).max(999999.99).withDefault(0);
       final zodReference = loadReferenceFixture('double-price-example');
-      expect(ackOutput, equals(zodReference));
+      expect(ackSchema.safeParse(null).isFail, isTrue);
+      expect(ackSchema.toJsonSchema(), equals(zodReference));
     });
   });
 
@@ -593,7 +593,7 @@ void main() {
           }),
           'image': Ack.object({
             'kind': Ack.literal('image'),
-            'url': Ack.string().url(),
+            'url': Ack.string().uri(),
           }),
         },
       ).nullable();

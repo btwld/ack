@@ -16,7 +16,9 @@ Applies a custom `Constraint<T>` that also implements `Validator<T>`. See the [C
 
 ## String constraints
 
-Apply these to [`Ack.string()`](./schemas.mdx#string) schemas.
+Apply these to [`Ack.string()`](./schemas.mdx#string) schemas. Length
+constraints count Unicode code points. For example, `😀` counts as one,
+and a base letter followed by a combining mark counts as two.
 
 ### `minLength(int min)`
 Requires at least `min` characters.
@@ -59,14 +61,12 @@ Ack.string()
 Ack.string().matches(r'[0-9]+')  // Matches "abc123xyz" ⚠️
 ```
 
-### `contains(String pattern, {String? example, String? message})`
-Requires `pattern` to appear somewhere in the string.
-```dart
-// Password must contain at least one uppercase letter
-Ack.string().contains(r'[A-Z]')
+### `contains(String substring, {String? example, String? message})`
+Requires a literal substring. Use `matches` for regular expressions.
 
-// Password must contain at least one digit
-Ack.string().contains(r'[0-9]')
+```dart compile=expressions
+Ack.string().contains('.') // Matches "a.b"
+Ack.string().matches(r'[A-Z]') // Matches "Password"
 ```
 
 ### `email()`
@@ -91,7 +91,9 @@ Ack.string().datetime()
 ```
 
 ### `time()`
-Requires a valid time string in `HH:MM:SS` format.
+Requires a 24-hour time string in `HH:MM:SS` format with no offset or
+fractional seconds. JSON Schema export uses a `pattern` for this same rule.
+The constraint key is `string_time`.
 ```dart compile=expressions
 Ack.string().time()
 ```
@@ -148,12 +150,6 @@ Requires the string to end with `suffix`.
 Ack.string().endsWith('.dart')
 ```
 
-### `url()`
-Alias for `uri()`. Requires a valid URL.
-```dart
-Ack.string().url()
-```
-
 ### `ip({int? version})`
 Requires a valid IP address. Set `version` to `4` or `6` to restrict the version.
 ```dart compile=expressions
@@ -168,8 +164,9 @@ These methods live directly on `StringSchema` and normalize the string in
 declaration order alongside constraints during both `parse` and `encode`.
 Because they return `StringSchema`, you can continue chaining string
 constraints (`Ack.string().trim().minLength(2)`), use them inside `@Schemable()`
-models, and export them to JSON Schema as `type: 'string'` without
-`'x-transformed': true`.
+models, and export the string type. The export of
+`Ack.string().trim().minLength(2)` is `{ "type": "string" }` because the minimum
+applies to the trimmed text. Keep the native schema for that validation.
 
 ### `trim()`
 Removes leading and trailing whitespace on parse and encode.
@@ -229,7 +226,7 @@ Ack.number().lessThan(100) // < 100
 ```
 
 ### `multipleOf(num factor)`
-Requires a value that is a multiple of `factor`. Integer checks are exact; doubles use a small scale-relative tolerance, so round accumulated floating-point sums (or validate integer units such as cents) before parsing.
+Requires a value that is a multiple of `factor`. The check uses exact arithmetic on the decimal representation. Round accumulated floating-point sums or validate integer units such as cents.
 ```dart compile=expressions
 Ack.integer().multipleOf(5) // Must be divisible by 5
 Ack.double().multipleOf(0.5) // Use factors that avoid floating point rounding issues
@@ -254,6 +251,7 @@ Ack.number().negative() // < 0
 
 ### `safe()` (integer only)
 Requires an integer within JavaScript's safe range (`-2^53+1` to `2^53-1`).
+The constraint key is `number_safe_integer`.
 ```dart compile=expressions
 Ack.integer().safe()
 ```
@@ -261,7 +259,7 @@ Ack.integer().safe()
 ### `finite()`
 Requires a finite number (rejects `infinity` and `NaN`). `Ack.double()` and
 `Ack.number()` enforce this by default; `finite()` is available for
-explicitness and API symmetry.
+explicitness and API symmetry. The constraint key is `number_finite`.
 ```dart compile=expressions
 Ack.double().finite()
 Ack.number().finite()
@@ -271,16 +269,16 @@ Ack.number().finite()
 
 Apply these to [`Ack.list()`](./schemas.mdx#list) schemas.
 
-### `minLength(int min)`
+### `minItems(int min)`
 Requires at least `min` items.
 ```dart compile=expressions
-Ack.list(Ack.string()).minLength(1)
+Ack.list(Ack.string()).minItems(1)
 ```
 
-### `maxLength(int max)`
+### `maxItems(int max)`
 Requires at most `max` items.
 ```dart compile=expressions
-Ack.list(Ack.integer()).maxLength(10)
+Ack.list(Ack.integer()).maxItems(10)
 ```
 
 ### `length(int count)`
@@ -290,13 +288,14 @@ Ack.list(Ack.boolean()).length(5)
 ```
 
 ### `notEmpty()`
-Requires a non-empty list. Equivalent to `minLength(1)`.
+Requires a non-empty list. Equivalent to `minItems(1)`.
 ```dart compile=expressions
 Ack.list(Ack.object({})).notEmpty()
 ```
 
 ### `unique()`
 Requires all items to be unique. Uses deep structural equality, so nested maps and lists are compared by value.
+The constraint key is `list_unique_items`.
 ```dart compile=expressions
 Ack.list(Ack.string()).unique()
 ```

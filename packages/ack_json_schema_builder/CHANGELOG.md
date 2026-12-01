@@ -1,11 +1,23 @@
 ## Unreleased
 
+### Breaking
+
+* **Breaking:** Replace `Ack.string().url()` with `Ack.string().uri()` to
+  export the URI format.
+
+### Changed
+
 * Document the optional NFKC normalizer for builder model imports.
 * Document `minItems` and `maxItems` for list length rules in the bridge README.
 * Document the target dependency range and how converter exports handle
   custom refinements.
 
 * Import the target validation extension in the README example.
+
+* Use `minItems` and `maxItems` in the list conversion example.
+
+* Forward `unicodeNormalizer` from `toAckSchema` to Ack’s JSON Schema
+  importer.
 
 ## 2.0.0-beta.3
 

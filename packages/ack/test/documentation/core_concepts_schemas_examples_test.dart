@@ -38,7 +38,7 @@ void main() {
         expect(emailSchema.safeParse('valid@example.com').isOk, isTrue);
         expect(emailSchema.safeParse('invalid-email').isFail, isTrue);
 
-        final websiteSchema = Ack.string().url();
+        final websiteSchema = Ack.string().uri();
         expect(websiteSchema.safeParse('https://example.com').isOk, isTrue);
 
         final dateSchema = Ack.string().date();
@@ -85,8 +85,8 @@ void main() {
         expect(tagsSchema.safeParse(['news', 'tech']).isOk, isTrue);
 
         final itemsSchema = Ack.list(Ack.string())
-            .minLength(1)
-            .maxLength(3)
+            .minItems(1)
+            .maxItems(3)
             .unique();
         expect(itemsSchema.safeParse(['a', 'b']).isOk, isTrue);
         expect(itemsSchema.safeParse([]).isFail, isTrue);

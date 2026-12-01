@@ -47,18 +47,22 @@ final class AckModelAdapter<
 
   /// Parses and validates boundary input, then creates the generated model.
   Model parse(Object? input, {String? debugName}) {
-    return schema.parseAs<Model>(
-      input,
-      (validated) => _fromRuntime(validated as Runtime),
-      debugName: debugName,
-    );
+    return schema.parseAs<Model>(input, (validated) {
+      if (validated == null) {
+        throw const FormatException('A null value cannot create a model.');
+      }
+      return _fromRuntime(validated);
+    }, debugName: debugName);
   }
 
   /// Safely parses boundary input into the generated model.
+  ///
+  /// If the source schema parses to null, the result is a successful null
+  /// and no model is constructed.
   SchemaResult<Model> safeParse(Object? input, {String? debugName}) {
     return schema.safeParseAs<Model>(
       input,
-      (validated) => _fromRuntime(validated as Runtime),
+      (validated) => validated == null ? null : _fromRuntime(validated),
       debugName: debugName,
     );
   }

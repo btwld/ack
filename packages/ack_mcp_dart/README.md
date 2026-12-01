@@ -99,7 +99,8 @@ Other messages from ACK and your refinements are preserved verbatim and may
 contain values; use safe custom messages or `onInvalidArguments` when inputs
 are sensitive. Pass `onInvalidArguments`
 to `registerAckTool` to customize ACK failures. It receives the full
-`SchemaError`; its returned `CallToolResult` is used unchanged.
+`SchemaError` and can inspect its `cause` for the original exception. Its
+returned `CallToolResult` is used unchanged.
 
 ## Advertised schema vs runtime validation
 

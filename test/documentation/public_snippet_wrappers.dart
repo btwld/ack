@@ -190,26 +190,6 @@ import 'package:mcp_dart/mcp_dart.dart';""",
   ),
 };
 
-// The preceding PRs replace two fences and add one to the model guide.
-String? pendingSiblingWrapper(String path, String source) {
-  return switch (path) {
-    'docs/core-concepts/validation.mdx'
-        when source.trim() == 'Ack.string().url()' =>
-      'expressions',
-    'docs/core-concepts/validation.mdx'
-        when source.startsWith(
-              '// Password must contain at least one uppercase letter\nAck.string().contains(',
-            ) ||
-            source.startsWith("Ack.string().contains('.') // Matches") =>
-      'expressions',
-    'docs/core-concepts/typesafe-schemas.mdx'
-        when source.trim() ==
-            '@JsonKey(fromJson: AccountSchema.fromJson, toJson: AccountSchema.encode)\nfinal Account account;' =>
-      'json-key-field',
-    _ => null,
-  };
-}
-
 class SnippetWrapper {
   const SnippetWrapper.library({
     this.addAck = true,
@@ -345,6 +325,7 @@ ${['firebase_ai', 'firebase_core', 'http', 'json_annotation', 'json_schema_build
 dev_dependencies:
   flutter_test: {sdk: flutter}
 ${local('ack_generator')}
+${locked('analyzer')}
 ${locked('build_runner')}
 dependency_overrides:
 ${local('ack')}

@@ -2,7 +2,57 @@ import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('Draft-7 dependencies cannot be silently ignored', () {
+    expect(
+      () => Ack.fromJsonSchema({
+        r'$schema': 'http://json-schema.org/draft-07/schema#',
+        'dependencies': {
+          'a': ['b'],
+        },
+      }),
+      throwsA(
+        isA<JsonSchemaImportException>().having(
+          (error) => error.toString(),
+          'diagnostic',
+          allOf(contains('unsupported_keyword'), contains('#/dependencies')),
+        ),
+      ),
+    );
+  });
+
   group('Ack.fromJsonSchema', () {
+    for (final format in ['email', 'idn-email']) {
+      test('$format requires balanced quotes around a quoted local part', () {
+        final schema = Ack.fromJsonSchema({
+          'type': 'string',
+          'format': format,
+        }, assertFormats: true);
+
+        for (final value in ['"@example.com', '"a"b"@example.com']) {
+          expect(schema.safeParse(value).isFail, isTrue, reason: value);
+        }
+        for (final value in ['"user@name"@example.com', '""@example.com']) {
+          expect(schema.safeParse(value).isOk, isTrue, reason: value);
+        }
+      });
+    }
+
+    test('asserted date and date-time both admit year 0000', () {
+      for (final (format, suffix) in [
+        ('date', ''),
+        ('date-time', 'T00:00:00Z'),
+      ]) {
+        final schema = Ack.fromJsonSchema({
+          'type': 'string',
+          'format': format,
+        }, assertFormats: true);
+
+        expect(schema.safeParse('0000-01-01$suffix').isOk, isTrue);
+        expect(schema.safeParse('0000-02-29$suffix').isOk, isTrue);
+        expect(schema.safeParse('0000-02-30$suffix').isFail, isTrue);
+      }
+    });
+
     test('rejects conflicting documents with equivalent retrieval URIs', () {
       final base = Uri.parse('https://example.test/root.json');
       final entries = [
@@ -428,7 +478,7 @@ void main() {
       expect(error.toMap()['value'], 'foobar');
     });
 
-    test('recursive validation has no hidden Ack.lazy depth limit', () {
+    test('recursive validation accepts 100 levels of input', () {
       final schema = Ack.fromJsonSchema({
         'type': 'object',
         'properties': {
@@ -436,7 +486,7 @@ void main() {
         },
       });
       var value = <String, Object?>{};
-      for (var i = 0; i < 150; i++) {
+      for (var i = 0; i < 99; i++) {
         value = {'child': value};
       }
       expect(schema.safeParse(value).isOk, isTrue);

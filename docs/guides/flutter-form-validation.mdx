@@ -259,7 +259,7 @@ void _submitForm() {
     // Submit formData
   } else {
     final error = result.getError();
-    print('Form submission error: $error');
+    print(error); // One path: message line per failure
     // You might need to map the error path back to specific fields
     // to display errors if not using TextFormField validators.
   }

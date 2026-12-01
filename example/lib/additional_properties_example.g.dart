@@ -7,7 +7,6 @@ part of 'additional_properties_example.dart';
 // **************************************************************************
 
 // ignore_for_file: type=lint
-// ignore_for_file: invalid_use_of_internal_member
 // coverage:ignore-file
 
 /// Immutable model generated from `userConfigSchema`.
@@ -76,9 +75,9 @@ final class UserConfig {
       identical(this, other) ||
       (other is UserConfig &&
           runtimeType == other.runtimeType &&
-          deepEquals(username, other.username) &&
-          deepEquals(email, other.email) &&
-          deepEquals(additionalProperties, other.additionalProperties));
+          deepEquals(this.username, other.username) &&
+          deepEquals(this.email, other.email) &&
+          deepEquals(this.additionalProperties, other.additionalProperties));
 
   @override
   int get hashCode => Object.hashAll([
@@ -93,23 +92,23 @@ final class UserConfig {
       'UserConfig(username: ${username}, email: ${email}, additionalProperties: ${additionalProperties})';
 
   static UserConfig _fromAckRuntime(Map<String, Object?> value) {
-    const declared = <String>{'username', 'email'};
+    const _ackDeclaredKeys = <String>{'username', 'email'};
     return UserConfig(
       username: value['username'] as String,
       email: value['email'] as String,
       additionalProperties: Map<String, Object?>.fromEntries(
-        value.entries.where((entry) => !declared.contains(entry.key)),
+        value.entries.where((entry) => !_ackDeclaredKeys.contains(entry.key)),
       ),
     );
   }
 
   Map<String, Object?> _toAckRuntime() {
-    const declared = <String>{'username', 'email'};
+    const _ackDeclaredKeys = <String>{'username', 'email'};
     return <String, Object?>{
       for (final entry in additionalProperties.entries)
-        if (!declared.contains(entry.key)) entry.key: entry.value,
-      'username': username,
-      'email': email,
+        if (!_ackDeclaredKeys.contains(entry.key)) entry.key: entry.value,
+      'username': this.username,
+      'email': this.email,
     };
   }
 }
@@ -210,9 +209,9 @@ final class ApiRequest {
       identical(this, other) ||
       (other is ApiRequest &&
           runtimeType == other.runtimeType &&
-          deepEquals(method, other.method) &&
-          deepEquals(url, other.url) &&
-          deepEquals(additionalProperties, other.additionalProperties));
+          deepEquals(this.method, other.method) &&
+          deepEquals(this.url, other.url) &&
+          deepEquals(this.additionalProperties, other.additionalProperties));
 
   @override
   int get hashCode => Object.hashAll([
@@ -227,23 +226,23 @@ final class ApiRequest {
       'ApiRequest(method: ${method}, url: ${url}, additionalProperties: ${additionalProperties})';
 
   static ApiRequest _fromAckRuntime(Map<String, Object?> value) {
-    const declared = <String>{'method', 'url'};
+    const _ackDeclaredKeys = <String>{'method', 'url'};
     return ApiRequest(
       method: value['method'] as String,
       url: value['url'] as String,
       additionalProperties: Map<String, Object?>.fromEntries(
-        value.entries.where((entry) => !declared.contains(entry.key)),
+        value.entries.where((entry) => !_ackDeclaredKeys.contains(entry.key)),
       ),
     );
   }
 
   Map<String, Object?> _toAckRuntime() {
-    const declared = <String>{'method', 'url'};
+    const _ackDeclaredKeys = <String>{'method', 'url'};
     return <String, Object?>{
       for (final entry in additionalProperties.entries)
-        if (!declared.contains(entry.key)) entry.key: entry.value,
-      'method': method,
-      'url': url,
+        if (!_ackDeclaredKeys.contains(entry.key)) entry.key: entry.value,
+      'method': this.method,
+      'url': this.url,
     };
   }
 }
@@ -345,9 +344,9 @@ final class FeatureFlags {
       identical(this, other) ||
       (other is FeatureFlags &&
           runtimeType == other.runtimeType &&
-          deepEquals(appVersion, other.appVersion) &&
-          deepEquals(environment, other.environment) &&
-          deepEquals(additionalProperties, other.additionalProperties));
+          deepEquals(this.appVersion, other.appVersion) &&
+          deepEquals(this.environment, other.environment) &&
+          deepEquals(this.additionalProperties, other.additionalProperties));
 
   @override
   int get hashCode => Object.hashAll([
@@ -362,23 +361,23 @@ final class FeatureFlags {
       'FeatureFlags(appVersion: ${appVersion}, environment: ${environment}, additionalProperties: ${additionalProperties})';
 
   static FeatureFlags _fromAckRuntime(Map<String, Object?> value) {
-    const declared = <String>{'appVersion', 'environment'};
+    const _ackDeclaredKeys = <String>{'appVersion', 'environment'};
     return FeatureFlags(
       appVersion: value['appVersion'] as String,
       environment: value['environment'] as String,
       additionalProperties: Map<String, Object?>.fromEntries(
-        value.entries.where((entry) => !declared.contains(entry.key)),
+        value.entries.where((entry) => !_ackDeclaredKeys.contains(entry.key)),
       ),
     );
   }
 
   Map<String, Object?> _toAckRuntime() {
-    const declared = <String>{'appVersion', 'environment'};
+    const _ackDeclaredKeys = <String>{'appVersion', 'environment'};
     return <String, Object?>{
       for (final entry in additionalProperties.entries)
-        if (!declared.contains(entry.key)) entry.key: entry.value,
-      'appVersion': appVersion,
-      'environment': environment,
+        if (!_ackDeclaredKeys.contains(entry.key)) entry.key: entry.value,
+      'appVersion': this.appVersion,
+      'environment': this.environment,
     };
   }
 }
@@ -473,7 +472,7 @@ final class DynamicData {
       identical(this, other) ||
       (other is DynamicData &&
           runtimeType == other.runtimeType &&
-          deepEquals(additionalProperties, other.additionalProperties));
+          deepEquals(this.additionalProperties, other.additionalProperties));
 
   @override
   int get hashCode =>
@@ -484,19 +483,19 @@ final class DynamicData {
       'DynamicData(additionalProperties: ${additionalProperties})';
 
   static DynamicData _fromAckRuntime(Map<String, Object?> value) {
-    const declared = <String>{};
+    const _ackDeclaredKeys = <String>{};
     return DynamicData(
       additionalProperties: Map<String, Object?>.fromEntries(
-        value.entries.where((entry) => !declared.contains(entry.key)),
+        value.entries.where((entry) => !_ackDeclaredKeys.contains(entry.key)),
       ),
     );
   }
 
   Map<String, Object?> _toAckRuntime() {
-    const declared = <String>{};
+    const _ackDeclaredKeys = <String>{};
     return <String, Object?>{
       for (final entry in additionalProperties.entries)
-        if (!declared.contains(entry.key)) entry.key: entry.value,
+        if (!_ackDeclaredKeys.contains(entry.key)) entry.key: entry.value,
     };
   }
 }

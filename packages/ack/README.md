@@ -42,8 +42,7 @@ if (result.isOk) {
   final validData = result.getOrThrow();
   print('Valid user: $validData');
 } else {
-  final error = result.getError();
-  print('Validation failed: $error');
+  print(result.getError()); // One path: message line per failure
 }
 ```
 

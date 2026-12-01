@@ -7,7 +7,6 @@ part of 'pet.dart';
 // **************************************************************************
 
 // ignore_for_file: type=lint
-// ignore_for_file: invalid_use_of_internal_member
 // coverage:ignore-file
 
 /// Discriminated model base generated from `petSchema`.
@@ -60,7 +59,10 @@ sealed class Pet {
     return switch (value['type']) {
       'cat' => Cat._fromAckRuntime(value),
       'dog' => Dog._fromAckRuntime(value),
-      final unknown => throw StateError('Unknown type: $unknown'),
+      final unknown => throw StateError(
+        'Unknown type: '
+        '$unknown',
+      ),
     };
   }
 
@@ -117,7 +119,7 @@ final class Cat extends Pet {
       identical(this, other) ||
       (other is Cat &&
           runtimeType == other.runtimeType &&
-          deepEquals(lives, other.lives));
+          deepEquals(this.lives, other.lives));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(lives)]);
@@ -131,7 +133,7 @@ final class Cat extends Pet {
   @override
   Map<String, Object?> _toAckRuntime() => <String, Object?>{
     'type': 'cat',
-    'lives': lives,
+    'lives': this.lives,
   };
 }
 
@@ -203,7 +205,7 @@ final class Dog extends Pet {
       identical(this, other) ||
       (other is Dog &&
           runtimeType == other.runtimeType &&
-          deepEquals(breed, other.breed));
+          deepEquals(this.breed, other.breed));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(breed)]);
@@ -217,7 +219,7 @@ final class Dog extends Pet {
   @override
   Map<String, Object?> _toAckRuntime() => <String, Object?>{
     'type': 'dog',
-    'breed': breed,
+    'breed': this.breed,
   };
 }
 

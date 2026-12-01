@@ -175,12 +175,20 @@ final class _ImportedNode {
 
   /// The Draft-7 representation of an imported node, used by
   /// `toJsonSchemaDraft7()`. 2020-12 assertions that cannot be lowered fail.
-  Map<String, Object?> renderDraft7(String Function(_ImportedNode) refOf) {
-    // Draft-7 silently ignores these keywords (and applies `items` to the
-    // entire array instead of only the suffix after `prefixItems`). Until a
-    // semantics-preserving lowering exists, fail instead of changing which
-    // instances the exported schema accepts.
+  Map<String, Object?> renderDraft7(
+    String Function(_ImportedNode) refOf, {
+    required Uri rootDocumentUri,
+  }) {
+    String location(String keyword) {
+      final pointer = _keywordPointer(this, keyword);
+      return documentUri == rootDocumentUri ? pointer : '$documentUri$pointer';
+    }
+
+    // Draft-7 treats `dependencies` as an assertion and ignores the 2020-12
+    // keywords below. It also applies `items` to the entire array when
+    // `prefixItems` is present. Reject lowering that would change validation.
     const unsupportedKeywords = {
+      'dependencies',
       'prefixItems',
       'dependentRequired',
       'dependentSchemas',
@@ -193,17 +201,19 @@ final class _ImportedNode {
       for (final keyword in unsupportedKeywords) {
         if (isKeywordActive(keyword) && document.containsKey(keyword)) {
           throw UnsupportedError(
-            'Cannot lower "$keyword" at ${_keywordPointer(this, keyword)} '
+            'Cannot lower "$keyword" at ${location(keyword)} '
             'with toJsonSchemaDraft7(); use toJsonSchema() for 2020-12 semantics.',
           );
         }
       }
     }
-    if (dynamicReference != null ||
-        dynamicAnchorName != null ||
-        (isKeywordActive('format') &&
-            source is Map<String, Object?> &&
-            (source as Map<String, Object?>).containsKey('format'))) {
+    if (formatAssertion && format != null) {
+      throw UnsupportedError(
+        'Cannot lower asserted "format" at ${location('format')} '
+        'with toJsonSchemaDraft7(); use toJsonSchema() to preserve the assertion.',
+      );
+    }
+    if (dynamicReference != null || dynamicAnchorName != null) {
       throw UnsupportedError(
         'This imported schema needs 2020-12 semantics and cannot be lowered '
         'with toJsonSchemaDraft7().',
@@ -799,6 +809,15 @@ final class _JsonSchemaCompiler {
           _fail(node, key, 'Expected a positive finite number.');
         }
         node.keywords[key] = node.multipleOf = value;
+      } else if (key == 'dependencies' &&
+          draft7Dialects.contains(node.dialectUri)) {
+        _fail(
+          node,
+          key,
+          'Draft-7 dependencies are unsupported. In Draft 2020-12, use '
+          'dependentRequired for property lists and dependentSchemas for schemas.',
+          code: 'unsupported_keyword',
+        );
       } else if (key == 'uniqueItems') {
         if (value is! bool) _fail(node, key, 'Expected a boolean.');
         node.keywords[key] = node.uniqueItems = value;
@@ -853,23 +872,9 @@ final class _JsonSchemaCompiler {
   ]);
 }
 
-bool _isImportJson(Object? value, Set<Object> active) {
-  if (value == null || value is String || value is bool) return true;
-  if (value is num) return value.isFinite;
-  if (value is! List && value is! Map) return false;
-  if (!active.add(value)) return false;
-  final valid = value is List
-      ? value.every((v) => _isImportJson(v, active))
-      : (value as Map).entries.every(
-          (e) => e.key is String && _isImportJson(e.value, active),
-        );
-  active.remove(value);
-  return valid;
-}
-
 final _notImportJson = Object();
 
-/// Returns [_notImportJson] where [_isImportJson] returns false.
+// Schema documents can be deeply nested. Instance traversal has its own bound.
 Object? _copyImportJson(Object? value, Set<Object> active) {
   if (value == null || value is String || value is bool) return value;
   if (value is num) return value.isFinite ? value : _notImportJson;

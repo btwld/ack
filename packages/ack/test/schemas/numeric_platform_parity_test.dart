@@ -5,6 +5,16 @@ final _usesJavaScriptNumberRepresentation = <num>[1e20].single is int;
 
 void main() {
   group('numeric schema platform parity', () {
+    test('multipleOf uses exact decimal arithmetic across platforms', () {
+      final schema = Ack.number().multipleOf(10);
+      final imported = Ack.fromJsonSchema(schema.toJsonSchema());
+      for (final number in [1e23, -1e23]) {
+        expect(schema.safeParse(number).isOk, isTrue);
+        expect(imported.safeParse(number).isOk, isTrue);
+      }
+      expect(Ack.double().multipleOf(0.1).safeParse(0.1 + 0.2).isFail, isTrue);
+    });
+
     group('integer', () {
       test('accepts integer and integral-double inputs as int values', () {
         final schema = Ack.integer();

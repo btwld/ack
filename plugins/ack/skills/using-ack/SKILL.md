@@ -70,7 +70,7 @@ Iterable<SchemaError> leafErrors(SchemaError error) sync* {
 }
 ```
 
-A failing field comes back wrapped: the top error is a `SchemaNestedError` at `#`, and the field errors (`#/address/city`, `#/tags/1`, `#/secret` for an unknown key) sit in `.errors`. Report leaf paths and messages. A built-in constraint failure has a message such as `Constraints not met: Invalid email format...`. `toString()` formats the error summary.
+A failing field comes back wrapped: the top error is a `SchemaNestedError` at `#`, and the field errors (`#/address/city`, `#/tags/1`, `#/secret` for an unknown key) sit in `.errors`. Report leaf paths and messages. A built-in constraint failure has a message such as `Constraints not met: Invalid email format...`. `toString()` prints one `path: message` line per failure, using `#:` at the root.
 
 - `parse` throws `AckException`. `safeParse` returns the sealed `SchemaResult<T>` (one type argument, the `Runtime` type): `isOk`, `getOrThrow()`, `getOrNull()`, `getError()` (throws on success), `match(onOk:, onFail:)`. `Ok.value`, raw `AckSchema.parse`, and `getOrThrow()` are typed `Runtime?`, hence the `!`.
 - `SchemaError` is sealed: `TypeMismatchError`, `SchemaConstraintsError` (`.constraints`), `SchemaNestedError` (`.errors`, one child per failing field), `SchemaValidationError` (a `refine` failure, at the path of the refined schema), `SchemaTransformError` (`.cause`, a codec decoder threw; a malformed `Ack.date()` / `Ack.datetime()` string fails its format check first, as a `SchemaConstraintsError`), `SchemaEncodeError` (`.kind`). Switch on them exhaustively.

@@ -30,13 +30,6 @@ extension StringSchemaExtensions on StringSchema {
     return withConstraint(PatternConstraint.email());
   }
 
-  /// Adds a constraint that the string must be a valid URI.
-  ///
-  /// This is an alias for [uri]. Validates absolute URIs with a scheme and host.
-  StringSchema url() {
-    return withConstraint(PatternConstraint.uri());
-  }
-
   /// Adds a constraint that the string must be a valid UUID.
   StringSchema uuid() {
     return withConstraint(PatternConstraint.uuid());
@@ -48,7 +41,7 @@ extension StringSchemaExtensions on StringSchema {
   /// match if it is found anywhere in the string (substring matching).
   /// To require full-string matching, explicitly add anchors: `^...$`
   ///
-  /// For partial matching with clear intent, use [contains] instead.
+  /// To find a literal substring, use [contains].
   ///
   /// Examples:
   /// ```dart
@@ -64,8 +57,8 @@ extension StringSchemaExtensions on StringSchema {
   ///   ..safeParse('abc12345')   // ✗ Invalid
   ///   ..safeParse('12345xyz')   // ✗ Invalid
   ///
-  /// // Alternative: Use .contains() for explicit partial matching
-  /// Ack.string().contains(r'\d{5}')
+  /// // Literal substring match:
+  /// Ack.string().contains('12345')
   /// ```
   StringSchema matches(String pattern, {String? example, String? message}) {
     final constraint = PatternConstraint.regex(pattern, example: example);
@@ -73,10 +66,10 @@ extension StringSchemaExtensions on StringSchema {
     return constrain(constraint, message: message);
   }
 
-  /// Adds a constraint that the string must contain the given [pattern] somewhere.
-  StringSchema contains(String pattern, {String? example, String? message}) {
+  /// Adds a constraint that the string must contain the literal [substring].
+  StringSchema contains(String substring, {String? example, String? message}) {
     return constrain(
-      PatternConstraint.contains(pattern, example: example),
+      PatternConstraint.contains(substring, example: example),
       message: message,
     );
   }

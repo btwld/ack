@@ -112,7 +112,7 @@ void widget({@HasMinItems(2) required Set<String> tags}) {}
       readerWriter: readerWriter,
       outputs: {
         'test_pkg|lib/widget.probe': decodedMatches(
-          'Ack.list(Ack.string()).minItems(2).unique().codec<Set<String>>('
+          'Ack.list(Ack.string()).unique().minItems(2).codec<Set<String>>('
           'decode: (list) => list.toSet(), '
           'encode: (set) => set.toList(growable: false),)',
         ),
@@ -135,10 +135,10 @@ void widget({@HasMaxItems(3) required Set<Set<String>> cells}) {}
       readerWriter: readerWriter,
       outputs: {
         'test_pkg|lib/widget.probe': decodedMatches(
-          'Ack.list(Ack.list(Ack.string()).codec<Set<String>>('
+          'Ack.list(Ack.list(Ack.string()).unique().codec<Set<String>>('
           'decode: (list) => list.toSet(), '
           'encode: (set) => set.toList(growable: false),))'
-          '.maxItems(3).unique().codec<Set<Set<String>>>('
+          '.unique().maxItems(3).codec<Set<Set<String>>>('
           'decode: (list) => list.toSet(), '
           'encode: (set) => set.toList(growable: false),)',
         ),

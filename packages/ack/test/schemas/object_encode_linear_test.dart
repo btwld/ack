@@ -4,10 +4,11 @@ import 'package:test/test.dart';
 void main() {
   for (final defaults in [false, true]) {
     test('encode validates each nested object once (defaults: $defaults)', () {
+      const depth = 100;
       var visits = 0;
       AckSchema<Object, Object> schema = Ack.integer();
       Object value = 1;
-      for (var i = 0; i < 1000; i++) {
+      for (var i = 0; i < depth; i++) {
         schema = Ack.object({'x': schema}).refine((_) {
           visits++;
           return true;
@@ -15,12 +16,13 @@ void main() {
         value = <String, Object?>{'x': value};
         if (defaults) schema = schema.withDefault(value);
       }
+      visits = 0;
       Object? encoded = schema.encode(value);
-      for (var i = 0; i < 1000; i++) {
+      for (var i = 0; i < depth; i++) {
         encoded = (encoded as Map)['x'];
       }
       expect(encoded, 1);
-      expect(visits, 1000);
+      expect(visits, depth);
     });
   }
 

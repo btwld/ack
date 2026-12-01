@@ -28,7 +28,7 @@ String _emit(
     ..writeln();
   if (includeParts) {
     buffer
-      ..writeln("part '$partStem.g.dart';")
+      ..writeln("part ${dartStringLiteral('$partStem.g.dart')};")
       ..writeln();
   }
   for (final declaration in translator.declarations) {
@@ -45,7 +45,9 @@ String _emitFallback(
   required Uri documentUri,
   required Map<Uri, Object> documents,
   required bool assertFormats,
+  required bool normalizeUnicode,
   required List<String> widened,
+  required List<AckJsonSchemaDiagnostic> propertyNameDiagnostics,
 }) {
   final defs = document[r'$defs'] as Map<String, Object?>? ?? const {};
   const rootAnnotations = {
@@ -103,6 +105,9 @@ String _emitFallback(
     ..writeln(
       '// Complex shapes use Object? values, not inferred typed fields.',
     );
+  for (final diagnostic in propertyNameDiagnostics) {
+    buffer.writeln('// Property name fallback: ${_commentText('$diagnostic')}');
+  }
   if (widened.isNotEmpty) {
     buffer.writeln('// unknown_properties: preserve widened these objects:');
     for (final pointer in widened) {
@@ -112,7 +117,12 @@ String _emitFallback(
   buffer
     ..writeln()
     ..writeln("import 'dart:convert';")
-    ..writeln("import 'package:ack/ack.dart' as ack;")
+    ..writeln()
+    ..writeln("import 'package:ack/ack.dart' as ack;");
+  if (normalizeUnicode) {
+    buffer.writeln("import 'package:unorm_dart/unorm_dart.dart' as unorm;");
+  }
+  buffer
     ..writeln()
     ..writeln('// dart format off')
     ..writeln('final Object _jsonSchemaDocument =')
@@ -134,16 +144,20 @@ String _emitFallback(
   for (final (name, definition) in models) {
     final variable = _variable(name);
     final formatOption = assertFormats ? ', assertFormats: true' : '';
+    final normalizerOption = normalizeUnicode
+        ? ', unicodeNormalizer: unorm.nfkc'
+        : '';
+    final importOptions = '$formatOption$normalizerOption';
     final schemaExpression = definition == null
         ? 'ack.Ack.fromJsonSchema(_jsonSchemaDocument, '
               'baseUri: Uri.parse($uri), documents: {'
               'for (final entry in _jsonSchemaDocuments.entries) '
               'if (entry.key != Uri.parse($uri)) entry.key: entry.value}'
-              '$formatOption)'
+              '$importOptions)'
         : 'ack.Ack.fromJsonSchema('
               "{r'\$ref': ${dartStringLiteral(documentUri.replace(fragment: '/\$defs/${_token(definition)}').toString())}}, "
               'baseUri: Uri.parse($lookupUri), '
-              'documents: _jsonSchemaDocuments$formatOption)';
+              'documents: _jsonSchemaDocuments$importOptions)';
     buffer
       ..writeln('final $variable = $schemaExpression;')
       ..writeln()

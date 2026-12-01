@@ -158,9 +158,7 @@ Iterable<_Snippet> _readSnippets() sync* {
         }
         final mode = skipped
             ? 'skip'
-            : wrapper ??
-                  pendingSiblingWrapper(path, source) ??
-                  (_main.hasMatch(source) ? 'program' : null);
+            : wrapper ?? (_main.hasMatch(source) ? 'program' : null);
         yield _Snippet(path, startLine, source, mode);
       }
       preceding = '';

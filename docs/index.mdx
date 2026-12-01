@@ -24,7 +24,7 @@ final result = userSchema.safeParse({
 if (result.isOk) {
   print('Welcome, ${result.getOrThrow()!['name']}');
 } else {
-  print(result.getError()); // prints one path and message per failed field
+  print(result.getError()); // one path: message line per failure
 }
 ```
 

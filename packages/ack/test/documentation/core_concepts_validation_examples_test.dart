@@ -46,11 +46,11 @@ void main() {
           isTrue,
         );
 
-        final uppercaseRequirement = Ack.string().contains(r'[A-Z]');
+        final uppercaseRequirement = Ack.string().matches(r'[A-Z]');
         expect(uppercaseRequirement.safeParse('Password').isOk, isTrue);
         expect(uppercaseRequirement.safeParse('password').isFail, isTrue);
 
-        final digitRequirement = Ack.string().contains(r'[0-9]');
+        final digitRequirement = Ack.string().matches(r'[0-9]');
         expect(digitRequirement.safeParse('abc1').isOk, isTrue);
         expect(digitRequirement.safeParse('abcd').isFail, isTrue);
       });
@@ -116,17 +116,14 @@ void main() {
 
     group('List constraints', () {
       test('length and uniqueness', () {
+        expect(Ack.list(Ack.string()).minItems(1).safeParse([]).isFail, isTrue);
         expect(
-          Ack.list(Ack.string()).minLength(1).safeParse([]).isFail,
-          isTrue,
-        );
-        expect(
-          Ack.list(Ack.string()).minLength(1).safeParse(['item']).isOk,
+          Ack.list(Ack.string()).minItems(1).safeParse(['item']).isOk,
           isTrue,
         );
 
         expect(
-          Ack.list(Ack.integer()).maxLength(2).safeParse([1, 2, 3]).isFail,
+          Ack.list(Ack.integer()).maxItems(2).safeParse([1, 2, 3]).isFail,
           isTrue,
         );
         expect(

@@ -4,6 +4,24 @@ import 'package:json_schema_builder/json_schema_builder.dart' as jsb;
 import 'package:test/test.dart';
 
 void main() {
+  test('builder bridge forwards the Unicode normalizer', () {
+    final model = jsb.Schema.fromMap({
+      'type': 'string',
+      'format': 'idn-hostname',
+    });
+    const fullWidth = 'ｅｘａｍｐｌｅ.com';
+    expect(
+      model.toAckSchema(assertFormats: true).safeParse(fullWidth).isFail,
+      isTrue,
+    );
+
+    final normalized = model.toAckSchema(
+      assertFormats: true,
+      unicodeNormalizer: (value) => value.replaceAll('ｅｘａｍｐｌｅ', 'example'),
+    );
+    expect(normalized.safeParse(fullWidth).isOk, isTrue);
+  });
+
   test('imports builder models, including referenced documents', () {
     final AckSchema<Object, Object> strict =
         jsb.Schema.fromMap({r'$ref': 'types.json'}).toAckSchema(

@@ -1,5 +1,6 @@
 import 'package:code_builder/code_builder.dart';
 
+import '../analyzer/schema_first_names.dart';
 import '../models/schema_model_graph.dart';
 import '../utils/string_literal.dart';
 import 'data_class_emitter.dart';
@@ -176,7 +177,9 @@ final class AckModelEmitter {
           _adapter(node, node.id.declarationName),
           if (_exposesSchemaShorthand(
             declarationName: node.id.declarationName,
-            discriminatorKey: node.discriminatorKey,
+            discriminatorKey: ackSchemaFirstDiscriminatorName(
+              node.discriminatorKey,
+            ),
           ))
             _schemaShorthand(node),
         ])
@@ -194,7 +197,7 @@ final class AckModelEmitter {
           Method(
             (m) => m
               ..type = MethodType.getter
-              ..name = node.discriminatorKey
+              ..name = ackSchemaFirstDiscriminatorName(node.discriminatorKey)
               ..docs.add(
                 '/// The discriminator value that selects this branch.',
               )
@@ -218,7 +221,7 @@ final class AckModelEmitter {
 return switch (value[${dartStringLiteral(node.discriminatorKey)}]) {
   ${cases.join(',\n  ')},
   final unknown => throw StateError(
-    'Unknown ${node.discriminatorKey}: \$unknown',
+    ${dartStringLiteral('Unknown ${node.discriminatorKey}: ')} '\$unknown',
   ),
 };'''),
           ),
@@ -251,7 +254,7 @@ return switch (value[${dartStringLiteral(node.discriminatorKey)}]) {
           if (_exposesSchemaShorthand(
             declarationName: union.id.declarationName,
             fields: fields,
-            discriminatorKey: discriminator,
+            discriminatorKey: ackSchemaFirstDiscriminatorName(discriminator),
           ))
             _schemaShorthand(node),
         ])
@@ -269,7 +272,7 @@ return switch (value[${dartStringLiteral(node.discriminatorKey)}]) {
             (m) => m
               ..annotations.add(refer('override'))
               ..type = MethodType.getter
-              ..name = discriminator
+              ..name = ackSchemaFirstDiscriminatorName(discriminator)
               ..returns = refer('String')
               ..lambda = true
               ..body = Code(dartStringLiteral(value)),
@@ -646,7 +649,7 @@ ${_ack('AckModelAdapter')}(
     final allArguments = [
       ...arguments,
       'additionalProperties: Map<String, Object?>.fromEntries(\n'
-          '    value.entries.where((entry) => !declared.contains(entry.key)),\n'
+          '    value.entries.where((entry) => !_ackDeclaredKeys.contains(entry.key)),\n'
           '  )',
     ];
     return Method(
@@ -662,7 +665,7 @@ ${_ack('AckModelAdapter')}(
           ),
         )
         ..body = Code('''
-const declared = ${_dataClasses.declaredKeysLiteral(keys)};
+const _ackDeclaredKeys = ${_dataClasses.declaredKeysLiteral(keys)};
 return ${node.className}(
   ${allArguments.join(',\n  ')},
 );'''),
@@ -701,11 +704,11 @@ return ${node.className}(
       );
       final allEntries = <String>[
         'for (final entry in additionalProperties.entries)\n'
-            '    if (!declared.contains(entry.key)) entry.key: entry.value',
+            '    if (!_ackDeclaredKeys.contains(entry.key)) entry.key: entry.value',
         ...entries,
       ];
       m.body = Code('''
-const declared = $declaredLiteral;
+const _ackDeclaredKeys = $declaredLiteral;
 return $_runtimeMapLiteral{
   ${allEntries.join(',\n  ')},
 };''');
@@ -731,7 +734,7 @@ return $_runtimeMapLiteral{
 
   String _encodeField(AckFieldNode field) => _dataClasses.encodeField(
     field.runtimeRef,
-    field.dartName,
+    'this.${field.dartName}',
     nullable: !field.isRequired || field.nullable,
   );
 
