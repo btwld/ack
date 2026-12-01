@@ -42,6 +42,35 @@ import 'package:ack/annotations.dart';
 
 void main() {
   test(
+    'braces qualified class statics in constructor default interpolation',
+    () async {
+      await _build(
+        {
+          'tag.dart': r'''
+import 'package:ack/ack.dart';
+part 'tag.g.dart';
+
+@Schemable()
+final class Tag with _$TagAck {
+  static const prefix = 'p';
+  const Tag({this.label = '$prefix-x'});
+  final String label;
+}
+''',
+        },
+        outputs: {
+          'test_pkg|lib/tag.g.dart': decodedMatches(
+            allOf([
+              _containsCode(r""".withDefault('${Tag.prefix}-x')"""),
+              _containsCode(r"""?? '${Tag.prefix}-x'"""),
+            ]),
+          ),
+        },
+      );
+    },
+  );
+
+  test(
     'prefixed constraint annotations sit beside same-named app types',
     () async {
       await _build(

@@ -1394,19 +1394,22 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
 
       final visitor = _ClassStaticReferences(owner);
       value.accept(visitor);
-      if (visitor.offsets.isEmpty) return original;
+      if (visitor.references.isEmpty) return original;
       final visibleOwner = visibleTypeNameFor(
         owner.thisType,
         path: '${owner.name}.${source.name}',
         context: parameter,
       );
       var qualified = content.substring(value.offset, value.end);
-      for (final offset in visitor.offsets.reversed) {
-        final relative = offset - value.offset;
+      for (final reference in visitor.references.reversed) {
+        final qualifiedName = '$visibleOwner.${reference.name}';
+        final parent = reference.parent;
         qualified = qualified.replaceRange(
-          relative,
-          relative,
-          '$visibleOwner.',
+          reference.offset - value.offset,
+          reference.end - value.offset,
+          parent is InterpolationExpression && parent.rightBracket == null
+              ? '{$qualifiedName}'
+              : qualifiedName,
         );
       }
       return qualified;
@@ -1591,7 +1594,7 @@ final class _ClassStaticReferences extends RecursiveAstVisitor<void> {
   _ClassStaticReferences(this.owner);
 
   final ClassElement owner;
-  final offsets = <int>[];
+  final references = <SimpleIdentifier>[];
 
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {
@@ -1609,6 +1612,6 @@ final class _ClassStaticReferences extends RecursiveAstVisitor<void> {
             identical(parent.methodName, node)) {
       return;
     }
-    offsets.add(node.offset);
+    references.add(node);
   }
 }
