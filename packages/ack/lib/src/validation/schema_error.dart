@@ -28,11 +28,13 @@ sealed class SchemaError {
     return '$message at path: $path';
   }
 
+  /// Serializes the error for diagnostics, including the input and cause.
   Map<String, Object?> toMap() {
     return {
       'message': message,
       'name': name,
       'value': value,
+      'cause': cause?.toString(),
       'schemaType': schema.schemaTypeName,
       'path': path,
     };

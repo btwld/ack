@@ -26,6 +26,32 @@ class _FailureWithContext extends Constraint<String> with Validator<String> {
 }
 
 void main() {
+  test('toMap and toJson retain the cause only in diagnostics', () {
+    const cause = FormatException('log details');
+    const input = 'raw input';
+    final schema = Ack.object({
+      'field': Ack.string().transform<String>((_) => throw cause),
+    });
+    final error = schema.safeParse({'field': input}).getError();
+    final map = error.toMap();
+    final exception = AckException([error]);
+    final json = jsonDecode(exception.toJson()) as Map;
+
+    expect(map, containsPair('cause', null));
+    expect(error.toString(), isNot(contains(cause.message)));
+    final entry = ((json['validationError'] as List).single as Map);
+    for (final serialized in [map, entry]) {
+      final child = (serialized['nestedErrors'] as List).single as Map;
+      expect(child, containsPair('value', input));
+      expect(child, containsPair('cause', cause.toString()));
+      expect(child, containsPair('path', '#/field'));
+    }
+    expect(
+      Ack.string().safeParse(1).getError().toMap(),
+      containsPair('cause', null),
+    );
+  });
+
   test('toJson encodes a non-JSON runtime value in an encode error', () {
     try {
       Ack.datetime().encode(DateTime(2024));

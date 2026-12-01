@@ -46,9 +46,11 @@ if (result.isFail) {
 `SchemaError` contains details about the validation failure. Its
 `toString()` prints one `path: message` line per failure. A root error starts
 with `#:`. When a callback throws, the line includes `(callback threw)`.
-Built-in messages omit raw input and callback exception text. Inspect `value`, `cause`, and `stackTrace` explicitly for
-diagnostics. `AckException.toJson()` preserves the error structure as JSON
-and represents unsupported diagnostic values as strings.
+Built-in messages omit raw input and callback exception text, which makes
+`toString()` safe to display to end users. For diagnostic logs, use
+`SchemaError.toMap()` or `AckException.toJson()`. Both include the input value
+and the cause's text (or `null` when there is no cause). `toJson()` preserves
+the error structure and represents unsupported diagnostic values as strings.
 
 - `error.name`: The context name at the failure point. For a root error, this defaults to `schemaTypeName` (for example, `object` or `array`). Pass `debugName` to choose the root name.
 - `error.value`: The value that failed validation.

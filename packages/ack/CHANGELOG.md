@@ -71,8 +71,9 @@
 * Use exact decimal `multipleOf` arithmetic for large numbers on the web,
   matching the VM. Document the exact comparison for doubles.
 
-* `AckException.toJson()` returns structured JSON even when a value or
-  constraint context contains data without a JSON representation.
+* `SchemaError.toMap()` and `AckException.toJson()` include a `cause` field
+  containing the cause's text or `null`. `toJson()` returns structured JSON
+  even when a value or constraint context has no JSON representation.
 
 * Apply input defaults through codecs and transforms, including omitted
   object fields. Object encoding resolves a codec's default through both
