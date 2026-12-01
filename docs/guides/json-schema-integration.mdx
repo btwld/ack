@@ -291,8 +291,11 @@ final AckSchema<Object, Object> ackSchema =
 final builderSchema = ackSchema.toJsonSchemaBuilder();
 ```
 
-`toAckSchema({baseUri, documents, assertFormats})` returns the validator
-directly and accepts `Map<Uri, jsb.Schema>` bundles. `toJsonSchemaBuilder()`
+`toAckSchema({baseUri, documents, assertFormats, unicodeNormalizer})` returns
+the validator directly and accepts `Map<Uri, jsb.Schema>` bundles. Pass
+`unicodeNormalizer: unorm.nfkc` from `package:unorm_dart` to opt in to
+[NFKC normalization](#importing-format) for international format checks.
+`toJsonSchemaBuilder()`
 preserves imported Draft 2020-12 resources by default; use
 `toJsonSchemaBuilderDraft7()` when Draft-7 lowering is required.
 

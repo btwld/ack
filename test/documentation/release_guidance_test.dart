@@ -70,4 +70,14 @@ void main() {
     expect(row, contains('`unicodeNormalizer: nfkc`'));
     expect(row, contains('`package:unorm_dart`'));
   });
+
+  test('builder import guidance lists the Unicode normalizer parameter', () {
+    final guide = _read('docs/guides/json-schema-integration.mdx');
+    expect(
+      guide,
+      contains(
+        '`toAckSchema({baseUri, documents, assertFormats, unicodeNormalizer})`',
+      ),
+    );
+  });
 }

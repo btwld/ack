@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Document the optional NFKC normalizer for builder model imports.
 - Document `minItems` and `maxItems` for list length rules in the bridge README.
 * Document the target dependency range and how converter exports handle
   custom refinements.
