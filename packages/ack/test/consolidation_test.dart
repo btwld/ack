@@ -84,11 +84,9 @@ void main() {
       expect(parsed, DateTime(2026, 1, 1));
     });
 
-    test('codec.withDefault validates its runtime value at construction', () {
-      expect(
-        () => Ack.date().withDefault(DateTime(2026, 1, 1, 12)),
-        throwsArgumentError,
-      );
+    test('codec.withDefault validates its runtime value on first use', () {
+      final schema = Ack.date().withDefault(DateTime(2026, 1, 1, 12));
+      expect(schema.safeParse(null).isFail, isTrue);
     });
 
     test('codec.withDefault encode does not inject default', () {

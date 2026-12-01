@@ -6,11 +6,6 @@
   including for discriminated object schemas. Default collections are
   snapshotted at construction and compared deeply.
 
-* **Breaking:** `withDefault` validates and caches its runtime default at
-  construction. It throws `ArgumentError` for an invalid default.
-  `DefaultSchema.defaultValue` exposes the cached, unmodifiable collection
-  snapshot where the runtime type supports it.
-
 * **Breaking:** `withConstraint` and `withConstraints` reject constraints
   that lack a matching validator, consistent with `constrain`.
 
@@ -32,8 +27,8 @@
 * **Breaking:** Parse and encode allow up to 100 nested collections along
   the paths they traverse. A depth violation reports `max_collection_depth`
   at the offending path. Recursive `Ack.lazy` calls use their own `maxDepth`.
-  Collection snapshots taken by `deepUnmodifiableCopy` and
-  `deepUnmodifiableJsonMap` also enforce the limit.
+  `deepUnmodifiableCopy` and `deepUnmodifiableJsonMap` throw `ArgumentError`
+  for cycles or excessive depth.
 
 * **Breaking:** `Ack.string().time()` exports a pattern for its
   `HH:MM:SS` rule. Re-imported schemas now accept the same times as
@@ -65,8 +60,15 @@
 
 ### Fixed
 
-* Preserve typed collection defaults through instance schemas, codecs, and
-  generated fields. Valid defaults remain available to JSON Schema export.
+* Snapshot collection defaults at construction and cache validation on
+  first resolution. Invalid defaults return validation failures when used.
+  `DefaultSchema.defaultValue` exposes the detached snapshot. Collection
+  results use unmodifiable values or fresh typed copies.
+
+* Preserve branch defaults when injecting discriminators into union schemas.
+
+* Preserve wire values that were successfully validated by a deeper
+  `Ack.lazy` schema.
 
 * Reuse the effective discriminator branches across parse and encode calls.
 

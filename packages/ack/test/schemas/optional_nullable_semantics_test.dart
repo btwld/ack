@@ -74,11 +74,12 @@ void main() {
         },
       );
 
-      test('optional field default must satisfy construction constraints', () {
-        expect(
-          () => Ack.integer().min(10).optional().withDefault(5),
-          throwsArgumentError,
-        );
+      test('an omitted optional default must satisfy constraints', () {
+        final schema = Ack.object({
+          'age': Ack.integer().min(10).optional().withDefault(5),
+        });
+        final error = schema.safeParse({}).getError() as SchemaNestedError;
+        expect(error.errors.single.path, '#/age');
       });
 
       test('nullable field with default should apply default for null', () {
@@ -155,11 +156,13 @@ void main() {
         expect(schema.encode({'created': null}), expected);
       });
 
-      test('nullable field default must satisfy construction constraints', () {
-        expect(
-          () => Ack.string().minLength(5).nullable().withDefault('x'),
-          throwsArgumentError,
-        );
+      test('a nullable default must satisfy constraints before encoding', () {
+        final schema = Ack.object({
+          'role': Ack.string().minLength(5).nullable().withDefault('x'),
+        });
+        final error =
+            schema.safeEncode({'role': null}).getError() as SchemaNestedError;
+        expect(error.errors.single.path, '#/role');
       });
 
       test('ordinary null properties retain their nullability contract', () {

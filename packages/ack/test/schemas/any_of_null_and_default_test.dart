@@ -146,11 +146,10 @@ void main() {
       expect(result.getOrThrow(), equals('fallback'));
     });
 
-    test('throws at construction when no branch accepts the default', () {
-      expect(
-        () => Ack.anyOf([Ack.integer(), Ack.double()]).withDefault([1, 2, 3]),
-        throwsArgumentError,
-      );
+    test('fails on resolution when no branch accepts the default', () {
+      final schema = Ack.anyOf([Ack.integer(), Ack.double()])
+          .withDefault([1, 2, 3]);
+      expect(schema.safeParse(null).getError(), isA<SchemaNestedError>());
     });
   });
 

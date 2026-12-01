@@ -47,10 +47,10 @@ new response fields while still validating every field your application uses.
 ### Default values
 
 Use `.withDefault(value)` when a missing object field should receive a runtime
-value during parsing. Ack validates and caches the runtime default when you
-call `withDefault`, which throws `ArgumentError` if validation fails. A default
-with a JSON-safe encoded representation exports as the JSON Schema `default`.
-A present `null` is a
+value during parsing. Ack validates the runtime default the first time it is
+resolved and caches the result. An invalid default fails validation when used.
+A valid default with a JSON-safe encoded representation exports as the JSON
+Schema `default`. A present `null` is a
 value, not a missing key: it fails unless the field is also nullable, in which
 case `.nullable().withDefault(value)` parses it as the default too. Parsing
 `null` with a `withDefault` schema directly returns the default.
@@ -88,10 +88,11 @@ default for an omitted or null field. For an optional one-way transform,
 encoding leaves an omitted field absent. A nullable one-way transform
 encodes explicit `null` as `null`.
 
-Ack snapshots collection defaults and exposes the validated value through
-`DefaultSchema.defaultValue`. It keeps the original runtime value when an
-opaque type requires it. Collection defaults compare by contents in schema
-equality.
+Ack takes a detached snapshot of collection defaults when you call
+`withDefault`. `DefaultSchema.defaultValue` reads that snapshot before
+validation. A collection result is unmodifiable where its type can be frozen.
+Other supported collection types receive a fresh copy each time. Collection
+defaults compare by contents in schema equality.
 
 Defaults change the parsed result; `.optional()` only changes whether an object
 field is required.

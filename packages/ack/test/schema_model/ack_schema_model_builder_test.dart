@@ -77,10 +77,9 @@ void main() {
           .transform<int>((value) => int.parse(value))
           .withDefault(7);
       expect(transformed.toJsonSchema(), isNot(contains('default')));
-      expect(
-        () => Ack.enumValues([_Role.admin]).withDefault(_Role.member),
-        throwsArgumentError,
-      );
+      final invalidEnum = Ack.enumValues([_Role.admin])
+          .withDefault(_Role.member);
+      expect(invalidEnum.toJsonSchema(), isNot(contains('default')));
     });
 
     test('records warning when default cannot be exported', () {
@@ -98,7 +97,7 @@ void main() {
     test('object required fields follow parse-valid defaults', () {
       final schema = Ack.object({
         'createdAt': Ack.instance<DateTime>().withDefault(DateTime(2026, 1, 1)),
-        'age': Ack.integer().min(10),
+        'age': Ack.integer().min(10).withDefault(5),
       });
 
       final model = schema.toSchemaModel() as AckObjectSchemaModel;

@@ -130,9 +130,11 @@ void main() {
       expect(json['default'], '2026-01-01');
     });
 
-    test('DefaultSchema rejects non-finite numbers at construction', () {
+    test('DefaultSchema rejects and omits non-finite defaults', () {
       for (final value in [double.nan, double.infinity]) {
-        expect(() => Ack.double().withDefault(value), throwsArgumentError);
+        final schema = Ack.double().withDefault(value);
+        expect(schema.safeParse(null).isFail, isTrue);
+        expect(schema.toJsonSchema(), isNot(contains('default')));
       }
     });
 

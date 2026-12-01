@@ -265,9 +265,9 @@ void main() {
     });
 
     test('double-price-example', () {
-      final ackSchema = Ack.double().min(0.01).max(999999.99);
+      final ackSchema = Ack.double().min(0.01).max(999999.99).withDefault(0);
       final zodReference = loadReferenceFixture('double-price-example');
-      expect(() => ackSchema.withDefault(0), throwsArgumentError);
+      expect(ackSchema.safeParse(null).isFail, isTrue);
       expect(ackSchema.toJsonSchema(), equals(zodReference));
     });
   });

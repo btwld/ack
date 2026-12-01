@@ -110,6 +110,28 @@ void main() {
     }
   });
 
+  test('a wire view copies a tree already bounded by lazy validation', () {
+    late final LazySchema<JsonMap, JsonMap> tree;
+    tree = Ack.lazy(
+      'tree',
+      () => Ack.object({'children': Ack.list(tree)}),
+      maxDepth: 300,
+    );
+    JsonMap input = {'children': []};
+    for (var i = 1; i < 150; i++) {
+      input = {
+        'children': [input],
+      };
+    }
+    expect(tree.safeParse(input).isOk, isTrue);
+    final wire = Ack.preserveBoundary(tree);
+    for (final result in [wire.safeParse(input), wire.safeEncode(input)]) {
+      final copy = result.getOrThrow();
+      expect(deepEquals(copy, input), isTrue);
+      expect(copy, isNot(same(input)));
+    }
+  });
+
   test('type mismatch and instance schemas do not walk collections', () {
     final value = _ObservedList([1]);
     expect(Ack.string().safeParse(value).isFail, isTrue);

@@ -74,21 +74,15 @@ void main() {
         expect(result.getOrNull(), 'actual');
       });
 
-      test(
-        'default value is validated against constraints at construction',
-        () {
-          expect(
-            () => Ack.string().minLength(10).withDefault('short'),
-            throwsA(
-              isA<ArgumentError>().having(
-                (error) => error.message,
-                'message',
-                contains('Too short. Minimum 10 characters, got 5.'),
-              ),
-            ),
-          );
-        },
-      );
+      test('default value is validated against constraints when resolved', () {
+        final schema = Ack.string().minLength(10).withDefault('short');
+        final error =
+            schema.safeParse(null).getError() as SchemaConstraintsError;
+        expect(
+          error.constraints.single.message,
+          'Too short. Minimum 10 characters, got 5.',
+        );
+      });
     });
 
     group('Type Conversion', () {

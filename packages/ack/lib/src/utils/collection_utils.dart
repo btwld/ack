@@ -17,18 +17,51 @@ JsonMap deepUnmodifiableJsonMap(JsonMap value) =>
 /// copied recursively. Other objects, including opaque codec values, retain
 /// their identity. This does not validate data; schemas still validate it at
 /// parse and encode boundaries. Inputs must be acyclic and may contain at most
-/// 100 nested collections along a path.
-Object? deepUnmodifiableCopy(Object? value) => copyInputCollections(value, 0);
+/// 100 nested collections along a path. Throws [ArgumentError] for a cycle or
+/// excessive depth.
+Object? deepUnmodifiableCopy(Object? value) {
+  try {
+    return copyInputCollections(value, 0);
+  } on CollectionCopyException catch (error) {
+    throw ArgumentError(error.toString(), 'value');
+  }
+}
 
 Object? copyInputCollections(Object? value, int depth) =>
     _CollectionWalker(copy: true, jsonOnly: false).walk(value, depth);
 
-/// Snapshots common typed collection leaves without widening their types.
-Object? copyDefaultCollections(Object? value) => _CollectionWalker(
+/// Copies a wire value after validation has enforced the schema's own limits.
+Object? copyValidatedCollections(Object? value) => _CollectionWalker(
   copy: true,
   jsonOnly: false,
-  defaultTypes: true,
+  enforceDepth: false,
 ).walk(value, 0);
+
+/// Snapshots typed collection defaults and keeps mutable copies private.
+DefaultCollectionSnapshot copyDefaultCollections(Object? value) {
+  final walker = _CollectionWalker(
+    copy: true,
+    jsonOnly: false,
+    defaultTypes: true,
+  );
+  try {
+    return DefaultCollectionSnapshot(
+      walker.walk(value, 0),
+      needsCopy: walker.needsCopy,
+    );
+  } on CollectionCopyException catch (error) {
+    throw ArgumentError(error.toString(), 'defaultValue');
+  }
+}
+
+final class DefaultCollectionSnapshot {
+  const DefaultCollectionSnapshot(this.value, {required this.needsCopy});
+
+  final Object? value;
+  final bool needsCopy;
+
+  Object? read() => needsCopy ? copyDefaultCollections(value).value : value;
+}
 
 final nonJsonCollectionValue = Object();
 
@@ -39,7 +72,14 @@ Object? walkJsonCollections(
   required int depth,
 }) => _CollectionWalker(copy: copy, jsonOnly: true).walk(value, depth);
 
-final class CollectionDepthException implements Exception {
+sealed class CollectionCopyException implements Exception {}
+
+final class CollectionCycleException extends CollectionCopyException {
+  @override
+  String toString() => 'Collection copy encountered a cycle.';
+}
+
+final class CollectionDepthException extends CollectionCopyException {
   CollectionDepthException(this.value, this.path);
 
   final Object value;
@@ -55,11 +95,14 @@ final class _CollectionWalker {
     required this.copy,
     required this.jsonOnly,
     this.defaultTypes = false,
+    this.enforceDepth = true,
   });
 
   final bool copy;
   final bool jsonOnly;
   final bool defaultTypes;
+  final bool enforceDepth;
+  bool needsCopy = false;
   final _active = HashSet<Object>.identity();
   final _completed = HashMap<Object, (int, Object)>.identity();
   final _path = <(Object?, Object)>[];
@@ -79,7 +122,7 @@ final class _CollectionWalker {
   }
 
   Object _walkCollection(Object value, int depth) {
-    if (depth >= maxInputCollectionDepth) {
+    if (enforceDepth && depth >= maxInputCollectionDepth) {
       throw CollectionDepthException(value, List.of(_path));
     }
     // A shared subtree checked at a greater depth also fits at this depth.
@@ -87,7 +130,10 @@ final class _CollectionWalker {
         when depth <= checkedDepth) {
       return result;
     }
-    if (jsonOnly && !_active.add(value)) return nonJsonCollectionValue;
+    if (!_active.add(value)) {
+      if (jsonOnly) return nonJsonCollectionValue;
+      throw CollectionCycleException();
+    }
     try {
       final result = switch (value) {
         List() => _walkItems(value, depth, asSet: false),
@@ -100,7 +146,7 @@ final class _CollectionWalker {
       }
       return result;
     } finally {
-      if (jsonOnly) _active.remove(value);
+      _active.remove(value);
     }
   }
 
@@ -137,15 +183,50 @@ final class _CollectionWalker {
         Iterable<num>() => _freezeItems<num>(items, asSet: asSet),
         Iterable<String>() => _freezeItems<String>(items, asSet: asSet),
         Iterable<bool>() => _freezeItems<bool>(items, asSet: asSet),
+        Iterable<DateTime>() => _freezeItems<DateTime>(items, asSet: asSet),
         Iterable<int?>() => _freezeItems<int?>(items, asSet: asSet),
         Iterable<double?>() => _freezeItems<double?>(items, asSet: asSet),
         Iterable<num?>() => _freezeItems<num?>(items, asSet: asSet),
         Iterable<String?>() => _freezeItems<String?>(items, asSet: asSet),
         Iterable<bool?>() => _freezeItems<bool?>(items, asSet: asSet),
-        _ => _freezeItems<Object?>(items, asSet: asSet),
+        Iterable<DateTime?>() => _freezeItems<DateTime?>(items, asSet: asSet),
+        _ => _copyTypedItems(value, items, asSet: asSet),
       };
     }
     return _freezeItems<Object?>(items, asSet: asSet);
+  }
+
+  Object _copyTypedItems(
+    Iterable<Object?> source,
+    List<Object?> items, {
+    required bool asSet,
+  }) {
+    // Virtual copies retain their reified element type. The broad immutable
+    // copy still lets structural schemas validate a value whose elements
+    // could not all be copied with their source type.
+    try {
+      if (source is List) {
+        final list = source.toList();
+        if (list.runtimeType == <Object?>[].runtimeType ||
+            list.runtimeType == <dynamic>[].runtimeType) {
+          return _freezeItems<Object?>(items, asSet: false);
+        }
+        for (var index = 0; index < items.length; index++) {
+          list[index] = items[index];
+        }
+        needsCopy = true;
+        return list;
+      }
+      final set = (source as Set).toSet();
+      set.clear();
+      for (final item in items) {
+        set.add(item);
+      }
+      needsCopy = true;
+      return set;
+    } on TypeError {
+      return _freezeItems<Object?>(items, asSet: asSet);
+    }
   }
 
   Object _freezeItems<E>(List<Object?> items, {required bool asSet}) => asSet
@@ -167,10 +248,46 @@ final class _CollectionWalker {
       entries?[key] = result;
     }
     if (entries == null) return value;
+    if (defaultTypes) {
+      if (entries.isEmpty) return const <Never, Never>{};
+      if (value is Map<String, Object?>) {
+        return _freezeDefaultMap(value, entries);
+      }
+      if (value is Map<int, Object?>) {
+        return _freezeDefaultMap(value, entries);
+      }
+    }
     return stringKeys
         ? Map<String, Object?>.unmodifiable(entries.cast<String, Object?>())
         : Map<Object?, Object?>.unmodifiable(entries);
   }
+
+  Map<K, Object?> _freezeDefaultMap<K>(
+    Map<K, Object?> source,
+    Map<Object?, Object?> entries,
+  ) => switch (source) {
+    Map<K, int>() => Map<K, int>.unmodifiable(entries.cast<K, int>()),
+    Map<K, double>() => Map<K, double>.unmodifiable(entries.cast<K, double>()),
+    Map<K, num>() => Map<K, num>.unmodifiable(entries.cast<K, num>()),
+    Map<K, bool>() => Map<K, bool>.unmodifiable(entries.cast<K, bool>()),
+    Map<K, String>() => Map<K, String>.unmodifiable(entries.cast<K, String>()),
+    Map<K, DateTime>() => Map<K, DateTime>.unmodifiable(
+      entries.cast<K, DateTime>(),
+    ),
+    Map<K, int?>() => Map<K, int?>.unmodifiable(entries.cast<K, int?>()),
+    Map<K, double?>() => Map<K, double?>.unmodifiable(
+      entries.cast<K, double?>(),
+    ),
+    Map<K, num?>() => Map<K, num?>.unmodifiable(entries.cast<K, num?>()),
+    Map<K, bool?>() => Map<K, bool?>.unmodifiable(entries.cast<K, bool?>()),
+    Map<K, String?>() => Map<K, String?>.unmodifiable(
+      entries.cast<K, String?>(),
+    ),
+    Map<K, DateTime?>() => Map<K, DateTime?>.unmodifiable(
+      entries.cast<K, DateTime?>(),
+    ),
+    _ => Map<K, Object?>.unmodifiable(entries.cast<K, Object?>()),
+  };
 }
 
 /// Performs deep equality comparison between two values.
