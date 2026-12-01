@@ -10,7 +10,7 @@ import 'package:ack/src/constraints/validators.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('built-in constraint keys use snake_case', () {
+  test('built-in constraint keys use canonical names', () {
     expect(
       [
         PatternConstraint.startsWith('prefix').constraintKey,
@@ -24,9 +24,9 @@ void main() {
         'string_starts_with',
         'string_ends_with',
         'string_ip',
-        'list_unique',
-        'number_is_finite',
-        'integer_is_safe',
+        'list_unique_items',
+        'number_finite',
+        'number_safe_integer',
       ],
     );
   });
@@ -182,7 +182,7 @@ void main() {
 
       test('uses generic number constraint key', () {
         const constraint = NumberFiniteConstraint();
-        expect(constraint.constraintKey, 'number_is_finite');
+        expect(constraint.constraintKey, 'number_finite');
       });
     });
 

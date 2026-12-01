@@ -11,8 +11,13 @@
 * **Breaking:** Both public annotation entry points export the same concrete
   rules. The base `AckRule` type is internal.
 
-* **Breaking:** Built-in constraint keys now use snake_case. Update code
-  that matches the former dotted string, list, number, or integer keys.
+* **Breaking:** Update code to match the renamed built-in constraint keys.
+  `string.startsWith` → `string_starts_with`,
+  `string.endsWith` → `string_ends_with`,
+  `string.ip` → `string_ip`,
+  `list.unique` → `list_unique_items`,
+  `number.isFinite` → `number_finite`, and
+  `integer.isSafe` → `number_safe_integer`.
 
 * **Breaking:** Use `minItems`, `maxItems`, `length`, and `notEmpty` for
   lists. The duplicate list method names are removed.

@@ -5,7 +5,7 @@ final class NumberFiniteConstraint<N extends num> extends Constraint<N>
     with Validator<N> {
   const NumberFiniteConstraint()
     : super(
-        constraintKey: 'number_is_finite',
+        constraintKey: 'number_finite',
         description: 'Value must be a finite number.',
       );
 

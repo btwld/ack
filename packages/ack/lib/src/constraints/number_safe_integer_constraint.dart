@@ -10,7 +10,7 @@ final class NumberSafeIntegerConstraint extends Constraint<int>
     with Validator<int> {
   const NumberSafeIntegerConstraint()
     : super(
-        constraintKey: 'integer_is_safe',
+        constraintKey: 'number_safe_integer',
         description: 'Value must be a safe integer.',
       );
 
