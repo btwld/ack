@@ -24,10 +24,18 @@ jobs:
     # That reference was mutable and its FVM step piped an unverified installer
     # into a shell, so every run could execute code that nobody reviewed here.
     # The checks now live in this repository and pin every dependency.
-    name: Run tests for all packages
+    name: Run tests for all packages (${{ matrix.sdk }})
     if: "github.event_name != 'pull_request' || github.event.pull_request.draft == false"
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - sdk: pinned Flutter
+            flutter-version: ''
+          - sdk: Flutter 3.50.1
+            flutter-version: '3.50.1'
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -36,6 +44,8 @@ jobs:
 
       - name: Set up the pinned Flutter SDK
         uses: ./.github/actions/setup-flutter
+        with:
+          flutter-version: ${{ matrix.flutter-version }}
 
       - name: Resolve workspace dependencies
         run: dart pub get
