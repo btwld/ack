@@ -116,17 +116,14 @@ void main() {
 
     group('List constraints', () {
       test('length and uniqueness', () {
+        expect(Ack.list(Ack.string()).minItems(1).safeParse([]).isFail, isTrue);
         expect(
-          Ack.list(Ack.string()).minLength(1).safeParse([]).isFail,
-          isTrue,
-        );
-        expect(
-          Ack.list(Ack.string()).minLength(1).safeParse(['item']).isOk,
+          Ack.list(Ack.string()).minItems(1).safeParse(['item']).isOk,
           isTrue,
         );
 
         expect(
-          Ack.list(Ack.integer()).maxLength(2).safeParse([1, 2, 3]).isFail,
+          Ack.list(Ack.integer()).maxItems(2).safeParse([1, 2, 3]).isFail,
           isTrue,
         );
         expect(

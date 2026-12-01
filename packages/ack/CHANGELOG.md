@@ -2,6 +2,9 @@
 
 ### Breaking
 
+* **Breaking:** Use `minItems`, `maxItems`, `length`, and `notEmpty` for
+  lists. The duplicate list method names are removed.
+
 * **Breaking:** International hostname and email format checks no longer
   apply NFKC normalization by default. Pass `unicodeNormalizer: nfkc` from
   `package:unorm_dart` to `Ack.fromJsonSchema()` to keep the earlier

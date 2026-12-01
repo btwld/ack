@@ -1,3 +1,9 @@
+## Unreleased
+
+### Changed
+
+* Use the canonical Ack list constraint names in generator fixtures.
+
 ## 2.0.0-beta.3
 
 ### Breaking

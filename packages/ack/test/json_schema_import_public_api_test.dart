@@ -22,6 +22,14 @@ Future<ProcessResult> _compileFixture(String name) {
 }
 
 void main() {
+  test('list schemas expose a single name for each length rule', () async {
+    final result = await _compileFixture('list_rule_aliases_removed');
+    expect(result.exitCode, isNot(0));
+    for (final name in ['minLength', 'maxLength', 'exactLength', 'nonEmpty']) {
+      expect(result.stderr, contains("The method '$name' isn't defined"));
+    }
+  });
+
   test(
     'public barrel does not expose the removed top-level importer',
     () async {

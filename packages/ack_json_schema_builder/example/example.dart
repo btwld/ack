@@ -25,7 +25,7 @@ void main() async {
       'name': Ack.string().minLength(2),
       'email': Ack.string().email(),
     }),
-    'tags': Ack.list(Ack.string()).minLength(1).maxLength(10),
+    'tags': Ack.list(Ack.string()).minItems(1).maxItems(10),
     'published': Ack.boolean().optional(),
   });
 
@@ -41,8 +41,8 @@ void main() async {
   // Example 4: Array Schema
   print('\nExample 4: Array Schema');
   final tagsSchema = Ack.list(Ack.string().minLength(1))
-      .minLength(1)
-      .maxLength(5);
+      .minItems(1)
+      .maxItems(5);
   tagsSchema.toJsonSchemaBuilder();
   print('Converted array schema with constraints');
 

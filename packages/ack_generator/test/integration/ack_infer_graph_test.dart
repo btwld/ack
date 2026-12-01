@@ -609,7 +609,7 @@ final answer = Ack.anyOf([Ack.string(), Ack.number(), Ack.list(Ack.string())]);
 final interactionSchema = Ack.object({
   'value': Ack.anyOf([Ack.string(), Ack.integer(), Ack.boolean()]),
   'maybe': Ack.anyOf([Ack.literal('none'), Ack.any()]).nullable(),
-  'options': Ack.list(option).minLength(1).optional(),
+  'options': Ack.list(option).minItems(1).optional(),
   'values': Ack.map(answer).optional(),
   'nested': Ack.anyOf([
     Ack.lazy('word', () => Ack.enumString(['a', 'b'])),

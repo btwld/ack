@@ -85,8 +85,8 @@ void main() {
         expect(tagsSchema.safeParse(['news', 'tech']).isOk, isTrue);
 
         final itemsSchema = Ack.list(Ack.string())
-            .minLength(1)
-            .maxLength(3)
+            .minItems(1)
+            .maxItems(3)
             .unique();
         expect(itemsSchema.safeParse(['a', 'b']).isOk, isTrue);
         expect(itemsSchema.safeParse([]).isFail, isTrue);

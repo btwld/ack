@@ -1,3 +1,9 @@
+## Unreleased
+
+### Changed
+
+* Use `minItems` and `maxItems` in the list conversion example.
+
 ## 2.0.0-beta.3
 
 ### Breaking

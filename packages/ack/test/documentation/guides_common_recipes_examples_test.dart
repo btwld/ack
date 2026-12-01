@@ -99,7 +99,7 @@ void main() {
             'quantity': Ack.integer().positive(),
             'price': Ack.double().positive(),
           }),
-        ).minLength(1).maxLength(50),
+        ).minItems(1).maxItems(50),
       });
 
       expect(
@@ -115,7 +115,7 @@ void main() {
       final postSchema = Ack.object({
         'title': Ack.string().minLength(5).maxLength(100),
         'content': Ack.string().minLength(10),
-        'tags': Ack.list(Ack.string()).maxLength(5),
+        'tags': Ack.list(Ack.string()).maxItems(5),
       });
 
       expect(

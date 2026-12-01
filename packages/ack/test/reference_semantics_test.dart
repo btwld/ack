@@ -103,7 +103,7 @@ void main() {
     });
 
     test('exports exact list lengths as item-count constraints', () {
-      final schema = Ack.list(Ack.string()).exactLength(2);
+      final schema = Ack.list(Ack.string()).length(2);
 
       expect(schema.safeParse(['one']).isFail, isTrue);
       expect(schema.toJsonSchema(), {
