@@ -102,6 +102,12 @@ void main() {
         for (final name in [
           'withJsonSchemaKeywords',
           'SchemaContext.transparent',
+          // Calls through StringSchema reach the mixin declarations.
+          'withConstraint',
+          'withConstraints',
+          // Calls through AckSchema reach the base declarations.
+          'withConstraint',
+          'withConstraints',
         ])
           allOf(
             contains('|INVALID_USE_OF_INTERNAL_MEMBER|'),

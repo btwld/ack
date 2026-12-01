@@ -184,6 +184,7 @@ and errors:
 | `1.x` Item | Changed In | Exact `2.0` Substitution |
 | --- | --- | --- |
 | `AckSchemaModel.withJsonSchemaKeywords` | `2.0.0` | The method remains callable and is marked `@internal`. External calls produce an analyzer warning. Render with `toJsonSchema()` and apply custom keywords to the resulting map. |
+| `withConstraint(c)` or `withConstraints([a, b])` | `2.0.0` | Use `constrain(c)` or chain `constrain(a).constrain(b)`. Both former methods are marked `@internal`. |
 
 ---
 

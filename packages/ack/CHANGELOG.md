@@ -2,6 +2,10 @@
 
 ### Breaking
 
+* **Breaking:** Use `constrain(constraint)` to attach a custom constraint.
+  `withConstraint` and `withConstraints` are now marked `@internal`.
+  Chain `constrain` calls to attach multiple constraints.
+
 * **Breaking:** Replace `StringSchema.url()` with `uri()`, and `@IsUrl()` with
   `@IsUri()`. URI validation and JSON Schema output are unchanged.
 

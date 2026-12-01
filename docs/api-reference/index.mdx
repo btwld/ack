@@ -113,8 +113,10 @@ For non-`num` boundary types (e.g. numeric strings), use
 
 ### Custom Validation Methods
 
-- `AckSchema<Boundary, Runtime> constrain(Constraint<Runtime> constraint, {String? message})`: Adds a constraint and optionally overrides its message. The constraint must mix in `Validator<Runtime>`, or an `ArgumentError` is thrown.
-- `AckSchema<Boundary, Runtime> withConstraint(Constraint<Runtime> constraint)`: Adds a constraint directly (no message override; `constrain` delegates here).
+- `AckSchema<Boundary, Runtime> constrain(Constraint<Runtime> constraint, {String? message})`
+  adds a custom constraint and optionally overrides its error message. The
+  constraint must mix in `Validator<Runtime>`, or `constrain` throws an
+  `ArgumentError`. Chain `constrain` calls to attach multiple constraints.
 - `AckSchema<Boundary, Runtime> refine(bool Function(Runtime) validate, {String message = 'The value did not pass the custom validation.'})`: Adds a custom validation predicate with an optional error message.
 - `CodecSchema<Boundary, R> transform<R>(R Function(Runtime) transformer)`: Transforms validated runtime values to `R` (parse-only; encode fails).
 

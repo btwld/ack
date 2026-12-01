@@ -362,11 +362,13 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   }
 
   /// Adds a validation constraint to the schema.
+  @internal
   AckSchema<Boundary, Runtime> withConstraint(Constraint<Runtime> constraint) {
     return withRuntimeConfig(constraints: [...constraints, constraint]);
   }
 
   /// Adds validation constraints to the schema.
+  @internal
   AckSchema<Boundary, Runtime> withConstraints(
     List<Constraint<Runtime>> newConstraints,
   ) {
