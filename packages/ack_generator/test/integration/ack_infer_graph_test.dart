@@ -1010,16 +1010,28 @@ final userSchema = Ack.object({
     );
   });
 
-  test('rejects a leading-underscore JSON key', () async {
+  test('reports collisions between normalized JSON keys', () async {
     await _expectFailure(
       '''
 $_head
 @Schemable()
 final userSchema = Ack.object({
-  '_id': Ack.string(),
+  'first_name': Ack.string(),
+  'firstName': Ack.string(),
 });
 ''',
-      ['userSchema._id', "cannot start with '_'"],
+      ['first_name', 'firstName', 'both map to the Dart field'],
+    );
+  });
+
+  test('reports reserved names after field-name conversion', () async {
+    await _expectFailure(
+      '''
+$_head
+@Schemable()
+final userSchema = Ack.object({'_class': Ack.string()});
+''',
+      ['userSchema._class', 'cannot be represented as a Dart field name'],
     );
   });
 

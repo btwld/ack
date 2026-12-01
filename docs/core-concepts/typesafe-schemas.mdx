@@ -138,6 +138,11 @@ Generation also rejects nullable roots, `Ack.any()` and `Ack.map()` roots,
 `Ack.anyOf()`, bare `Ack.instance<T>()`, anonymous inline object fields,
 unresolved dynamic schema factories, and cross-library union branches.
 
+Schema-first JSON keys keep their spelling on the wire. Generated Dart fields
+use lowerCamelCase. For example, `first_name` becomes `firstName`, `user-id`
+becomes `userId`, and `_nickname` becomes `nickname`. Generation reports
+reserved words and keys that map to the same field name.
+
 ### Schema-first unions
 
 Each branch must be a named `@Schemable()` object schema in the same library:

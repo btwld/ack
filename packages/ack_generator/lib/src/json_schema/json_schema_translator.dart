@@ -870,7 +870,7 @@ final class _Translator {
           continue;
         }
         final problem = ackSchemaFirstFieldNameProblem(
-          key,
+          ackSchemaFirstDartFieldName(key),
           capturesExtras: open,
         );
         if (problem != null) {

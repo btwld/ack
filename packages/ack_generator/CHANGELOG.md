@@ -2,6 +2,9 @@
 
 ### Breaking
 
+* **Breaking:** Generate lowerCamelCase Dart fields from schema-first JSON
+  keys. Wire keys keep their original spelling.
+
 * **Breaking:** Generated helpers and nested fields enforce class-owned
   schema refinements (#263).
 

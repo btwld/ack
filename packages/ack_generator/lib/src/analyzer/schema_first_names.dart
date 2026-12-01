@@ -52,3 +52,21 @@ String ackSchemaFirstTypeNameSegment(String key) => key
     .where((segment) => segment.isNotEmpty)
     .map((segment) => '${segment[0].toUpperCase()}${segment.substring(1)}')
     .join();
+
+/// Dart field name for a schema-first wire key.
+String ackSchemaFirstDartFieldName(String key) {
+  final words = key.split(RegExp(r'[_-]+')).where((word) => word.isNotEmpty);
+  if (words.isEmpty) return '';
+
+  String lowerInitial(String word) => word.replaceFirstMapped(
+    RegExp(r'^[A-Z]+(?=[A-Z][a-z]|[^A-Za-z]|$)|^[A-Z]'),
+    (match) => match[0]!.toLowerCase(),
+  );
+
+  final first = lowerInitial(words.first);
+  final rest = words.skip(1).map((word) {
+    final normalized = lowerInitial(word);
+    return '${normalized[0].toUpperCase()}${normalized.substring(1)}';
+  });
+  return first + rest.join();
+}

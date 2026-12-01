@@ -358,6 +358,7 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
     );
     final fields = <AckFieldNode>[];
     final declaredKeys = <String>{};
+    final wireKeysByFieldName = <String, String>{};
     for (final entry in literal.elements) {
       if (entry is! MapLiteralEntry || entry.key is! SimpleStringLiteral) {
         throw InvalidGenerationSource(
@@ -372,6 +373,16 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
           element: declaration.element,
         );
       }
+      final dartName = ackSchemaFirstDartFieldName(jsonKey);
+      final previous = wireKeysByFieldName[dartName];
+      if (previous != null) {
+        throw InvalidGenerationSource(
+          '$path has JSON keys "$previous" and "$jsonKey" that both map to '
+          'the Dart field "$dartName".',
+          element: declaration.element,
+        );
+      }
+      wireKeysByFieldName[dartName] = jsonKey;
       final fieldPath = '$path.$jsonKey';
       final fieldChain = parseSchemaChain(entry.value);
       final fieldMetadata = await _schemaMetadata(
@@ -395,7 +406,7 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
       );
       fields.add(
         AckFieldNode(
-          dartName: jsonKey,
+          dartName: dartName,
           jsonKey: jsonKey,
           presence: fieldMetadata.presence,
           nullable: fieldMetadata.nullable,
@@ -1336,7 +1347,7 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
           );
           if (problem != null) {
             throw InvalidGenerationSource(
-              '${node.id.declarationName}.${field.dartName} $problem',
+              '${node.id.declarationName}.${field.jsonKey} $problem',
               element: declaration.element,
             );
           }

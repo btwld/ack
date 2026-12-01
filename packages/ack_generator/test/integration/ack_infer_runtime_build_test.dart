@@ -326,6 +326,13 @@ final specialWireChoiceSchema = Ack.discriminated(
 );
 
 @Schemable()
+final wireNamesSchema = Ack.object({
+  'first_name': Ack.string(),
+  'user-id': Ack.integer(),
+  '_nickname': Ack.string(),
+});
+
+@Schemable()
 final scopedNamesSchema = Ack.object({
   'other': Ack.string(),
   'declared': Ack.string(),
@@ -616,6 +623,15 @@ void main() {
     expect(SpecialPetSchema.parse(pet).toJson(), pet);
     const wire = {r'$type': 'a', 'id': 'a1'};
     expect(SpecialWireChoice.parse(wire).toJson(), wire);
+  });
+
+  test('schema-first JSON keys keep their wire spelling', () {
+    const json = {'first_name': 'Ada', 'user-id': 7, '_nickname': 'A'};
+    final model = WireNames.parse(json);
+    expect(model.firstName, 'Ada');
+    expect(model.userId, 7);
+    expect(model.nickname, 'A');
+    expect(model.toJson(), json);
   });
 
   test('generated local and parameter names can also be model fields', () {

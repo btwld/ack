@@ -16,7 +16,12 @@ final class User {
   ///
   /// Use `parse` or `fromJson` for untrusted input. `toJson` validates
   /// the model while encoding it.
-  User({required this.name, required this.age, required this.active});
+  User({
+    required this.name,
+    required this.age,
+    required this.active,
+    this.accountId,
+  });
 
   /// Validates [input] and creates the model.
   ///
@@ -37,6 +42,8 @@ final class User {
   final int age;
 
   final bool active;
+
+  final String? accountId;
 
   /// The Ack adapter that parses and encodes this model.
   static final $ack = AckModelAdapter(
@@ -70,9 +77,10 @@ final class User {
       identical(this, other) ||
       (other is User &&
           runtimeType == other.runtimeType &&
-          deepEquals(name, other.name) &&
-          deepEquals(age, other.age) &&
-          deepEquals(active, other.active));
+          deepEquals(this.name, other.name) &&
+          deepEquals(this.age, other.age) &&
+          deepEquals(this.active, other.active) &&
+          deepEquals(this.accountId, other.accountId));
 
   @override
   int get hashCode => Object.hashAll([
@@ -80,22 +88,30 @@ final class User {
     deepHashCode(name),
     deepHashCode(age),
     deepHashCode(active),
+    deepHashCode(accountId),
   ]);
 
   @override
-  String toString() => 'User(name: ${name}, age: ${age}, active: ${active})';
+  String toString() =>
+      'User(name: ${name}, age: ${age}, active: ${active}, accountId: ${accountId})';
 
   static User _fromAckRuntime(Map<String, Object?> value) => User(
     name: value['name'] as String,
     age: value['age'] as int,
     active: value['active'] as bool,
+    accountId: value['account_id'] as String?,
   );
 
   Map<String, Object?> _toAckRuntime() => <String, Object?>{
-    'name': name,
-    'age': age,
-    'active': active,
+    'name': this.name,
+    'age': this.age,
+    'active': this.active,
+    'account_id': ?this.accountId,
   };
+}
+
+final class _UserCopyWithUnset {
+  const _UserCopyWithUnset();
 }
 
 /// Creates copies of [User] with selected fields replaced.
@@ -104,18 +120,28 @@ abstract interface class $UserCopyWith<$Result> {
   ///
   /// An omitted argument keeps the current value. An explicit `null` clears a
   /// nullable field.
-  $Result call({String? name, int? age, bool? active});
+  $Result call({String? name, int? age, bool? active, String? accountId});
 }
 
 final class _$UserCopyWith implements $UserCopyWith<User> {
   const _$UserCopyWith(this._source);
 
+  static const _UserCopyWithUnset _ackCopyWithUnset = _UserCopyWithUnset();
+
   final User _source;
 
   @override
-  User call({String? name, int? age, bool? active}) => User(
+  User call({
+    String? name,
+    int? age,
+    bool? active,
+    Object? accountId = _ackCopyWithUnset,
+  }) => User(
     name: name ?? _source.name,
     age: age ?? _source.age,
     active: active ?? _source.active,
+    accountId: identical(accountId, _ackCopyWithUnset)
+        ? _source.accountId
+        : accountId as String?,
   );
 }

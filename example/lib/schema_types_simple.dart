@@ -8,4 +8,5 @@ final userSchema = Ack.object({
   'name': Ack.string(),
   'age': Ack.integer(),
   'active': Ack.boolean(),
+  'account_id': Ack.string().optional(),
 });
