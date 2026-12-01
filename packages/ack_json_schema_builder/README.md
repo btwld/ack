@@ -108,8 +108,9 @@ final schema = Ack.date().min(DateTime(2026));
 final jsonSchema = schema.toJsonSchemaBuilder(); // Includes format: date.
 ```
 
-`Ack.date()` uses local-midnight `DateTime` values at runtime. Use
-`DateTime.utc(...)` with `Ack.datetime()`, whose runtime invariant is UTC.
+`Ack.date()` uses the local value returned by `DateTime(year, month, day)`.
+That value can be later than midnight on a day with a time zone transition.
+Use `DateTime.utc(...)` with `Ack.datetime()`, which requires UTC.
 
 ## Usage
 
