@@ -21,6 +21,11 @@
   pass. This includes `xn--` A-labels in plain `hostname` and `email` values.
   Other ASCII hostnames and email addresses are not affected.
 
+### Added
+
+* Add the `@internal` constructor `AckRawSchemaModel.indexed` for resources
+  already indexed by the JSON Schema importer.
+
 ### Changed
 
 * Document trusted sources and validator reuse for JSON Schema imports, the
