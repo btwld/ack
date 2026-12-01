@@ -336,21 +336,13 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   });
 
   /// Marks the schema as nullable.
-  AckSchema<Boundary, Runtime> nullable({bool value = true}) {
-    if (isNullable == value) return this;
-    return withRuntimeConfig(isNullable: value);
-  }
+  AckSchema<Boundary, Runtime> nullable({bool value = true});
 
   /// Marks the schema as optional so the field can be omitted from an object.
-  AckSchema<Boundary, Runtime> optional({bool value = true}) {
-    if (isOptional == value) return this;
-    return withRuntimeConfig(isOptional: value);
-  }
+  AckSchema<Boundary, Runtime> optional({bool value = true});
 
   /// Sets the description for the schema.
-  AckSchema<Boundary, Runtime> describe(String description) {
-    return withRuntimeConfig(description: description);
-  }
+  AckSchema<Boundary, Runtime> describe(String description);
 
   /// Wraps this schema in a [DefaultSchema] that supplies [defaultValue] when
   /// the parse input is `null`.
@@ -366,26 +358,19 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   }
 
   /// Adds a validation constraint to the schema.
-  AckSchema<Boundary, Runtime> withConstraint(Constraint<Runtime> constraint) {
-    return withRuntimeConfig(constraints: [...constraints, constraint]);
-  }
+  AckSchema<Boundary, Runtime> withConstraint(Constraint<Runtime> constraint);
 
   /// Adds validation constraints to the schema.
   AckSchema<Boundary, Runtime> withConstraints(
     List<Constraint<Runtime>> newConstraints,
-  ) {
-    return withRuntimeConfig(constraints: [...constraints, ...newConstraints]);
-  }
+  );
 
   /// Adds a custom validation check that runs after all other validations have
   /// passed for this schema.
   AckSchema<Boundary, Runtime> refine(
     bool Function(Runtime value) validate, {
     String message = 'The value did not pass the custom validation.',
-  }) {
-    final newRefinement = (validate: validate, message: message);
-    return withRuntimeConfig(refinements: [...refinements, newRefinement]);
-  }
+  });
 
   /// Adds a raw [constraint] to the schema.
   AckSchema<Boundary, Runtime> constrain(
