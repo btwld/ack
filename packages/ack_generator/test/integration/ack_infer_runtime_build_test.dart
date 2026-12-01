@@ -7,6 +7,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import 'offline_build_versions.dart';
+
 Future<ProcessResult> _run(Directory directory, List<String> arguments) =>
     Process.run('dart', arguments, workingDirectory: directory.path);
 
@@ -85,7 +87,7 @@ dependencies:
 dev_dependencies:
   ack_generator:
     path: ${p.join(projectRoot.path, 'packages', 'ack_generator')}
-  build_runner: ^2.15.0
+$offlineBuildVersions
   test: ^1.29.0
 dependency_overrides:
   ack:
@@ -415,7 +417,7 @@ final choiceOptionSchema = Ack.anyOf([
 
 @Schemable()
 final choiceFieldSchema = Ack.object({
-  'options': Ack.list(choiceOptionSchema).minLength(1).optional(),
+  'options': Ack.list(choiceOptionSchema).minItems(1).optional(),
 });
 
 final opaqueValueSchema = Ack.string().codec<Object>(
@@ -1266,9 +1268,14 @@ void main() {
     expect(value.name, isNull);
     expect(value.nickname, isNull);
     expect(value.role, 'member');
-    expect(value.codec, isNull);
+    expect(value.codec, 'member');
     expect(value.wrapped, 'member');
-    expect(value.toJson(), {...json, 'role': 'member', 'wrapped': 'member'});
+    expect(value.toJson(), {
+      ...json,
+      'role': 'member',
+      'codec': 'member',
+      'wrapped': 'member',
+    });
     expect(FlagAliases.parse(value.toJson()), value);
     expect(FlagAliases.safeParse({...json, 'role': null}).isFail, isTrue);
     expect(value.copyWith(wrapped: null).toJson()['wrapped'], 'member');

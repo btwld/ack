@@ -8,6 +8,82 @@
 * **Breaking:** Annotated union branches inherit the base case style when
   their own style is omitted. Use `AckCaseStyle.none` to keep Dart names.
 
+* **Breaking:** `SchemaContext` is a `base` class and `createChild` is internal.
+  Read the context from `SchemaError.context` when handling validation errors.
+
+* **Breaking:** `SchemaContext.transparent` is private. Ack creates transparent
+  contexts when validating wrapper schemas.
+
+* **Breaking:** Use `constrain(constraint)` to attach a custom constraint.
+  `withConstraint` and `withConstraints` are now marked `@internal`.
+  Chain `constrain` calls to attach multiple constraints.
+
+* **Breaking:** `copyWith` and `withRuntimeConfig` reject replacement
+  constraints that lack a `Validator` and snapshot the supplied list.
+
+* **Breaking:** Replace `StringSchema.url()` with `uri()`, and `@IsUrl()` with
+  `@IsUri()`. URI validation and JSON Schema output are unchanged.
+
+* **Breaking:** `AckSchemaModel.finishTypeJson` and `finishCompositionJson`
+  are private. `withJsonSchemaKeywords` remains callable and is marked
+  `@internal`. Render public models with `toJsonSchema()`.
+
+* **Breaking:** Both public annotation entry points export the same concrete
+  rules. The base `AckRule` type is internal.
+
+* **Breaking:** Update code to match the renamed built-in constraint keys.
+  `string.startsWith` → `string_starts_with`,
+  `string.endsWith` → `string_ends_with`,
+  `string.ip` → `string_ip`,
+  `list.unique` → `list_unique_items`,
+  `number.isFinite` → `number_finite`,
+  `integer.isSafe` → `number_safe_integer`, and
+  `string_format_time` → `string_time`.
+
+* **Breaking:** Use `minItems`, `maxItems`, `length`, and `notEmpty` for
+  lists. The duplicate list method names are removed.
+
+* **Breaking:** Schema equality requires identical generic type arguments,
+  including for discriminated object schemas. Default collections are
+  snapshotted at construction and compared deeply.
+
+* **Breaking:** `withConstraint` and `withConstraints` reject constraints
+  that lack a matching validator, consistent with `constrain`.
+
+* **Breaking:** Object shape operations reject refined operands. Use
+  `pick`, `omit`, `partial`, `merge`, or `extend` before calling `refine`.
+
+* **Breaking:** `SchemaError.toString()` prints one `path: message` line
+  per failure, including `#:` for root errors. It identifies callbacks that
+  threw while omitting raw input, exception text, and stack traces.
+
+* **Breaking:** String `contains` checks for a literal substring and exports
+  an escaped JSON Schema pattern. Use `matches` for regular expressions.
+
+* **Breaking:** Root errors use the schema type name on every platform.
+  `anyof` becomes `anyOf`, `double` becomes `number`, and `boundary` becomes
+  `object`. Lists use `array` and the date-time codec uses `string`.
+  The `debugName` override still applies.
+
+* **Breaking:** Parse and encode allow up to 100 nested collections along
+  the paths they traverse. A depth violation reports `max_collection_depth`
+  at the offending path. Each `Ack.lazy` invocation restarts the limit, so
+  a single recursive reference can traverse up to `maxDepth * 100` nested
+  collections through its invocations. The Dart call stack can overflow
+  before those limits. `deepUnmodifiableCopy` and `deepUnmodifiableJsonMap`
+  throw `ArgumentError` for cycles or excessive depth.
+
+* **Breaking:** `Ack.string().time()` exports a pattern for its
+  `HH:MM:SS` rule. Re-imported schemas now accept the same times as
+  the native rule, including when format assertions are enabled.
+
+* **Breaking:** String `minLength`, `maxLength`, and `length` count Unicode
+  code points, which matches JSON Schema. A supplementary character such as
+  `😀` counts as one.
+
+* **Breaking:** Remove the deprecated beta validation annotation aliases and
+  their generic `kind` and `value` getters. Use the Is/Has rule annotations.
+
 * **Breaking:** International hostname and email format checks no longer
   apply NFKC normalization by default. Pass `unicodeNormalizer: nfkc` from
   `package:unorm_dart` to `Ack.fromJsonSchema()` to keep the earlier
@@ -16,16 +92,79 @@
   pass. This includes `xn--` A-labels in plain `hostname` and `email` values.
   Other ASCII hostnames and email addresses are not affected.
 
+* **Breaking:** An object field with `withDefault` before a transform or
+  codec is omitted from the exported JSON Schema `required` list.
+
 ### Changed
 
 * Support `AckSchema.forGeneratedField<B, R>` as a generated-code entry point
   returning `AckSchema<B, R>`.
+
+* Keep wrapper context path handling internal. Empty JSON member keys
+  still appear as empty tokens in validation paths.
+
+* `safeParseAs` accepts a mapper that returns `null` and returns a successful
+  result with that value.
 
 * Remove the `punycoder` and `unorm_dart` dependencies. Ack now has only
   `meta` and `collection` as runtime dependencies. Punycode conversion for
   `xn--` labels is built in.
 
 ### Fixed
+
+* Clarify that exhaustive switches are supported for `SchemaError`. A switch
+  over the public `AckSchema` types needs a fallback branch.
+
+* Export `SchemaOperation` so callers can read and set `SchemaContext.operation`.
+
+* Snapshot collection defaults at construction and cache validation on
+  first resolution. Invalid defaults return validation failures when used.
+  `DefaultSchema.defaultValue` exposes the detached snapshot. Collection
+  results preserve typed, unmodifiable collections returned by runtime
+  validation. Opaque collections that require a mutable copy remain
+  detached across resolutions.
+
+* Preserve branch defaults when injecting discriminators into union schemas.
+
+* Preserve wire values that were successfully validated by a deeper
+  `Ack.lazy` schema.
+
+* Reuse the effective discriminator branches across parse and encode calls.
+
+* `AckModelAdapter.safeParse` preserves successful null results from a
+  nullable source schema. The non-nullable `parse` helper reports an
+  `AckException` when a null result cannot construct a model.
+
+* Compare JSON objects by key lookup for unique items and imported constants,
+  avoiding quadratic scans of large maps with different key orders.
+
+* Use exact decimal `multipleOf` arithmetic for large numbers on the web,
+  matching the VM. Document the exact comparison for doubles.
+
+* `SchemaError.toMap()` and `AckException.toJson()` include a `cause` field
+  containing the cause's text or `null`. `toJson()` returns structured JSON
+  even when a value or constraint context has no JSON representation.
+
+* Apply input defaults through codecs and transforms, including omitted
+  object fields. Object encoding resolves a codec's default through both
+  its decoder and its encoder. An omitted optional one-way transform field
+  stays absent on encode, and a nullable one-way transform field preserves
+  explicit `null`.
+
+* Allow dates that begin after midnight because of a time zone transition.
+  The `Ack.date()` codec and its bounds use the value returned by the local
+  `DateTime(year, month, day)` constructor.
+
+* Object and discriminated object constraints and refinements receive
+  validated runtime values during encoding, including coerced numbers and
+  typed nested collections.
+* `encode` and `safeEncode` validate untyped nested lists and maps, including
+  collections from `jsonDecode`, and apply numeric coercions in nested schemas
+  on both the VM and the web.
+* Discriminated object encoding accepts untyped nested maps with string keys.
+* Encoding through an `anyOf` branch applies its constraints and normalizers
+  in declaration order. For example, `Ack.string().minLength(2).trim()`
+  encodes `' x '` as `'x'`.
 
 * Report a nonproductive JSON Schema reference cycle at the `$ref` that
   closes it. The diagnostic pointer no longer names a `$ref` on the schema

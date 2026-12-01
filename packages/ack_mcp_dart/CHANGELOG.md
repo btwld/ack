@@ -1,3 +1,9 @@
+## Unreleased
+
+* **Breaking:** Read the original parsing exception through
+  `SchemaError.cause` in custom invalid-argument handlers. The built-in
+  codec message no longer includes exception details.
+
 ## 2.0.0-beta.3
 
 ### Breaking

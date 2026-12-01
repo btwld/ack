@@ -1,0 +1,21 @@
+import 'package:ack/ack.dart';
+
+bool exportedType(AckSchema<Object, Object> schema) => switch (schema) {
+  AnySchema() ||
+  AnyOfSchema() ||
+  BooleanSchema() ||
+  BoundarySchema() ||
+  CodecSchema() ||
+  DefaultSchema() ||
+  DiscriminatedObjectSchema() ||
+  EnumSchema() ||
+  InstanceSchema() ||
+  LazySchema() ||
+  ListSchema() ||
+  MapSchema() ||
+  NumSchema() ||
+  ObjectSchema() ||
+  StringSchema() => true,
+};
+
+void main() => print(exportedType(Ack.fromJsonSchema({})));

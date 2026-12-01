@@ -116,6 +116,7 @@ String _emitFallback(
   buffer
     ..writeln()
     ..writeln("import 'dart:convert';")
+    ..writeln()
     ..writeln("import 'package:ack/ack.dart' as ack;")
     ..writeln()
     ..writeln('// dart format off')

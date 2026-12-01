@@ -52,6 +52,40 @@ void main() {
     });
   });
 
+  group('constraint replacement', () {
+    final schema = Ack.string();
+    final copyMethods =
+        <String, StringSchema Function(List<Constraint<String>>)>{
+          'copyWith': (constraints) =>
+              schema.copyWith(constraints: constraints),
+          'withRuntimeConfig': (constraints) =>
+              schema.withRuntimeConfig(constraints: constraints),
+        };
+    for (final MapEntry(key: name, value: copy) in copyMethods.entries) {
+      test('$name rejects constraints without a Validator', () {
+        expect(
+          () => copy([const _MetadataOnlyConstraint()]),
+          throwsA(
+            isA<ArgumentError>().having(
+              (error) => error.message,
+              'message',
+              contains('must implement Validator<Runtime>'),
+            ),
+          ),
+        );
+      });
+
+      test('$name snapshots the validated constraint list', () {
+        final constraints = [schema.minLength(2).constraints.single];
+        final copySchema = copy(constraints);
+        constraints[0] = const _MetadataOnlyConstraint();
+
+        expect(copySchema.safeParse('a').isFail, isTrue);
+        expect(copySchema.safeParse('ab').isOk, isTrue);
+      });
+    }
+  });
+
   group('portable schema semantics', () {
     test('preserves intersecting constraints with duplicate keywords', () {
       final schema = Ack.string().minLength(10).minLength(5);
@@ -103,7 +137,7 @@ void main() {
     });
 
     test('exports exact list lengths as item-count constraints', () {
-      final schema = Ack.list(Ack.string()).exactLength(2);
+      final schema = Ack.list(Ack.string()).length(2);
 
       expect(schema.safeParse(['one']).isFail, isTrue);
       expect(schema.toJsonSchema(), {
@@ -176,6 +210,11 @@ void main() {
       expect(first, isNot(equals(second)));
     });
   });
+}
+
+final class _MetadataOnlyConstraint extends Constraint<String> {
+  const _MetadataOnlyConstraint()
+    : super(constraintKey: 'metadata_only', description: 'Test metadata');
 }
 
 final class _ThrowingConstraint extends Constraint<String>

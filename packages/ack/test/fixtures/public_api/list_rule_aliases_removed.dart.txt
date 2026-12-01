@@ -1,0 +1,9 @@
+import 'package:ack/ack.dart';
+
+void main() {
+  final list = Ack.list(Ack.string());
+  list.minLength(1);
+  list.maxLength(2);
+  list.exactLength(2);
+  list.nonEmpty();
+}

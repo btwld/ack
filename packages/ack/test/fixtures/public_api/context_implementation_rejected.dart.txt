@@ -1,0 +1,9 @@
+import 'package:ack/ack.dart';
+
+final class ConsumerContext implements SchemaContext {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      super.noSuchMethod(invocation);
+}
+
+void main() {}

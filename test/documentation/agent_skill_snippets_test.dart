@@ -77,6 +77,7 @@ dependencies:
 dev_dependencies:
   flutter_test: {sdk: flutter}
   ${_local('ack_generator')}
+  ${_locked(versions, 'analyzer')}
   ${_locked(versions, 'build_runner')}
 dependency_overrides:
   ${_local('ack')}

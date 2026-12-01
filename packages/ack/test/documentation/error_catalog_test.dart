@@ -141,7 +141,7 @@ void main() {
 
       examples.add(
         ErrorExample(
-          schema: Ack.string().url(),
+          schema: Ack.string().uri(),
           input: 'not-a-url',
           description: 'Invalid URL format',
         ),

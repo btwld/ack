@@ -1,5 +1,6 @@
 import '../../constraints/constraint.dart';
 import '../../constraints/datetime_constraint.dart';
+import '../../utils/datetime_utils.dart';
 import '../schema.dart';
 
 /// Extensions for `CodecSchema<String, DateTime>` to add date range
@@ -56,16 +57,11 @@ String _dateTimeJsonFormat(CodecSchema<String, DateTime> schema) {
 void _validateDateTimeReference(DateTime reference, String format) {
   switch (format) {
     case 'date':
-      if (reference.isUtc ||
-          reference.hour != 0 ||
-          reference.minute != 0 ||
-          reference.second != 0 ||
-          reference.millisecond != 0 ||
-          reference.microsecond != 0) {
+      if (!isLocalCalendarDate(reference)) {
         throw ArgumentError.value(
           reference,
           'reference',
-          'Ack.date() constraints require a local DateTime at midnight.',
+          'Ack.date() bounds must equal DateTime(year, month, day) in local time.',
         );
       }
     case 'date-time':

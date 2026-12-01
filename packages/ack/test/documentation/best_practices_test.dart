@@ -78,7 +78,7 @@ void main() {
         }
 
         final configSchema = Ack.object({
-          'apiUrl': Ack.string().url(),
+          'apiUrl': Ack.string().uri(),
           'timeout': Ack.integer().positive(),
           'retries': Ack.integer().min(0).max(5),
         });

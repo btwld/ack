@@ -49,6 +49,17 @@
   The generator reads this distinction from the public nullable
   `Schemable.caseStyle` option.
 
+* **Breaking:** Replace `@IsUrl()` with `@IsUri()` and regenerate model parts.
+* **Breaking:** Remove the deprecated beta validation annotation aliases and
+  their generic `kind` and `value` getters. Use the Is/Has rule annotations.
+* **Breaking:** Raise the minimum supported Analyzer version to 13.3.0.
+
+### Changed
+
+* Use the canonical Ack list constraint names in generator fixtures.
+* Expand support to Analyzer 14.x and build 5.x. The generator can resolve
+  with Freezed 4.0.3 and build_runner 2.17.1.
+
 ### Fixed
 
 * Keep generated class-first runtime locals from capturing identifiers used
