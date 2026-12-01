@@ -1,3 +1,8 @@
+## Unreleased
+
+* Forward `unicodeNormalizer` from `toAckSchema` to Ack’s JSON Schema
+  importer.
+
 ## 2.0.0-beta.3
 
 ### Breaking

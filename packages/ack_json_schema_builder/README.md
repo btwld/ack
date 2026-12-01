@@ -29,8 +29,9 @@ Imports use ACK's Draft 2020-12 and Draft-07 importer. Supply
 cross-document references through `documents: <Uri, jsb.Schema>{...}` and an
 optional `baseUri`; no network requests are made. Imports reject
 unsupported features with `JsonSchemaImportException`; its diagnostics identify
-the source keyword and location. `toAckSchema({baseUri, documents, assertFormats})`
-returns the executable validator. Exports preserve imported Draft 2020-12
+the source keyword and location. Pass `unicodeNormalizer: nfkc` from
+`package:unorm_dart` to `toAckSchema` to normalize international hostname
+labels in format assertions. This applies to hostnames and email domains. Exports preserve imported Draft 2020-12
 resources by default (or lower compatible schemas to Draft-07 via
 `toJsonSchemaBuilderDraft7()`).
 

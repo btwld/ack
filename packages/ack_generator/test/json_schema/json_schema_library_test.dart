@@ -600,6 +600,31 @@ void main() {
   });
 
   group('options', () {
+    test('normalize_unicode opts into NFKC in generated schema imports', () {
+      final document = {'type': 'string', 'format': 'idn-hostname'};
+      final uri = Uri.parse('package:test_pkg/hostname.schema.json');
+      final normal = generateAckSchemaLibrary(
+        document: document,
+        documentUri: uri,
+        partStem: 'hostname.schema',
+      );
+      expect(normal.source, isNot(contains('unorm_dart')));
+      final normalized = generateAckSchemaLibrary(
+        document: document,
+        documentUri: uri,
+        partStem: 'hostname.schema',
+        options: AckJsonSchemaLibraryOptions.fromConfig({
+          'assert_formats': true,
+          'normalize_unicode': true,
+        }),
+      );
+      expect(
+        normalized.source,
+        contains("import 'package:unorm_dart/unorm_dart.dart' as unorm;"),
+      );
+      expect(normalized.source, contains('unicodeNormalizer: unorm.nfkc'));
+    });
+
     test('parse unknown_properties', () {
       expect(
         AckJsonSchemaLibraryOptions.fromConfig(const {

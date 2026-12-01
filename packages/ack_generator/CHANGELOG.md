@@ -1,3 +1,8 @@
+## Unreleased
+
+* Support `normalize_unicode: true` for international hostname and email
+  format assertions in generated JSON Schema models.
+
 ## 2.0.0-beta.3
 
 ### Breaking

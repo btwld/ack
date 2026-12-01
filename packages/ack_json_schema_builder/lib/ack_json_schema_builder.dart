@@ -30,16 +30,20 @@ extension AckSchemaImportExtension on jsb.Schema {
   /// Converts this draft 2020-12 model to an ACK validator.
   /// Formats are annotations unless [assertFormats] is true or the model's
   /// dialect requires format assertions.
+  /// Pass [unicodeNormalizer] to normalize international hostname labels,
+  /// including the hostname part of email addresses, before validation.
   /// Unsupported semantics throw [JsonSchemaImportException].
   AckSchema<Object, Object> toAckSchema({
     Uri? baseUri,
     Map<Uri, jsb.Schema> documents = const {},
     bool assertFormats = false,
+    String Function(String value)? unicodeNormalizer,
   }) => Ack.fromJsonSchema(
     value,
     baseUri: baseUri,
     documents: documents.map((uri, schema) => MapEntry(uri, schema.value)),
     assertFormats: assertFormats,
+    unicodeNormalizer: unicodeNormalizer,
   );
 }
 
