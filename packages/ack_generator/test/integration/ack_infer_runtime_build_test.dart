@@ -386,7 +386,7 @@ final wireNamesSchema = Ack.object({
   'first_name': Ack.string(),
   'user-id': Ack.integer(),
   '_nickname': Ack.string(),
-});
+}).passthrough();
 
 @Schemable()
 final scopedNamesSchema = Ack.object({
@@ -709,12 +709,18 @@ void main() {
     expect(properties['tags'], containsPair('uniqueItems', true));
   });
 
-  test('schema-first JSON keys keep their wire spelling', () {
-    const json = {'first_name': 'Ada', 'user-id': 7, '_nickname': 'A'};
+  test('passthrough excludes declared wire keys from additional properties', () {
+    const json = {
+      'first_name': 'Ada',
+      'user-id': 7,
+      '_nickname': 'A',
+      'firstName': 'an extra key',
+    };
     final model = WireNames.parse(json);
     expect(model.firstName, 'Ada');
     expect(model.userId, 7);
     expect(model.nickname, 'A');
+    expect(model.additionalProperties, {'firstName': 'an extra key'});
     expect(model.toJson(), json);
   });
 
@@ -1377,6 +1383,26 @@ Extras misuse(Extras extras) => extras.copyWith(nickname: const Object());
           p.relative(file.path, from: temporary.path): file.readAsStringSync(),
       };
       expect(rebuilt, generated);
+
+      File(p.join(temporary.path, 'lib', 'missing_annotation.dart'))
+          .writeAsStringSync('''
+import 'package:ack/ack.dart';
+
+part 'missing_annotation.g.dart';
+
+final branchSchema = Ack.object({'name': Ack.string()});
+
+@Schemable()
+final unionSchema = Ack.discriminated(
+  discriminatorKey: 'kind',
+  schemas: {'branch': branchSchema},
+);
+''');
+      final rejected = await _run(temporary, ['run', 'build_runner', 'build']);
+      final diagnostics = '${rejected.stdout}\n${rejected.stderr}';
+      expect(rejected.exitCode, isNot(0), reason: diagnostics);
+      expect(diagnostics, contains('unionSchema.branch'));
+      expect(diagnostics, contains('annotated with @Schemable()'));
     } finally {
       temporary.deleteSync(recursive: true);
     }

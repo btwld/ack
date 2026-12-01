@@ -473,6 +473,19 @@ final class DollarNames with _$DollarNamesAck {
 }
 
 @Schemable()
+final class ScopedFields with _$ScopedFieldsAck {
+  const ScopedFields({
+    required this.other,
+    required this.value,
+    required this.model,
+  });
+
+  final String other;
+  final int value;
+  final bool model;
+}
+
+@Schemable()
 final class OptionalCollections with _$OptionalCollectionsAck {
   const OptionalCollections({this.headers, this.aliases, this.tags});
 
@@ -1175,6 +1188,15 @@ void main() {
   test('toString keeps dollar signs in field names literal', () {
     const names = DollarNames($id: 'a', cost$usd: 2);
     expect(names.toString(), r'DollarNames($id: a, cost$usd: 2)');
+  });
+
+  test('class-first fields named other, value, and model round-trip', () {
+    const json = {'other': 'text', 'value': 4, 'model': true};
+    final fields = ScopedFieldsSchema.parse(json);
+    expect(fields, const ScopedFields(other: 'text', value: 4, model: true));
+    expect(fields.toJson(), json);
+    expect(fields.copyWith(value: 7).toJson(), {...json, 'value': 7});
+    expect(fields.toString(), 'ScopedFields(other: text, value: 4, model: true)');
   });
 
   test('optional collections round-trip through null-aware bridges', () {
