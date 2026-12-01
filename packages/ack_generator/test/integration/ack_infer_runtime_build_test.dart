@@ -325,6 +325,43 @@ final specialWireChoiceSchema = Ack.discriminated(
   schemas: {'a': specialWireBranchSchema},
 );
 
+@Schemable(discriminatorKey: 'type', caseStyle: AckCaseStyle.pascal)
+sealed class StoredAnimal with _$StoredAnimalAck {
+  const StoredAnimal();
+}
+
+@Schemable(discriminatorValue: 'cat')
+final class StoredCat extends StoredAnimal with _$StoredCatAck {
+  const StoredCat();
+  final String type = 'cat';
+}
+
+@Schemable(discriminatorKey: '@type')
+sealed class AliasAnimal with _$AliasAnimalAck {
+  const AliasAnimal();
+}
+
+@Schemable(discriminatorValue: 'cat')
+final class AliasCat extends AliasAnimal with _$AliasCatAck {
+  const AliasCat();
+  @AckKey('@type')
+  final String kind = 'cat';
+}
+
+@Schemable()
+final typenameBranchSchema = Ack.object({'id': Ack.string()});
+@Schemable()
+final typenameChoiceSchema = Ack.discriminated(
+  discriminatorKey: '__typename',
+  schemas: {'Branch': typenameBranchSchema},
+);
+
+@Schemable()
+final class UniqueTags with _$UniqueTagsAck {
+  const UniqueTags({required this.tags});
+  final Set<String> tags;
+}
+
 @Schemable()
 final wireNamesSchema = Ack.object({
   'first_name': Ack.string(),
@@ -623,6 +660,20 @@ void main() {
     expect(SpecialPetSchema.parse(pet).toJson(), pet);
     const wire = {r'$type': 'a', 'id': 'a1'};
     expect(SpecialWireChoice.parse(wire).toJson(), wire);
+  });
+
+  test('stored and nonidentifier discriminators use their wire key', () {
+    expect(const StoredCat().toJson(), {'type': 'cat'});
+    expect(const AliasCat().toJson(), {'@type': 'cat'});
+    const json = {'__typename': 'Branch', 'id': 'x'};
+    final model = TypenameChoice.parse(json);
+    expect(model.typename, 'Branch');
+    expect(model.toJson(), json);
+  });
+
+  test('an unconstrained Set rejects duplicate wire values', () {
+    expect(UniqueTagsSchema.safeParse({'tags': ['x', 'x']}).isFail, isTrue);
+    expect(UniqueTagsSchema.safeParse({'tags': ['x', 'y']}).isOk, isTrue);
   });
 
   test('schema-first JSON keys keep their wire spelling', () {

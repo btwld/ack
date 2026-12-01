@@ -167,9 +167,6 @@ abstract base class ModelGraphBuilderBase {
   bool hasSchemable(Element element) =>
       schemableChecker.hasAnnotationOfExact(propertyDeclaration(element));
 
-  /// The annotation spelling that marks [element] or its sealed base.
-  String annotationName(Element element) => '@Schemable';
-
   /// Reads the custom `name` override from `@Schemable(name: ...)` on [element].
   String? schemableCustomName(Element element) {
     final declaration = propertyDeclaration(element);

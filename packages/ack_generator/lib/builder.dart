@@ -1,1 +1,1 @@
-export 'src/builder.dart';
+export 'src/builder.dart' show ackGenerator, ackJsonSchemaBuilder;

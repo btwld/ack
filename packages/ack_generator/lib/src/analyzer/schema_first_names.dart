@@ -70,3 +70,7 @@ String ackSchemaFirstDartFieldName(String key) {
   });
   return first + rest.join();
 }
+
+/// Dart getter name corresponding to a schema-first union's wire discriminator.
+String ackSchemaFirstDiscriminatorName(String key) =>
+    ackSchemaFirstDartFieldName(key.replaceFirst(RegExp(r'^@+'), ''));

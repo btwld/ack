@@ -74,7 +74,7 @@ final class AckSchemaInference {
         typeArguments: type.typeArguments,
         nullabilitySuffix: NullabilitySuffix.none,
       );
-      return '${_ack('Ack')}.list($itemSchema).codec<${renderType(runtimeType)}>(decode: (list) => list.toSet(), encode: (set) => set.toList(growable: false),)';
+      return '${_ack('Ack')}.list($itemSchema).unique().codec<${renderType(runtimeType)}>(decode: (list) => list.toSet(), encode: (set) => set.toList(growable: false),)';
     }
     if (type.isDartCoreMap) {
       validateMapKey(type);
@@ -111,7 +111,6 @@ final class AckSchemaInference {
     final isString = scalarType is InterfaceType && _core(scalarType, 'String');
     final itemConstraints = <String>[];
     final setConstraints = <String>[];
-    var hasUniqueConstraint = false;
 
     void addScalarConstraint(String constraint) {
       if (isCollection) {
@@ -121,9 +120,8 @@ final class AckSchemaInference {
       }
     }
 
-    void addCollectionConstraint(String constraint, {bool isUnique = false}) {
+    void addCollectionConstraint(String constraint) {
       if (isSet) {
-        if (isUnique) hasUniqueConstraint = true;
         setConstraints.add(constraint);
       } else {
         output = '$output$constraint';
@@ -260,7 +258,7 @@ final class AckSchemaInference {
             isCollection,
             'List or Set field',
           );
-          addCollectionConstraint('.unique()', isUnique: true);
+          if (!isSet) addCollectionConstraint('.unique()');
         default:
           throw InvalidGenerationSource(
             '${_qualifiedName(declaration)} has unsupported rule $annotation.',
@@ -272,11 +270,6 @@ final class AckSchemaInference {
       output = _appendListItemConstraints(output, itemConstraints.join());
     }
     if (setConstraints.isNotEmpty) {
-      if (isSet && !hasUniqueConstraint) {
-        // A Set cannot retain duplicate values after decoding. Validate the
-        // boundary with the same cardinality before the codec runs.
-        setConstraints.add('.unique()');
-      }
       output = _beforeOuterCodec(output, setConstraints.join());
     }
     return output;

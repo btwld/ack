@@ -7,7 +7,6 @@ import 'package:source_gen/source_gen.dart';
 
 import '../json/helper_names.dart';
 import '../models/schema_model_graph.dart';
-import '../utils/string_literal.dart';
 import 'model_graph_builder_base.dart';
 import 'schema_first_names.dart';
 
@@ -67,8 +66,6 @@ final class _SchemaMetadata {
 /// Builds the single normalized graph consumed by Ack model emission.
 final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
   SchemaModelGraphBuilder(super.library);
-
-  static const _reservedMembers = ackSchemaFirstReservedMembers;
 
   static const _anyOfSchemaChecker = TypeChecker.typeNamed(
     AnyOfSchema,
@@ -227,7 +224,7 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
         _isCrossLibrarySchemable(chain.reference!)) {
       throw InvalidGenerationSource(
         '$path aliases a cross-library '
-        '${annotationName(referencedElement(chain.reference!)!)} schema. '
+        '@Schemable schema. '
         'Use the original model directly.',
         element: declaration.element,
       );
@@ -457,9 +454,12 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
         element: declaration.element,
       );
     }
-    _rejectInvalidMemberName(discriminatorKey, path, declaration.element);
-    if (_reservedMembers.contains(discriminatorKey) ||
-        discriminatorKey == 'additionalProperties') {
+    final discriminatorName = ackSchemaFirstDiscriminatorName(discriminatorKey);
+    if (ackSchemaFirstFieldNameProblem(
+          discriminatorName,
+          capturesExtras: true,
+        ) !=
+        null) {
       throw InvalidGenerationSource(
         '$path.$discriminatorKey conflicts with a generated member or Dart '
         'keyword.',
@@ -481,6 +481,7 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
         throw InvalidGenerationSource(
           '$path.$value is a cross-library or unresolvable discriminated branch.',
           element: declaration.element,
+          todo: 'Reference a same-library object schema annotated with @Schemable().',
         );
       }
       _validateUnionBranchDiscriminator(target, discriminatorKey, value);
@@ -489,9 +490,19 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
       if (branch is! AckObjectModelNode) {
         throw InvalidGenerationSource(
           '$path.$value must reference an '
-          '${annotationName(declaration.element)} object schema.',
+          '@Schemable object schema.',
           element: declaration.element,
         );
+      }
+      for (final field in branch.fields) {
+        if (field.dartName == discriminatorName &&
+            field.jsonKey != discriminatorKey) {
+          throw InvalidGenerationSource(
+            '$path.$value JSON key "${field.jsonKey}" conflicts with the '
+            'Dart discriminator getter "$discriminatorName".',
+            element: declaration.element,
+          );
+        }
       }
       final owner = _unionOwnerByBranch[target.id];
       if (owner != null && owner != declaration.id) {
@@ -1113,7 +1124,7 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
     );
     if (model == null) {
       throw InvalidGenerationSource(
-        '$path Ack.lazy must resolve to a named ${annotationName(context)} '
+        '$path Ack.lazy must resolve to a named @Schemable '
         'schema.',
         element: context,
       );
@@ -1272,7 +1283,7 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
       if (customName.trim() != customName ||
           !RegExp(r'^[A-Z][A-Za-z0-9]*$').hasMatch(customName)) {
         throw InvalidGenerationSource(
-          'Invalid ${annotationName(element)} name "$customName". Names must '
+          'Invalid @Schemable name "$customName". Names must '
           'be unchanged UpperCamelCase identifiers.',
           element: element,
         );
@@ -1299,7 +1310,7 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
       final name = declaration.className;
       if (!generated.add(name)) {
         throw InvalidGenerationSource(
-          'Multiple ${annotationName(declaration.element)} declarations '
+          'Multiple @Schemable declarations '
           'generate "$name".',
           element: declaration.element,
         );
@@ -1336,7 +1347,7 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
       }
 
       if (node is AckUnionModelNode) {
-        checkMember(node.discriminatorKey);
+        checkMember(ackSchemaFirstDiscriminatorName(node.discriminatorKey));
         continue;
       }
       if (node is AckObjectModelNode) {
@@ -1354,7 +1365,7 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
           checkMember(field.dartName);
         }
         if (node.discriminatorKey case final discriminator?) {
-          checkMember(discriminator);
+          checkMember(ackSchemaFirstDiscriminatorName(discriminator));
         }
       }
       validateCopyWithHelperNames(
@@ -1414,22 +1425,6 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
             ),
       _ => false,
     };
-  }
-
-  void _rejectInvalidMemberName(String jsonKey, String path, Element element) {
-    if (jsonKey.startsWith('_')) {
-      throw InvalidGenerationSource(
-        "$path.$jsonKey cannot start with '_' (private Dart member).",
-        element: element,
-      );
-    }
-    if (!RegExp(r'^[A-Za-z$][A-Za-z0-9_$]*$').hasMatch(jsonKey) ||
-        isDartReservedWord(jsonKey)) {
-      throw InvalidGenerationSource(
-        '$path.$jsonKey cannot be represented as a Dart field name.',
-        element: element,
-      );
-    }
   }
 
   void _rejectUnsupportedSchemaType(

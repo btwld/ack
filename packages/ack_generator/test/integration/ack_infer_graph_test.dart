@@ -1035,23 +1035,6 @@ final userSchema = Ack.object({'_class': Ack.string()});
     );
   });
 
-  test('rejects a leading-underscore discriminator key', () async {
-    await _expectFailure(
-      '''
-$_head
-@Schemable()
-final catSchema = Ack.object({'lives': Ack.integer()});
-
-@Schemable()
-final petSchema = Ack.discriminated(
-  discriminatorKey: '_kind',
-  schemas: {'cat': catSchema},
-);
-''',
-      ['petSchema._kind', "cannot start with '_'"],
-    );
-  });
-
   test('rejects an anonymous inline object field with the path', () async {
     await _expectFailure(
       '''

@@ -75,13 +75,13 @@ final class AckDataClassEmitter {
     ];
     final members = [
       if (includeValueMembers) ...[
-        copyWithGetter(
+        for (final method in valueMethods(
           className: className,
+          fields: stored,
           hasParameters: copyWithParameters.isNotEmpty,
           castSelf: true,
-        ),
-        equalityMembers(className: className, fields: stored, castSelf: true),
-        toStringMethod(className: className, fields: stored, castSelf: true),
+        ))
+          '${method.accept(DartEmitter())}${method.lambda == true ? ';' : ''}',
       ],
       jsonMembers(className: className, facadeName: facadeName),
     ];
@@ -93,58 +93,97 @@ ${includeValueMembers ? '${copyWithContract(className: className, parameters: co
   }
 
   /// Emits `copyWith`, `operator ==`, `hashCode`, and `toString` for a
-  /// schema-first model class.
+  /// generated model class or mixin.
   List<Method> valueMethods({
     required String className,
     required List<AckFieldNode> fields,
     required bool hasParameters,
-  }) => [
-    Method(
-      (m) => m
-        ..name = 'copyWith'
-        ..type = MethodType.getter
-        ..returns = refer('${ackCopyWithInterfaceName(className)}<$className>')
-        ..docs.add(
-          '/// Creates a copy of this model with selected fields replaced.',
-        )
-        ..lambda = true
-        ..body = Code(
-          _copyWithCreation(className, hasParameters: hasParameters),
+    bool castSelf = false,
+  }) {
+    final castFields = castSelf && fields.isNotEmpty;
+    final comparisons = [
+      for (final field in fields)
+        _equals(
+          '${castFields ? 'self' : 'this'}.${field.dartName}',
+          'other.${field.dartName}',
         ),
-    ),
-    Method(
-      (m) => m
-        ..name = 'operator =='
-        ..annotations.add(refer('override'))
-        ..returns = refer('bool')
-        ..requiredParameters.add(
-          Parameter(
-            (p) => p
-              ..name = 'other'
-              ..type = refer('Object'),
+    ];
+    final equalsBody = castFields
+        ? '''
+if (identical(this, other)) return true;
+if (other is! $className || runtimeType != other.runtimeType) return false;
+final self = this as $className;
+return ${comparisons.join(' && ')};
+'''
+        : _directEqualsExpression(className, comparisons);
+    final hash = _hashExpression(fields, receiver: castFields ? 'self' : null);
+    final preview = _toStringPreview(
+      className,
+      fields,
+      receiver: castFields ? 'self' : null,
+    );
+    return [
+      Method(
+        (m) => m
+          ..name = 'copyWith'
+          ..type = MethodType.getter
+          ..returns = refer(
+            '${ackCopyWithInterfaceName(className)}<$className>',
+          )
+          ..docs.add(
+            '/// Creates a copy of this model with selected fields replaced.',
+          )
+          ..lambda = true
+          ..body = Code(
+            _copyWithCreation(
+              className,
+              hasParameters: hasParameters,
+              castSelf: castSelf,
+            ),
           ),
-        )
-        ..lambda = true
-        ..body = Code(_directEqualsExpression(className, fields)),
-    ),
-    Method(
-      (m) => m
-        ..name = 'hashCode'
-        ..annotations.add(refer('override'))
-        ..type = MethodType.getter
-        ..returns = refer('int')
-        ..lambda = true
-        ..body = Code(_hashExpression(fields)),
-    ),
-    Method(
-      (m) => m
-        ..name = 'toString'
-        ..annotations.add(refer('override'))
-        ..returns = refer('String')
-        ..lambda = true
-        ..body = Code("'${_toStringPreview(className, fields)}'"),
-    ),
-  ];
+      ),
+      Method(
+        (m) => m
+          ..name = 'operator =='
+          ..annotations.add(refer('override'))
+          ..returns = refer('bool')
+          ..requiredParameters.add(
+            Parameter(
+              (p) => p
+                ..name = 'other'
+                ..type = refer('Object'),
+            ),
+          )
+          ..lambda = !castFields
+          ..body = Code(equalsBody),
+      ),
+      Method(
+        (m) => m
+          ..name = 'hashCode'
+          ..annotations.add(refer('override'))
+          ..type = MethodType.getter
+          ..returns = refer('int')
+          ..lambda = !castFields
+          ..body = Code(
+            castFields
+                ? 'final self = this as $className; return $hash;'
+                : hash,
+          ),
+      ),
+      Method(
+        (m) => m
+          ..name = 'toString'
+          ..annotations.add(refer('override'))
+          ..returns = refer('String')
+          ..lambda = !castFields
+          ..body = Code(
+            castFields
+                ? "final self = this as $className; return '$preview';"
+                : "'$preview'",
+          ),
+      ),
+    ];
+  }
 
   /// The typed `copyWith` interface and its implementation, plus the private
   /// sentinel type when a nullable field needs one.
@@ -211,78 +250,6 @@ $sentinelField$sourceField  @override
 }''';
   }
 
-  /// The `copyWith` getter that exposes [copyWithContract]'s interface.
-  String copyWithGetter({
-    required String className,
-    required bool hasParameters,
-    bool castSelf = false,
-  }) {
-    final creation = _copyWithCreation(
-      className,
-      hasParameters: hasParameters,
-      castSelf: castSelf,
-    );
-    return '''
-/// Creates a copy of this model with selected fields replaced.
-${ackCopyWithInterfaceName(className)}<$className> get copyWith => $creation;''';
-  }
-
-  String equalityMembers({
-    required String className,
-    required List<AckFieldNode> fields,
-    bool castSelf = false,
-  }) {
-    if (castSelf && fields.isNotEmpty) {
-      final fieldEquals = [
-        for (final field in fields)
-          _equals('self.${field.dartName}', 'other.${field.dartName}'),
-      ];
-      final equality = fieldEquals.isEmpty ? 'true' : fieldEquals.join(' && ');
-      final hashes = _hashExpression(fields, receiver: 'self');
-      return '''
-@override
-bool operator ==(Object other) {
-  if (identical(this, other)) return true;
-  if (other is! $className || runtimeType != other.runtimeType) {
-    return false;
-  }
-  final self = this as $className;
-  return $equality;
-}
-
-@override
-int get hashCode {
-  final self = this as $className;
-  return $hashes;
-}''';
-    }
-    return '''
-@override
-bool operator ==(Object other) =>
-    ${_directEqualsExpression(className, fields)};
-
-@override
-int get hashCode => ${_hashExpression(fields)};''';
-  }
-
-  String toStringMethod({
-    required String className,
-    required List<AckFieldNode> fields,
-    bool castSelf = false,
-  }) {
-    if (castSelf && fields.isNotEmpty) {
-      return '''
-@override
-String toString() {
-  final self = this as $className;
-  return '${_toStringPreview(className, fields, receiver: 'self')}';
-}''';
-    }
-    return '''
-@override
-String toString() => '${_toStringPreview(className, fields)}';''';
-  }
-
   String jsonMembers({required String className, required String facadeName}) {
     return '''
 /// Validates this model and encodes it for JSON.
@@ -308,12 +275,14 @@ ${_ack('SchemaResult')}<Map<String, Object?>> safeToJson() =>
         : 'const $implementationName()';
   }
 
-  String _directEqualsExpression(String className, List<AckFieldNode> fields) {
+  String _directEqualsExpression(
+    String className,
+    List<String> fieldComparisons,
+  ) {
     final comparisons = [
       'other is $className',
       'runtimeType == other.runtimeType',
-      for (final field in fields)
-        _equals('this.${field.dartName}', 'other.${field.dartName}'),
+      ...fieldComparisons,
     ];
     return 'identical(this, other) || (${comparisons.join(' && ')})';
   }

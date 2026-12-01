@@ -127,6 +127,11 @@ Ack is organized into five coordinated packages that share one version number an
 | `@AckField(description: ...)` | `2.0.0` | `/// @description ...` doc tag |
 | `@JsonConverter()` on `@Schemable` classes/fields | `1.7.0` (rejected) | Declare `static final schema = ...` on the type or register one in `@Schemable(schemas: [...])` |
 
+Schema-first union discriminator getters use the same lowerCamelCase naming as
+other fields. A class-first union emits one discriminator wire key, even when
+a branch field uses a different case style. Generated `Set<T>` fields reject
+duplicate JSON values. Use `List<T>` when duplicates must be accepted.
+
 ### Validation Annotations
 
 The top-level 1.x validation and presence classes were removed in `2.0.0`.

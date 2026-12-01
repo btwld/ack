@@ -7,7 +7,6 @@ part of 'schema_types_primitives.dart';
 // **************************************************************************
 
 // ignore_for_file: type=lint
-// ignore_for_file: invalid_use_of_internal_member
 // coverage:ignore-file
 
 /// Immutable value model generated from `passwordSchema`.
@@ -68,7 +67,7 @@ final class Password {
       identical(this, other) ||
       (other is Password &&
           runtimeType == other.runtimeType &&
-          deepEquals(value, other.value));
+          deepEquals(this.value, other.value));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(value)]);
@@ -156,7 +155,7 @@ final class Age {
       identical(this, other) ||
       (other is Age &&
           runtimeType == other.runtimeType &&
-          deepEquals(value, other.value));
+          deepEquals(this.value, other.value));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(value)]);
@@ -244,7 +243,7 @@ final class Price {
       identical(this, other) ||
       (other is Price &&
           runtimeType == other.runtimeType &&
-          deepEquals(value, other.value));
+          deepEquals(this.value, other.value));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(value)]);
@@ -332,7 +331,7 @@ final class Active {
       identical(this, other) ||
       (other is Active &&
           runtimeType == other.runtimeType &&
-          deepEquals(value, other.value));
+          deepEquals(this.value, other.value));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(value)]);
@@ -421,7 +420,7 @@ final class Tags {
       identical(this, other) ||
       (other is Tags &&
           runtimeType == other.runtimeType &&
-          deepEquals(value, other.value));
+          deepEquals(this.value, other.value));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(value)]);
@@ -511,7 +510,7 @@ final class Scores {
       identical(this, other) ||
       (other is Scores &&
           runtimeType == other.runtimeType &&
-          deepEquals(value, other.value));
+          deepEquals(this.value, other.value));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(value)]);
@@ -602,7 +601,7 @@ final class StatusLiteral {
       identical(this, other) ||
       (other is StatusLiteral &&
           runtimeType == other.runtimeType &&
-          deepEquals(value, other.value));
+          deepEquals(this.value, other.value));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(value)]);
@@ -691,7 +690,7 @@ final class Role {
       identical(this, other) ||
       (other is Role &&
           runtimeType == other.runtimeType &&
-          deepEquals(value, other.value));
+          deepEquals(this.value, other.value));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(value)]);
@@ -781,7 +780,7 @@ final class UserRoleModel {
       identical(this, other) ||
       (other is UserRoleModel &&
           runtimeType == other.runtimeType &&
-          deepEquals(value, other.value));
+          deepEquals(this.value, other.value));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(value)]);
@@ -872,7 +871,7 @@ final class StatusEnum {
       identical(this, other) ||
       (other is StatusEnum &&
           runtimeType == other.runtimeType &&
-          deepEquals(value, other.value));
+          deepEquals(this.value, other.value));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(value)]);
@@ -962,7 +961,7 @@ final class OptionalStatus {
       identical(this, other) ||
       (other is OptionalStatus &&
           runtimeType == other.runtimeType &&
-          deepEquals(value, other.value));
+          deepEquals(this.value, other.value));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(value)]);
@@ -1054,7 +1053,7 @@ final class DefaultedEnum {
       identical(this, other) ||
       (other is DefaultedEnum &&
           runtimeType == other.runtimeType &&
-          deepEquals(value, other.value));
+          deepEquals(this.value, other.value));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(value)]);
@@ -1146,7 +1145,7 @@ final class ChainedEnumString {
       identical(this, other) ||
       (other is ChainedEnumString &&
           runtimeType == other.runtimeType &&
-          deepEquals(value, other.value));
+          deepEquals(this.value, other.value));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(value)]);
@@ -1238,7 +1237,7 @@ final class RefinedAge {
       identical(this, other) ||
       (other is RefinedAge &&
           runtimeType == other.runtimeType &&
-          deepEquals(value, other.value));
+          deepEquals(this.value, other.value));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(value)]);

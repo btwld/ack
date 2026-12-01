@@ -104,7 +104,7 @@ final class Grid with _\$GridAck {
           'test_pkg|lib/grid.g.dart': decodedMatches(
             allOf(
               _containsCode(
-                'Ack.list(Ack.list(Ack.integer()).codec<Set<int>>('
+                'Ack.list(Ack.list(Ack.integer()).unique().codec<Set<int>>('
                 'decode: (list) => list.toSet(), '
                 'encode: (set) => set.toList(growable: false),'
                 ')).minItems(2).unique().codec<Set<Set<int>>>(',
@@ -437,7 +437,7 @@ final class Envelope with _\$EnvelopeAck {
             contains("'kind': Ack.any()"),
             contains("'payload': Ack.any().optional().nullable()"),
             contains("'items': Ack.list(Ack.any())"),
-            contains("'tags': Ack.list(Ack.any()).codec<Set<Object>>"),
+            contains("'tags': Ack.list(Ack.any()).unique().codec<Set<Object>>"),
             contains("'values': Ack.map(Ack.any())"),
             contains("'metadata': Ack.map(Ack.any().nullable())"),
             contains("'labels': Ack.map(Ack.string().nullable())"),

@@ -671,6 +671,19 @@ declare the same model name. Deferred imports are unsupported.
 Automatic recursive class-first schemas are not yet defined. For self or
 mutually recursive contracts, use schema-first named `Ack.lazy` schemas.
 
+### Using Ack models inside json_serializable classes
+
+When a `@JsonSerializable()` class holds an Ack model, specify the converters
+on that field. For an Ack class with an `AccountSchema` facade, use
+
+```dart
+@JsonKey(fromJson: AccountSchema.fromJson, toJson: AccountSchema.encode)
+final Account account;
+```
+
+Use `JsonKey` from `package:json_annotation/json_annotation.dart` on the
+container field.
+
 ## Which direction should you choose?
 
 Put `@Schemable()` on a top-level schema when you want to design the boundary

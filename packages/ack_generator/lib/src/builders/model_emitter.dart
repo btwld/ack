@@ -1,5 +1,6 @@
 import 'package:code_builder/code_builder.dart';
 
+import '../analyzer/schema_first_names.dart';
 import '../models/schema_model_graph.dart';
 import '../utils/string_literal.dart';
 import 'data_class_emitter.dart';
@@ -176,7 +177,9 @@ final class AckModelEmitter {
           _adapter(node, node.id.declarationName),
           if (_exposesSchemaShorthand(
             declarationName: node.id.declarationName,
-            discriminatorKey: node.discriminatorKey,
+            discriminatorKey: ackSchemaFirstDiscriminatorName(
+              node.discriminatorKey,
+            ),
           ))
             _schemaShorthand(node),
         ])
@@ -194,7 +197,7 @@ final class AckModelEmitter {
           Method(
             (m) => m
               ..type = MethodType.getter
-              ..name = node.discriminatorKey
+              ..name = ackSchemaFirstDiscriminatorName(node.discriminatorKey)
               ..docs.add(
                 '/// The discriminator value that selects this branch.',
               )
@@ -251,7 +254,7 @@ return switch (value[${dartStringLiteral(node.discriminatorKey)}]) {
           if (_exposesSchemaShorthand(
             declarationName: union.id.declarationName,
             fields: fields,
-            discriminatorKey: discriminator,
+            discriminatorKey: ackSchemaFirstDiscriminatorName(discriminator),
           ))
             _schemaShorthand(node),
         ])
@@ -269,7 +272,7 @@ return switch (value[${dartStringLiteral(node.discriminatorKey)}]) {
             (m) => m
               ..annotations.add(refer('override'))
               ..type = MethodType.getter
-              ..name = discriminator
+              ..name = ackSchemaFirstDiscriminatorName(discriminator)
               ..returns = refer('String')
               ..lambda = true
               ..body = Code(dartStringLiteral(value)),

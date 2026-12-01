@@ -107,13 +107,13 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
       if (options.discriminatorValue != null) {
         throw InvalidGenerationSource(
           '${element.name} sets discriminatorValue but is not a concrete '
-          'branch of an annotated sealed ${annotationName(element)} base.',
+          'branch of an annotated sealed @Schemable base.',
           element: element,
         );
       }
       if (element.isAbstract || !element.isConstructable) {
         throw InvalidGenerationSource(
-          '${annotationName(element)} requires a constructable class; '
+          '@Schemable requires a constructable class; '
           '${element.name} is abstract.',
           element: element,
         );
@@ -176,7 +176,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     final name = element.name ?? '';
     if (name.startsWith('_')) {
       throw InvalidGenerationSource(
-        '${annotationName(element)} requires a public class; received '
+        '@Schemable requires a public class; received '
         '"$name".',
         element: element,
         todo: 'Annotate a public class.',
@@ -197,18 +197,18 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     _requireFinalConcreteClass(element);
     if (_jsonSerializableChecker.hasAnnotationOfExact(element)) {
       throw InvalidGenerationSource(
-        '$name cannot use ${annotationName(element)} and @JsonSerializable '
+        '$name cannot use @Schemable and @JsonSerializable '
         'together because both generate the same _\$$name JSON helpers.',
         element: element,
         todo:
-            'Remove @JsonSerializable; ${annotationName(element)} owns JSON '
+            'Remove @JsonSerializable; @Schemable owns JSON '
             'generation.',
       );
     }
     final options = _options(element)!;
     if (element.isSealed && options.discriminatorKey == null) {
       throw InvalidGenerationSource(
-        'Sealed ${annotationName(element)} $name requires discriminatorKey.',
+        'Sealed @Schemable $name requires discriminatorKey.',
         element: element,
       );
     }
@@ -220,7 +220,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     }
     if (element.isSealed && options.discriminatorValue != null) {
       throw InvalidGenerationSource(
-        'Sealed ${annotationName(element)} $name cannot set '
+        'Sealed @Schemable $name cannot set '
         'discriminatorValue.',
         element: element,
       );
@@ -328,7 +328,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     final target = node.redirectedConstructor;
     if (target == null) return;
     throw InvalidGenerationSource(
-      '${annotationName(element)} ${element.name} redirects its unnamed '
+      '@Schemable ${element.name} redirects its unnamed '
       'constructor to ${target.toSource()}. Redirecting factory models are '
       'not supported; declare a final class whose unnamed generative '
       'constructor initializes its fields.',
@@ -341,11 +341,12 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     _rejectGeneratedMemberCollisions(base, includeValueMembers: false);
     final baseOptions = _options(base)!;
     final discriminatorKey = baseOptions.discriminatorKey!;
-    _rejectInvalidMemberName(
-      discriminatorKey,
-      base,
-      memberKind: 'discriminator member',
-    );
+    if (discriminatorKey.isEmpty) {
+      throw InvalidGenerationSource(
+        '${base.name} discriminator key must not be empty.',
+        element: base,
+      );
+    }
     if (_reservedMembers.contains(discriminatorKey)) {
       throw InvalidGenerationSource(
         '${base.name}.$discriminatorKey conflicts with a generated member.',
@@ -374,7 +375,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     }
     if (candidates.isEmpty) {
       throw InvalidGenerationSource(
-        'Sealed ${annotationName(base)} ${base.name} has no concrete '
+        'Sealed @Schemable ${base.name} has no concrete '
         'same-library branches.',
         element: base,
       );
@@ -474,7 +475,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     final constructor = element.unnamedConstructor;
     if (constructor == null || !constructor.isGenerative) {
       throw InvalidGenerationSource(
-        '${annotationName(element)} ${element.name} requires an unnamed '
+        '@Schemable ${element.name} requires an unnamed '
         'generative constructor.',
         element: element,
       );
@@ -488,7 +489,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
       if (field.isFinal) continue;
       throw InvalidGenerationSource(
         '${element.name}.${field.name} must be final because '
-        '${annotationName(element)} generates immutable value semantics.',
+        '@Schemable generates immutable value semantics.',
         element: field,
         todo: 'Declare the stored field as final.',
       );
@@ -590,14 +591,24 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
         if (parameters.containsKey(name)) {
           throw InvalidGenerationSource(
             '${element.name}.$name is private and cannot participate in '
-            '${annotationName(element)} generation.',
+            '@Schemable generation.',
             element: field,
           );
         }
         continue;
       }
       final parameter = parameters[name];
-      final isDiscriminator = discriminatorKey == name;
+      final explicitKey = _jsonKey(field, parameter);
+      final inferredKey = _rename(name, options.caseStyle);
+      final isDiscriminator =
+          discriminatorKey != null &&
+          (explicitKey == discriminatorKey ||
+              explicitKey == null &&
+                  (name == discriminatorKey ||
+                      inferredKey == discriminatorKey));
+      if (isDiscriminator && name != discriminatorKey) {
+        _validateBranchDiscriminator(element, name, discriminatorValue!);
+      }
       if (parameter == null && !isDiscriminator) {
         throw InvalidGenerationSource(
           '${element.name}.$name must be initialized by a matching unnamed '
@@ -629,8 +640,9 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
         );
       }
       _recordClassFirstDependencies(element, field.type, field);
-      final jsonKey =
-          _jsonKey(field, parameter) ?? _rename(name, options.caseStyle);
+      final jsonKey = isDiscriminator
+          ? discriminatorKey
+          : explicitKey ?? inferredKey;
       final prior = ownerByJsonKey[jsonKey];
       if (prior != null) {
         throw InvalidGenerationSource(
@@ -824,7 +836,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
       _ => runtimeRef,
     };
     final rendered = _schemaRuntimeRef(setType).render(corePrefix: ackPrefix);
-    return '$listSchema.codec<$rendered>('
+    return '$listSchema.unique().codec<$rendered>('
         'decode: (list) => list.toSet(), '
         'encode: (set) => set.toList(growable: false),'
         ')';
@@ -1094,7 +1106,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     if (element.isAbstract || element.isSealed || element.isFinal) return;
     throw InvalidGenerationSource(
       '${element.name} must be declared as a final class because '
-      '${annotationName(element)} generates immutable value semantics.',
+      '@Schemable generates immutable value semantics.',
       element: element,
       todo: 'Add the final class modifier.',
     );
@@ -1293,7 +1305,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     if (!RegExp(r'^[A-Z][A-Za-z0-9_$]*$').hasMatch(facadeName) ||
         isDartKeyword(facadeName)) {
       throw InvalidGenerationSource(
-        'Invalid ${annotationName(element)} schema facade name "$facadeName" on '
+        'Invalid @Schemable schema facade name "$facadeName" on '
         '${element.name}; schemaName must be a public UpperCamel identifier.',
         element: element,
       );
@@ -1392,7 +1404,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     final explicit = options.description;
     if (explicit != null && explicit.trim().isEmpty) {
       throw InvalidGenerationSource(
-        '${element.name} ${annotationName(element)}.description must not be '
+        '${element.name} @Schemable.description must not be '
         'blank.',
         element: element,
       );
@@ -1447,7 +1459,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     if (!_jsonKeyChecker.hasAnnotationOfExact(element)) return;
     throw InvalidGenerationSource(
       '${owner.name}.${element.name} uses @JsonKey, which is not supported on '
-      '${annotationName(owner)} classes in Ack 2.0. Use @AckKey(...) '
+      '@Schemable classes in Ack 2.0. Use @AckKey(...) '
       'instead.',
       element: element,
     );

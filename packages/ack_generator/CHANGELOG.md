@@ -2,6 +2,10 @@
 
 ### Breaking
 
+* **Breaking:** Generated `Set<T>` fields reject duplicate JSON values.
+* **Breaking:** A stored discriminator uses its configured JSON key once.
+  Schema-first discriminator getters use lowerCamelCase.
+
 * **Breaking:** Generate lowerCamelCase Dart fields from schema-first JSON
   keys. Wire keys keep their original spelling.
 
@@ -12,6 +16,9 @@
   their own style is omitted. Use `AckCaseStyle.none` to keep Dart names.
 
 ### Fixed
+
+* Suggest `@Schemable()` when a union branch cannot resolve to a model.
+* Document JSON converters for Ack model fields in json_serializable classes.
 
 * Report invalid rule arguments on the annotated field, including non-integer
   arguments on integer fields, negative lengths, and invalid regular expressions.

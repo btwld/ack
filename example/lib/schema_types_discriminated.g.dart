@@ -7,7 +7,6 @@ part of 'schema_types_discriminated.dart';
 // **************************************************************************
 
 // ignore_for_file: type=lint
-// ignore_for_file: invalid_use_of_internal_member
 // coverage:ignore-file
 
 /// Discriminated model base generated from `petSchema`.
@@ -60,7 +59,10 @@ sealed class Pet {
     return switch (value['kind']) {
       'cat' => Cat._fromAckRuntime(value),
       'dog' => Dog._fromAckRuntime(value),
-      final unknown => throw StateError('Unknown kind: $unknown'),
+      final unknown => throw StateError(
+        'Unknown kind: '
+        '$unknown',
+      ),
     };
   }
 
@@ -117,7 +119,7 @@ final class Cat extends Pet {
       identical(this, other) ||
       (other is Cat &&
           runtimeType == other.runtimeType &&
-          deepEquals(lives, other.lives));
+          deepEquals(this.lives, other.lives));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(lives)]);
@@ -131,7 +133,7 @@ final class Cat extends Pet {
   @override
   Map<String, Object?> _toAckRuntime() => <String, Object?>{
     'kind': 'cat',
-    'lives': lives,
+    'lives': this.lives,
   };
 }
 
@@ -209,8 +211,8 @@ final class Dog extends Pet {
       identical(this, other) ||
       (other is Dog &&
           runtimeType == other.runtimeType &&
-          deepEquals(bark, other.bark) &&
-          deepEquals(additionalProperties, other.additionalProperties));
+          deepEquals(this.bark, other.bark) &&
+          deepEquals(this.additionalProperties, other.additionalProperties));
 
   @override
   int get hashCode => Object.hashAll([
@@ -224,23 +226,23 @@ final class Dog extends Pet {
       'Dog(bark: ${bark}, additionalProperties: ${additionalProperties})';
 
   static Dog _fromAckRuntime(Map<String, Object?> value) {
-    const declared = <String>{'kind', 'bark'};
+    const _ackDeclaredKeys = <String>{'kind', 'bark'};
     return Dog(
       bark: value['bark'] as bool,
       additionalProperties: Map<String, Object?>.fromEntries(
-        value.entries.where((entry) => !declared.contains(entry.key)),
+        value.entries.where((entry) => !_ackDeclaredKeys.contains(entry.key)),
       ),
     );
   }
 
   @override
   Map<String, Object?> _toAckRuntime() {
-    const declared = <String>{'kind', 'bark'};
+    const _ackDeclaredKeys = <String>{'kind', 'bark'};
     return <String, Object?>{
       for (final entry in additionalProperties.entries)
-        if (!declared.contains(entry.key)) entry.key: entry.value,
+        if (!_ackDeclaredKeys.contains(entry.key)) entry.key: entry.value,
       'kind': 'dog',
-      'bark': bark,
+      'bark': this.bark,
     };
   }
 }
