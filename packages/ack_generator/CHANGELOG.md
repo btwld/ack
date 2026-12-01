@@ -4,12 +4,12 @@
 
 * **Breaking:** Remove the deprecated beta validation annotation aliases and
   their generic `kind` and `value` getters. Use the Is/Has rule annotations.
+* **Breaking:** Raise the minimum supported Analyzer version to 13.3.0.
 
 ### Changed
 
-* Support Analyzer 13.1–14.x and build 4.x–5.x. The generator can resolve
-  with Freezed 4.0.3 and build_runner 2.17.1. Analyzer 13.1 is the first
-  supported version that recognizes stable primary constructor syntax.
+* Expand support to Analyzer 14.x and build 5.x. The generator can resolve
+  with Freezed 4.0.3 and build_runner 2.17.1.
 
 ## 2.0.0-beta.3
 

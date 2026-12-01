@@ -6,10 +6,9 @@ codec schema from a hand-written class. `@Schemable()`, `@AckKey()`, and the
 `Is…`/`Has…` rule annotations (such as `@IsEmail()` and `@HasMinLength(2)`) are
 all exported from `package:ack/ack.dart`.
 
-The generator supports Analyzer 13.1 through 14.x and build 4.x through 5.x.
-Analyzer 13.1 is the minimum for Dart 3.13 primary constructor syntax.
-When keeping build_runner 2.16, select Analyzer 13.x. Use build_runner 2.17
-or later with Analyzer 14.x.
+The generator supports Analyzer 13.3.0 through 14.x and build 4.x through 5.x.
+When keeping build_runner 2.16, use a compatible Analyzer 13.x release from
+13.3.0 onward. Use build_runner 2.17 or later with Analyzer 14.x.
 
 ## Generate models from JSON Schema
 

@@ -18,7 +18,7 @@ dependencies:
   # Ack packages (versions are overridden locally by Melos)
   ack: ^2.0.0-beta.3
   # Core code generation dependencies
-  analyzer: '>=13.1.0 <15.0.0'
+  analyzer: '>=13.3.0 <15.0.0'
   build: '>=4.0.0 <6.0.0'
   code_builder: ^4.10.0
   dart_style: ^3.1.0
