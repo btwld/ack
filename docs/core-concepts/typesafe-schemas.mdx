@@ -616,14 +616,15 @@ A class with a refinement has two schemas:
   class's own refinement. A class-owned schema starts from it, for example
   `static final schema = RangeSchema.schema.refine(...)`.
 - `X.schema` is the full schema. `XSchema.parse`, `safeParse`, `fromJson`,
-  `encode`, and `safeEncode` use it when the class declares one, so they apply
-  the refinement. To compose the model into another schema with its refinement,
-  use `X.schema`.
+  `encode`, `safeEncode`, `toJsonSchema()`, and `toSchemaModel()` use it when
+  the class declares one. Parsing and encoding apply the refinement, and the
+  export includes the schema's description and exportable constraints.
+  Refinements never export. To compose the model into another schema with its
+  refinement, use `X.schema`.
 
 A class-owned `schema` must not call the facade's own `parse`, `safeParse`, or
 `encode`, for example in a codec callback. That recurses forever. Build it from
-`XSchema.schema` instead. `XSchema.toJsonSchema()` and `toSchemaModel()`
-describe `XSchema.schema`, so refinements never export. A sealed-union base or branch may declare
+`XSchema.schema` instead. A sealed-union base or branch may declare
 `static schema` only as a direct alias of its generated facade's schema (see
 [Class-first unions](#class-first-unions)).
 
