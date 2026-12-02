@@ -10,7 +10,7 @@ final class ListUniqueItemsConstraint<T> extends Constraint<List<T>>
     with Validator<List<T>>, JsonSchemaSpec<List<T>> {
   const ListUniqueItemsConstraint()
     : super(
-        constraintKey: 'list.unique',
+        constraintKey: 'list_unique_items',
         description: 'All items in the list must be unique.',
       );
 

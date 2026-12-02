@@ -370,7 +370,7 @@ final class Formats with _\$FormatsAck {
     required this.timestamp,
   });
 
-  @IsUrl()
+  @IsUri()
   final String url;
   @IsUri()
   final String uri;
@@ -386,7 +386,7 @@ final class Formats with _\$FormatsAck {
       outputs: {
         'test_pkg|lib/formats.g.dart': decodedMatches(
           allOf([
-            contains("'url': Ack.string().url()"),
+            contains("'url': Ack.string().uri()"),
             contains("'uri': Ack.string().uri()"),
             contains("'uuid': Ack.string().uuid()"),
             contains("'date': Ack.string().date()"),
@@ -881,7 +881,7 @@ final class CheckedRecord with _\$CheckedRecordAck {
   @IsUuid()
   final String id;
 
-  @IsUrl()
+  @IsUri()
   final String website;
 
   @IsUri()
@@ -930,7 +930,7 @@ final class CheckedRecord with _\$CheckedRecordAck {
           allOf([
             _containsCode("'email': Ack.string().email()"),
             _containsCode("'id': Ack.string().uuid()"),
-            _containsCode("'website': Ack.string().url()"),
+            _containsCode("'website': Ack.string().uri()"),
             _containsCode("'resourceUri': Ack.string().uri()"),
             _containsCode("'birthDate': Ack.string().date()"),
             _containsCode("'createdAt': Ack.string().datetime()"),

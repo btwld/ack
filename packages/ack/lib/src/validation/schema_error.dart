@@ -65,13 +65,19 @@ SchemaError rebaseSchemaError(
     if (cached != null) return cached;
     final parent = context.parent;
     if (parent == null) return replacement;
-    final rebased = rebaseContext(parent).createChild(
-      name: context.name,
-      schema: context.schema,
-      value: context.value,
-      pathSegment: context.pathSegment,
-      omitPathSegment: context.omitPathSegment,
-    );
+    final rebasedParent = rebaseContext(parent);
+    final rebased = context.isTransparent
+        ? rebasedParent.createTransparentChild(
+            name: context.name,
+            schema: context.schema,
+            value: context.value,
+          )
+        : rebasedParent.createChild(
+            name: context.name,
+            schema: context.schema,
+            value: context.value,
+            pathSegment: context.pathSegment,
+          );
     contexts[context] = rebased;
     return rebased;
   }

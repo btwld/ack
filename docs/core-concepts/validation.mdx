@@ -149,12 +149,6 @@ Requires the string to end with `suffix`.
 Ack.string().endsWith('.dart')
 ```
 
-### `url()`
-Alias for `uri()`. Requires a valid URL.
-```dart
-Ack.string().url()
-```
-
 ### `ip({int? version})`
 Requires a valid IP address. Set `version` to `4` or `6` to restrict the version.
 ```dart
@@ -272,16 +266,16 @@ Ack.number().finite()
 
 Apply these to [`Ack.list()`](./schemas.mdx#list) schemas.
 
-### `minLength(int min)`
+### `minItems(int min)`
 Requires at least `min` items.
 ```dart
-Ack.list(Ack.string()).minLength(1)
+Ack.list(Ack.string()).minItems(1)
 ```
 
-### `maxLength(int max)`
+### `maxItems(int max)`
 Requires at most `max` items.
 ```dart
-Ack.list(Ack.integer()).maxLength(10)
+Ack.list(Ack.integer()).maxItems(10)
 ```
 
 ### `length(int count)`
@@ -291,7 +285,7 @@ Ack.list(Ack.boolean()).length(5)
 ```
 
 ### `notEmpty()`
-Requires a non-empty list. Equivalent to `minLength(1)`.
+Requires a non-empty list. Equivalent to `minItems(1)`.
 ```dart
 Ack.list(Ack.object({})).notEmpty()
 ```

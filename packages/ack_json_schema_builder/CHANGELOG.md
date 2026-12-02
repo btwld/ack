@@ -1,3 +1,14 @@
+## Unreleased
+
+### Breaking
+
+* **Breaking:** Replace `Ack.string().url()` with `Ack.string().uri()` to
+  export the URI format.
+
+### Changed
+
+* Use `minItems` and `maxItems` in the list conversion example.
+
 ## 2.0.0-beta.3
 
 ### Breaking

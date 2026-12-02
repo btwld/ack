@@ -90,6 +90,15 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   /// An unmodifiable view of the constraints for this schema.
   List<Constraint<Runtime>> get constraints => List.unmodifiable(_constraints);
 
+  List<Constraint<Runtime>> _constraintsForCopy(
+    List<Constraint<Runtime>>? replacements,
+  ) {
+    if (replacements == null) return constraints;
+    final snapshot = List<Constraint<Runtime>>.unmodifiable(replacements);
+    snapshot.forEach(_requireValidator);
+    return snapshot;
+  }
+
   /// An unmodifiable view of the refinements for this schema.
   List<Refinement<Runtime>> get refinements => List.unmodifiable(_refinements);
 
@@ -355,9 +364,11 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   }
 
   /// Adds a validation constraint to the schema.
+  @internal
   AckSchema<Boundary, Runtime> withConstraint(Constraint<Runtime> constraint);
 
   /// Adds validation constraints to the schema.
+  @internal
   AckSchema<Boundary, Runtime> withConstraints(
     List<Constraint<Runtime>> newConstraints,
   );
@@ -622,8 +633,8 @@ int _collectionDepth(SchemaContext context) {
     current.parent != null;
     current = current.parent!
   ) {
-    if (current is _LazyRecursionContext) break;
-    if (!current.omitPathSegment) depth++;
+    if (current.lazyRecursionToken != null) break;
+    if (!current.isTransparent) depth++;
   }
   return depth;
 }
@@ -640,11 +651,10 @@ SchemaError _collectionDepthError(
 ]) {
   if (failure != null) {
     if (failure.path.isEmpty && !identical(context.value, failure.value)) {
-      context = context.createChild(
+      context = context.createTransparentChild(
         name: context.name,
         schema: context.schema,
         value: failure.value,
-        omitPathSegment: true,
       );
     }
     for (final (segment, value) in failure.path) {

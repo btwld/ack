@@ -37,7 +37,9 @@ For the 2.0 beta namespace, use the [validation annotation table](https://concep
 | `@MinLength(n)` / `@MaxLength(n)` | `@HasMinLength(n)` / `@HasMaxLength(n)` |
 | `@Pattern(r)` / `@Matches(r)` | `@HasMatch(r)` (unanchored) |
 | `@NotEmpty()` | `@IsNotEmpty()` |
-| `@Email()` `@Url()` `@Uri()` `@Uuid()` | `@IsEmail()` `@IsUrl()` `@IsUri()` `@IsUuid()` |
+| `@Email()` | `@IsEmail()` |
+| `@Url()` / `@Uri()` | `@IsUri()` |
+| `@Uuid()` | `@IsUuid()` |
 | `@Date()` / `@DateTime()` | `@IsDate()` / `@IsDateTime()` |
 | `@Ip()` / `@Ipv4()` / `@Ipv6()` | `@IsIp()` / `@IsIp(version: 4)` / `@IsIp(version: 6)` |
 | `@MinItems(n)` / `@MaxItems(n)` / `@UniqueItems()` | `@HasMinItems(n)` / `@HasMaxItems(n)` / `@HasUniqueItems()` |

@@ -1,4 +1,3 @@
-import 'package:ack/annotations.dart' as annotations;
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/constant/value.dart';
@@ -20,8 +19,8 @@ final class AckSchemaInference {
 
   final String? ackPrefix;
 
-  static const _rule = TypeChecker.typeNamed(
-    annotations.AckRule,
+  static const _rule = TypeChecker.typeNamedLiterally(
+    'AckRule',
     inPackage: 'ack',
   );
 
@@ -187,9 +186,6 @@ final class AckSchemaInference {
         case 'IsEmail':
           _require(declaration, type, annotation, isString, 'String field');
           addScalarConstraint('.email()');
-        case 'IsUrl':
-          _require(declaration, type, annotation, isString, 'String field');
-          addScalarConstraint('.url()');
         case 'IsUri':
           _require(declaration, type, annotation, isString, 'String field');
           addScalarConstraint('.uri()');

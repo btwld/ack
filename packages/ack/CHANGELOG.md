@@ -2,6 +2,41 @@
 
 ### Breaking
 
+* **Breaking:** `SchemaContext` is a `base` class and `createChild` is internal.
+  Read the context from `SchemaError.context` when handling validation errors.
+
+* **Breaking:** `SchemaContext.transparent` is private. Ack creates transparent
+  contexts when validating wrapper schemas.
+
+* **Breaking:** Use `constrain(constraint)` to attach a custom constraint.
+  `withConstraint` and `withConstraints` are now marked `@internal`.
+  Chain `constrain` calls to attach multiple constraints.
+
+* **Breaking:** `copyWith` and `withRuntimeConfig` reject replacement
+  constraints that lack a `Validator` and snapshot the supplied list.
+
+* **Breaking:** Replace `StringSchema.url()` with `uri()`, and `@IsUrl()` with
+  `@IsUri()`. URI validation and JSON Schema output are unchanged.
+
+* **Breaking:** `AckSchemaModel.finishTypeJson` and `finishCompositionJson`
+  are private. `withJsonSchemaKeywords` remains callable and is marked
+  `@internal`. Render public models with `toJsonSchema()`.
+
+* **Breaking:** Both public annotation entry points export the same concrete
+  rules. The base `AckRule` type is internal.
+
+* **Breaking:** Update code to match the renamed built-in constraint keys.
+  `string.startsWith` → `string_starts_with`,
+  `string.endsWith` → `string_ends_with`,
+  `string.ip` → `string_ip`,
+  `list.unique` → `list_unique_items`,
+  `number.isFinite` → `number_finite`,
+  `integer.isSafe` → `number_safe_integer`, and
+  `string_format_time` → `string_time`.
+
+* **Breaking:** Use `minItems`, `maxItems`, `length`, and `notEmpty` for
+  lists. The duplicate list method names are removed.
+
 * **Breaking:** Schema equality requires identical generic type arguments,
   including for discriminated object schemas. Default collections are
   snapshotted at construction and compared deeply.
@@ -56,6 +91,9 @@
 
 ### Changed
 
+* Keep wrapper context path handling internal. Empty JSON member keys
+  still appear as empty tokens in validation paths.
+
 * `safeParseAs` accepts a mapper that returns `null` and returns a successful
   result with that value.
 
@@ -64,6 +102,11 @@
   `xn--` labels is built in.
 
 ### Fixed
+
+* Clarify that exhaustive switches are supported for `SchemaError`. A switch
+  over the public `AckSchema` types needs a fallback branch.
+
+* Export `SchemaOperation` so callers can read and set `SchemaContext.operation`.
 
 * Snapshot collection defaults at construction and cache validation on
   first resolution. Invalid defaults return validation failures when used.

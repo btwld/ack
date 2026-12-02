@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:ack/ack.dart';
-import 'package:ack/src/schemas/schema.dart' show SchemaOperation;
 import 'package:test/test.dart';
 
 void main() {

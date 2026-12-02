@@ -137,12 +137,6 @@ final class IsEmail extends AckRule {
   const IsEmail() : super._();
 }
 
-/// Adds `.url()` to an inferred string schema.
-@Target({TargetKind.field, TargetKind.parameter})
-final class IsUrl extends AckRule {
-  const IsUrl() : super._();
-}
-
 /// Adds `.uri()` to an inferred string schema.
 @Target({TargetKind.field, TargetKind.parameter})
 final class IsUri extends AckRule {

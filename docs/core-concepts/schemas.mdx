@@ -55,7 +55,7 @@ final usernameSchema = Ack.string()
 final emailSchema = Ack.string().email();
 
 // URL validation
-final websiteSchema = Ack.string().url();
+final websiteSchema = Ack.string().uri();
 
 // Date/datetime strings
 final dateSchema = Ack.string().date(); // YYYY-MM-DD
@@ -116,8 +116,8 @@ final tagsSchema = Ack.list(Ack.string());
 
 // With constraints
 final itemsSchema = Ack.list(Ack.string())
-  .minLength(1)
-  .maxLength(10)
+  .minItems(1)
+  .maxItems(10)
   .unique();
 
 // List of objects

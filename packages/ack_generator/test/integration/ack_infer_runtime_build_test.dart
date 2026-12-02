@@ -259,7 +259,7 @@ final choiceOptionSchema = Ack.anyOf([
 
 @Schemable()
 final choiceFieldSchema = Ack.object({
-  'options': Ack.list(choiceOptionSchema).minLength(1).optional(),
+  'options': Ack.list(choiceOptionSchema).minItems(1).optional(),
 });
 
 final opaqueValueSchema = Ack.string().codec<Object>(

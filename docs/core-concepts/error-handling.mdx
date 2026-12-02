@@ -57,6 +57,9 @@ the error structure and represents unsupported diagnostic values as strings.
 - `error.schema`: The schema being validated against.
 - `error.path`: The RFC 6901 JSON Pointer path to the failure (for example, `#/address/city`).
 
+A `SchemaContext.operation` is either `SchemaOperation.parse` or
+`SchemaOperation.encode`. Both values are available from `package:ack/ack.dart`.
+
 ```dart
 final userSchema = Ack.object({
   'name': Ack.string(),
@@ -202,7 +205,9 @@ Raised when `encode()` or `safeEncode()` can't turn a runtime value back into it
 
 ### Working with error types
 
-`SchemaError` (and `AckSchema`) is a `sealed class`, so you can use exhaustive pattern matching without a wildcard branch:
+Switch exhaustively on `SchemaError` by covering the error types below.
+When listing the public concrete `AckSchema` types in a switch, include a
+fallback branch for other implementations, including imported schemas.
 
 ```dart
 final result = schema.safeParse(data);

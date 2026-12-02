@@ -72,7 +72,7 @@ void main() {
     });
 
     test('string-url', () {
-      final ackSchema = Ack.string().url();
+      final ackSchema = Ack.string().uri();
       final ackOutput = ackSchema.toJsonSchema();
       final zodReference = loadReferenceFixture('string-url');
       expect(ackOutput, equals(zodReference));
@@ -593,7 +593,7 @@ void main() {
           }),
           'image': Ack.object({
             'kind': Ack.literal('image'),
-            'url': Ack.string().url(),
+            'url': Ack.string().uri(),
           }),
         },
       ).nullable();

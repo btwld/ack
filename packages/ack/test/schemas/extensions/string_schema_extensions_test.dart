@@ -148,13 +148,13 @@ void main() {
       });
 
       test('url should pass for valid url', () {
-        final schema = StringSchema().url();
+        final schema = StringSchema().uri();
         final result = schema.safeParse('https://example.com');
         expect(result.isOk, isTrue);
       });
 
       test('url should fail for invalid url', () {
-        final schema = StringSchema().url();
+        final schema = StringSchema().uri();
         final result = schema.safeParse('not-a-url');
         expect(result.isOk, isFalse);
         expect(
@@ -184,6 +184,27 @@ void main() {
           'Invalid UUID format.',
         );
       });
+    });
+
+    test('time reports the string_time constraint key', () {
+      final result = Ack.string().time().safeParse('24:00:00');
+      final error = result.getError() as SchemaConstraintsError;
+      expect(error.constraints.single.constraintKey, 'string_time');
+    });
+
+    test('time exports a pattern for a local HH:MM:SS value', () {
+      final schema = Ack.string().time();
+      final json = schema.toJsonSchema();
+      expect(json, isNot(contains('format')));
+      final pattern = RegExp(json['pattern'] as String);
+      for (final time in ['00:00:00', '23:59:59']) {
+        expect(schema.safeParse(time).isOk, isTrue);
+        expect(pattern.hasMatch(time), isTrue);
+      }
+      for (final time in ['24:00:00', '23:59:60', '23:59:59Z']) {
+        expect(schema.safeParse(time).isFail, isTrue);
+        expect(pattern.hasMatch(time), isFalse);
+      }
     });
 
     test('should chain multiple constraints', () {

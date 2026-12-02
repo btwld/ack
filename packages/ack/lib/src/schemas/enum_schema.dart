@@ -122,7 +122,7 @@ final class EnumSchema<T extends Enum> extends AckSchema<String, T>
       isNullable: isNullable ?? this.isNullable,
       isOptional: isOptional ?? this.isOptional,
       description: description ?? this.description,
-      constraints: constraints ?? this.constraints,
+      constraints: _constraintsForCopy(constraints),
       refinements: refinements ?? this.refinements,
     );
   }

@@ -654,7 +654,7 @@ final shapeSchema = Ack.discriminated(
 
 // Nested arrays and objects
 final complexSchema = Ack.object({
-  'users': Ack.list(userSchema).minLength(1),
+  'users': Ack.list(userSchema).minItems(1),
   'metadata': Ack.object({
     'version': Ack.string(),
     'tags': Ack.list(Ack.string()).unique(),

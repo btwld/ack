@@ -250,7 +250,7 @@ void main() {
           },
           {
             'name': 'URL format',
-            'schema': Ack.string().url(),
+            'schema': Ack.string().uri(),
             'input': 'not-a-url',
             'expectedHints': ['uri', 'valid'],
           },

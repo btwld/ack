@@ -10,6 +10,27 @@ import 'package:ack/src/constraints/validators.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('built-in constraint keys use canonical names', () {
+    expect(
+      [
+        PatternConstraint.startsWith('prefix').constraintKey,
+        PatternConstraint.endsWith('suffix').constraintKey,
+        const StringIpConstraint().constraintKey,
+        const ListUniqueItemsConstraint().constraintKey,
+        const NumberFiniteConstraint().constraintKey,
+        const NumberSafeIntegerConstraint().constraintKey,
+      ],
+      [
+        'string_starts_with',
+        'string_ends_with',
+        'string_ip',
+        'list_unique_items',
+        'number_finite',
+        'number_safe_integer',
+      ],
+    );
+  });
+
   group('Constraint Equality', () {
     group('ComparisonConstraint', () {
       test('equal stringMinLength are equal', () {
@@ -154,7 +175,7 @@ void main() {
 
       test('uses generic number constraint key', () {
         const constraint = NumberFiniteConstraint();
-        expect(constraint.constraintKey, 'number.isFinite');
+        expect(constraint.constraintKey, 'number_finite');
       });
     });
 

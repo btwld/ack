@@ -1,23 +1,18 @@
 import 'package:meta/meta.dart';
 
 import 'schemas/schema.dart';
+import 'utils/json_utils.dart';
 
 /// Represents the context in which a schema operation is occurring.
 @immutable
-class SchemaContext {
+base class SchemaContext {
   final String name;
   final Object? value;
   final AnyAckSchema schema;
   final SchemaContext? parent;
   final String? pathSegment;
 
-  /// When true, [path] does not append a segment for this context.
-  ///
-  /// Wrapper contexts such as anyOf branches, lazy recursion, boundary
-  /// re-parse, and discriminated-object routing set this so they add no JSON
-  /// Pointer token. An empty [pathSegment] is a real member key and stays in
-  /// [path] as an empty reference token (`#/`), per RFC 6901.
-  final bool omitPathSegment;
+  final bool _omitPathSegment;
 
   final SchemaOperation operation;
 
@@ -27,14 +22,18 @@ class SchemaContext {
     required this.value,
     this.parent,
     this.pathSegment,
-    this.omitPathSegment = false,
     this.operation = SchemaOperation.parse,
-  });
+  }) : _omitPathSegment = false;
 
-  /// Escapes a JSON Pointer segment per RFC 6901.
-  static String _escapeJsonPointerSegment(String segment) {
-    return segment.replaceAll('~', '~0').replaceAll('/', '~1');
-  }
+  /// Creates an internal wrapper context without adding a JSON Pointer token.
+  const SchemaContext._transparent({
+    required this.name,
+    required this.schema,
+    required this.value,
+    required SchemaContext this.parent,
+    required this.operation,
+  }) : pathSegment = null,
+       _omitPathSegment = true;
 
   /// The full JSON Pointer path (RFC 6901) from root to this context.
   String get path {
@@ -44,12 +43,12 @@ class SchemaContext {
 
     final parentPath = parent!.path;
 
-    if (omitPathSegment) {
+    if (_omitPathSegment) {
       return parentPath;
     }
 
     final segment = pathSegment ?? name;
-    final escapedSegment = _escapeJsonPointerSegment(segment);
+    final escapedSegment = escapeJsonPointerToken(segment);
 
     return parentPath == '#'
         ? '#/$escapedSegment'
@@ -59,12 +58,12 @@ class SchemaContext {
   /// Creates a child context for nested validation.
   ///
   /// The child inherits the parent's [operation] unless overridden.
+  @internal
   SchemaContext createChild({
     required String name,
     required AnyAckSchema schema,
     required Object? value,
     String? pathSegment,
-    bool omitPathSegment = false,
     SchemaOperation? operation,
   }) {
     return SchemaContext(
@@ -73,7 +72,6 @@ class SchemaContext {
       value: value,
       parent: this,
       pathSegment: pathSegment,
-      omitPathSegment: omitPathSegment,
       operation: operation ?? this.operation,
     );
   }
@@ -84,5 +82,57 @@ class SchemaContext {
     final valueString = value?.toString() ?? 'null';
 
     return 'SchemaContext(name: "$name", path: "$path", schema: $schemaTypeString, value: "$valueString", operation: ${operation.name})';
+  }
+}
+
+/// Marks an active lazy invocation separately from other wrapper contexts.
+final class _LazyRecursionContext extends SchemaContext {
+  const _LazyRecursionContext({
+    required super.name,
+    required super.schema,
+    required super.value,
+    required super.parent,
+    required super.operation,
+    required this.recursionToken,
+  }) : super._transparent();
+
+  final Object recursionToken;
+}
+
+/// Shared path plumbing for internal wrapper schemas.
+@internal
+extension SchemaContextTraversal on SchemaContext {
+  bool get isTransparent => _omitPathSegment;
+
+  Object? get lazyRecursionToken => switch (this) {
+    _LazyRecursionContext(:final recursionToken) => recursionToken,
+    _ => null,
+  };
+
+  SchemaContext createTransparentChild({
+    required String name,
+    required AnyAckSchema schema,
+    required Object? value,
+    SchemaOperation? operation,
+    Object? lazyRecursionToken,
+  }) {
+    final childOperation = operation ?? this.operation;
+    if (lazyRecursionToken != null) {
+      return _LazyRecursionContext(
+        name: name,
+        schema: schema,
+        value: value,
+        parent: this,
+        operation: childOperation,
+        recursionToken: lazyRecursionToken,
+      );
+    }
+    return SchemaContext._transparent(
+      name: name,
+      schema: schema,
+      value: value,
+      parent: this,
+      operation: childOperation,
+    );
   }
 }

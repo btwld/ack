@@ -156,20 +156,18 @@ final class LazySchema<Boundary extends Object, Runtime extends Object>
   }
 
   SchemaContext _enterRecursion(Object? value, SchemaContext context) {
-    return _LazyRecursionContext(
+    return context.createTransparentChild(
       name: name,
       schema: this as AnyAckSchema,
-      recursionToken: _recursionToken,
+      lazyRecursionToken: _recursionToken,
       value: value,
-      parent: context,
     );
   }
 
   SchemaResult<T>? _checkMaxDepth<T extends Object>(SchemaContext context) {
     var depth = 0;
     for (SchemaContext? c = context; c != null; c = c.parent) {
-      if (c is _LazyRecursionContext &&
-          identical(c.recursionToken, _recursionToken)) {
+      if (identical(c.lazyRecursionToken, _recursionToken)) {
         depth++;
       }
     }
@@ -206,7 +204,7 @@ final class LazySchema<Boundary extends Object, Runtime extends Object>
       isNullable: isNullable ?? this.isNullable,
       isOptional: isOptional ?? this.isOptional,
       description: description ?? this.description,
-      constraints: constraints ?? this.constraints,
+      constraints: _constraintsForCopy(constraints),
       refinements: refinements ?? this.refinements,
     );
   }
@@ -234,27 +232,6 @@ final class LazySchema<Boundary extends Object, Runtime extends Object>
       identityHashCode(_builder),
     );
   }
-}
-
-/// Marks one active lazy invocation without conflating it with structural
-/// child contexts created by object, list, union, or wrapper schemas.
-final class _LazyRecursionContext extends SchemaContext {
-  _LazyRecursionContext({
-    required String name,
-    required AnyAckSchema schema,
-    required this.recursionToken,
-    required Object? value,
-    required SchemaContext parent,
-  }) : super(
-         name: name,
-         schema: schema,
-         value: value,
-         parent: parent,
-         omitPathSegment: true,
-         operation: parent.operation,
-       );
-
-  final Object recursionToken;
 }
 
 final class _LazyMaxDepthConstraint extends Constraint<Object> {

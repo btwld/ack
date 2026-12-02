@@ -401,11 +401,10 @@ final class DiscriminatedObjectSchema<T extends Object>
     // `effectiveBranch` is always callable here.
     final effective = effectiveBranch(discValue);
 
-    final subSchemaContext = context.createChild(
+    final subSchemaContext = context.createTransparentChild(
       name: 'when $discriminatorKey="$discValue"',
       schema: effective,
       value: mapValue,
-      omitPathSegment: true,
     );
 
     final result = effective.parseWithContext(mapValue, subSchemaContext);
@@ -442,11 +441,10 @@ final class DiscriminatedObjectSchema<T extends Object>
       if (discResult.isFail) return SchemaResult.fail(discResult.getError());
       final discValue = discResult.getOrNull()!;
       final effective = effectiveBranch(discValue);
-      final branchContext = context.createChild(
+      final branchContext = context.createTransparentChild(
         name: 'when $discriminatorKey="$discValue"',
         schema: effective,
         value: runtime,
-        omitPathSegment: true,
       );
       final result = effective.validateRuntimeWithContext(
         runtime,
@@ -459,11 +457,10 @@ final class DiscriminatedObjectSchema<T extends Object>
     final errors = <SchemaError>[];
     for (final discValue in schemas.keys) {
       final effective = effectiveBranch(discValue);
-      final branchContext = context.createChild(
+      final branchContext = context.createTransparentChild(
         name: 'when $discriminatorKey="$discValue"',
         schema: effective,
         value: runtime,
-        omitPathSegment: true,
       );
       final result = effective.validateRuntimeWithContext(
         runtime,
@@ -517,11 +514,11 @@ final class DiscriminatedObjectSchema<T extends Object>
       }
       final discValue = discResult.getOrNull()!;
       final effective = effectiveBranch(discValue, optionalDiscriminator: true);
-      final branchCtx = context.createChild(
+      final branchCtx = context.createTransparentChild(
         name: 'when $discriminatorKey="$discValue"',
         schema: effective,
         value: runtime,
-        omitPathSegment: true,
+
         operation: SchemaOperation.encode,
       );
 
@@ -564,11 +561,11 @@ final class DiscriminatedObjectSchema<T extends Object>
       // gates selection); the union itself writes the discriminator
       // onto the encoded boundary in [_encodeBranch].
       final effective = effectiveBranch(discValue, optionalDiscriminator: true);
-      final branchCtx = context.createChild(
+      final branchCtx = context.createTransparentChild(
         name: 'when $discriminatorKey="$discValue"',
         schema: effective,
         value: runtime,
-        omitPathSegment: true,
+
         operation: SchemaOperation.encode,
       );
 
@@ -628,7 +625,7 @@ final class DiscriminatedObjectSchema<T extends Object>
       isNullable: isNullable ?? this.isNullable,
       isOptional: isOptional ?? this.isOptional,
       description: description ?? this.description,
-      constraints: constraints ?? this.constraints,
+      constraints: _constraintsForCopy(constraints),
       refinements: refinements ?? this.refinements,
     );
   }
