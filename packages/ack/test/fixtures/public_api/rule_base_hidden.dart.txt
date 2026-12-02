@@ -1,0 +1,10 @@
+import 'package:ack/ack.dart';
+import 'package:ack/annotations.dart' as annotations;
+
+void checkBarrel(AckRule value) => print(value);
+void checkAnnotations(annotations.AckRule value) => print(value);
+
+void main() {
+  checkBarrel(const HasMinLength(1));
+  checkAnnotations(const annotations.HasMinLength(1));
+}

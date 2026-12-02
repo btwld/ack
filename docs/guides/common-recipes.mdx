@@ -10,7 +10,7 @@ schema pattern you can copy and adapt. Examples assume
 
 Validate user credentials with proper constraints:
 
-```dart
+```dart compile=body
 import 'package:ack/ack.dart';
 
 // Email with proper format
@@ -48,7 +48,7 @@ if (result.isOk) {
 
 Validate nested data structures like addresses:
 
-```dart
+```dart compile=library
 final addressSchema = Ack.object({
   'street': Ack.string().notEmpty(),
   'city': Ack.string().notEmpty(),
@@ -80,7 +80,7 @@ final result = userWithAddressSchema.safeParse({
 
 Validate lists with constraints on items and length:
 
-```dart
+```dart compile=library
 // Shopping cart with at least 1 item
 final cartSchema = Ack.object({
   'userId': Ack.string(),
@@ -88,14 +88,14 @@ final cartSchema = Ack.object({
     'productId': Ack.string(),
     'quantity': Ack.integer().positive(),
     'price': Ack.double().positive(),
-  })).minLength(1).maxLength(50),
+  })).minItems(1).maxItems(50),
 });
 
 // Tags with max 5 items
 final postSchema = Ack.object({
   'title': Ack.string().minLength(5).maxLength(100),
   'content': Ack.string().minLength(10),
-  'tags': Ack.list(Ack.string()).maxLength(5),
+  'tags': Ack.list(Ack.string()).maxItems(5),
 });
 ```
 
@@ -103,7 +103,7 @@ final postSchema = Ack.object({
 
 Validate values against a set of allowed options using Dart enums:
 
-```dart
+```dart compile=library
 enum OrderStatus { pending, processing, shipped, delivered, cancelled }
 enum Priority { low, medium, high }
 
@@ -125,7 +125,7 @@ final result = orderSchema.safeParse({
 
 Create reusable custom validators for domain-specific rules:
 
-```dart
+```dart compile=library
 import 'package:ack/ack.dart';
 
 // Custom phone number constraint
@@ -166,7 +166,7 @@ uses while allowing the rest of GitHub's response to pass through.
 
 Add the HTTP client first with `dart pub add http`.
 
-```dart
+```dart compile=library
 import 'dart:convert';
 
 import 'package:ack/ack.dart';
@@ -176,7 +176,7 @@ import 'package:http/http.dart' as http;
 final githubUserSchema = Ack.object({
   'login': Ack.string(),
   'id': Ack.integer(),
-  'avatar_url': Ack.string().url(),
+  'avatar_url': Ack.string().uri(),
   'name': Ack.string().nullable(),
   'email': Ack.string().email().nullable(),
   'bio': Ack.string().nullable(),

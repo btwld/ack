@@ -18,9 +18,9 @@ extension AckMcpToolInputSchema on AckSchema<Object, Object> {
     final json = toJsonSchema();
     if (json['type'] != 'object') {
       final shape = json.containsKey('anyOf')
-          ? 'anyOf (nullable or union root)'
+          ? 'anyOf (nullable or union root, including discriminated schemas)'
           : json.containsKey('oneOf')
-          ? 'oneOf (discriminated root)'
+          ? 'oneOf (composition root)'
           : json['type'] ?? json.keys.join(', ');
       throw ArgumentError(
         'MCP tool input must render as type: object; root renders as $shape.',

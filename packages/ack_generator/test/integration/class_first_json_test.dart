@@ -38,9 +38,9 @@ final class User with _\$UserAck {
 }
 ''',
       allOf([
-        contains(r'User _$UserFromRuntime(Map<String, Object?> value)'),
-        contains("firstName: value['first_name'] as String"),
-        contains("nickname: value['nickname'] as String?"),
+        contains(r'User _$UserFromRuntime(Map<String, Object?> $ackValue)'),
+        contains("firstName: \$ackValue['first_name'] as String"),
+        contains("nickname: \$ackValue['nickname'] as String?"),
         contains(r'Map<String, Object?> _$UserToRuntime(User model)'),
         contains("'first_name': model.firstName"),
         contains("'nickname': ?model.nickname"),
@@ -69,8 +69,8 @@ final class Cat extends Pet with _\$CatAck {
 ''',
         allOf([
           contains(r'Cat _$CatFromRuntime'),
-          contains("id: value['id'] as String"),
-          contains("lives: value['lives'] as int"),
+          contains("id: \$ackValue['id'] as String"),
+          contains("lives: \$ackValue['lives'] as int"),
           contains("'id': model.id"),
           contains("'lives': model.lives"),
           isNot(contains(r'Pet _$PetFromRuntime')),
@@ -95,7 +95,7 @@ final class Cat extends Pet with _\$CatAck {
 }
 ''',
       allOf([
-        contains("livesLeft: value['lives_left'] as int"),
+        contains("livesLeft: \$ackValue['lives_left'] as int"),
         contains("'lives_left': model.livesLeft"),
       ]),
     );
@@ -121,7 +121,7 @@ final class User with _\$UserAck {
 }
 ''',
         allOf([
-          contains("firstName: value['$key'] as String"),
+          contains("firstName: \$ackValue['$key'] as String"),
           contains("'$key': model.firstName"),
         ]),
       );

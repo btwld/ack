@@ -22,7 +22,7 @@ dependencies:
 
 ## Register a tool
 
-```dart
+```dart compile=search-tool
 import 'package:ack/ack.dart';
 import 'package:ack_mcp_dart/ack_mcp_dart.dart';
 import 'package:mcp_dart/mcp_dart.dart';
@@ -68,7 +68,7 @@ The model is constructed after ACK parses defaults and codecs.
 
 Apps that own registration can use the helpers independently:
 
-```dart
+```dart compile=raw-search-tool
 server.registerTool(
   'search',
   inputSchema: searchInput.toMcpToolInputSchema(),
@@ -99,7 +99,8 @@ Other messages from ACK and your refinements are preserved verbatim and may
 contain values; use safe custom messages or `onInvalidArguments` when inputs
 are sensitive. Pass `onInvalidArguments`
 to `registerAckTool` to customize ACK failures. It receives the full
-`SchemaError`; its returned `CallToolResult` is used unchanged.
+`SchemaError` and can inspect its `cause` for the original exception. Its
+returned `CallToolResult` is used unchanged.
 
 ## Advertised schema vs runtime validation
 
@@ -154,7 +155,7 @@ New emitted keywords require revisiting this dialect assumption.
 | Nullable or discriminated root | Rejected at registration; renders as composition (`anyOf` in ACK) |
 | Primitive, list, or other composition root | Rejected at registration |
 | Nullable, union, discriminated, recursive, or codec **fields** | Supported inside an object |
-| Output schemas | Out of scope |
+| Output schemas | Declare them directly with `mcp_dart` |
 | Transport and session controls | Use `mcp_dart` directly |
 
 ## Runnable example

@@ -48,7 +48,7 @@ final class Section with _$SectionAck {
       allOf(
         containsCode("'children': Ack.list(Slot.schema),"),
         containsCode(
-          "'unique': Ack.list(WidgetId.schema).codec<Set<WidgetId>>(",
+          "'unique': Ack.list(WidgetId.schema).unique().codec<Set<WidgetId>>(",
         ),
         containsCode("'byName': Ack.map(Slot.schema),"),
       ),
@@ -340,8 +340,7 @@ final class Color {
   });
 
   test('a Schemable class may expose its backing schema or facade as a static schema', () async {
-    await expectOutput(
-      r'''
+    await expectOutput(r'''
 @Schemable()
 final class Habit with _$HabitAck {
   const Habit({required this.name});
@@ -357,12 +356,7 @@ final class Routine with _$RoutineAck {
 
   final List<Habit> habits;
 }
-''',
-      allOf(
-        containsCode("Ack.object({'habits': Ack.list(HabitSchema.schema)})"),
-        isNot(contains('Habit.schema')),
-      ),
-    );
+''', containsCode("Ack.object({'habits': Ack.list(Habit.schema)})"));
   });
 
   test('a Schemable class rejects a static schema of another type', () async {
@@ -381,8 +375,9 @@ final class Habit with _$HabitAck {
       errors,
       contains(
         contains(
-          'Habit.schema must be an AckSchema<Map<String, Object?>, Habit>; '
-          'it produces String.',
+          'Habit.schema must be a non-nullable '
+          'AckSchema<Map<String, Object?>, Habit>. '
+          'Its declared type is StringSchema.',
         ),
       ),
     );

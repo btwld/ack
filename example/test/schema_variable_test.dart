@@ -14,6 +14,18 @@ void main() {
       expect(user.active, true);
     });
 
+    test('User exposes a lowerCamelCase field for a snake_case wire key', () {
+      final wire = {
+        'name': 'Alice',
+        'age': 30,
+        'active': true,
+        'account_id': 'acct-1',
+      };
+      final user = User.parse(wire);
+      expect(user.accountId, 'acct-1');
+      expect(user.toJson(), wire);
+    });
+
     test('User validates data through schema', () {
       final invalidData = {
         'name': 'Alice',

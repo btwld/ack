@@ -124,7 +124,7 @@ bool _isFullDate(String value) {
   final year = int.parse(match[1]!);
   final month = int.parse(match[2]!);
   final day = int.parse(match[3]!);
-  if (year == 0 || month < 1 || month > 12 || day < 1) return false;
+  if (month < 1 || month > 12 || day < 1) return false;
   final leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
   final days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   return day <= days[month - 1];
@@ -234,6 +234,12 @@ bool _isRegex(String value) {
   }
 }
 
+// Let the IDNA2008 data decide whether non-ASCII code points are valid.
+String _lowercaseIdna(String value) => String.fromCharCodes([
+  for (final rune in value.runes)
+    if (rune >= 0x41 && rune <= 0x5a) rune + 0x20 else rune,
+]);
+
 // Without a normalizer, Unicode input is checked as given: IDNA2008 code point
 // rules, CONTEXTJ/CONTEXTO and Bidi rules still apply, but compatibility
 // mappings (such as full-width letters) and composition are not applied.
@@ -245,13 +251,15 @@ bool _isHostname(
   if (!international && value.runes.any((rune) => rune > 127)) return false;
   final nfkc = normalizer ?? _identityNormalizer;
   final mapped = international
-      ? nfkc(value.replaceAll(RegExp('[。．｡]'), '.').replaceAll('\u200b', ''))
-            .toLowerCase()
+      ? _lowercaseIdna(
+          nfkc(value.replaceAll(RegExp('[。．｡]'), '.').replaceAll('\u200b', '')),
+        )
       : value.toLowerCase();
   if (mapped.isEmpty) return false;
   final asciiLabels = <String>[];
   final unicodeLabels = <String>[];
   for (final rawLabel in mapped.split('.')) {
+    if (rawLabel.runes.length > 63) return false;
     if (rawLabel.isEmpty ||
         rawLabel.startsWith('-') ||
         rawLabel.endsWith('-')) {
@@ -270,7 +278,7 @@ bool _isHostname(
       if (label.isEmpty || label.runes.every((rune) => rune < 128)) {
         return false;
       }
-      label = nfkc(label).toLowerCase();
+      label = _lowercaseIdna(nfkc(label));
       if (_punycodeEncode(label) != rawLabel.substring(4)) {
         return false;
       }
@@ -457,7 +465,7 @@ bool _isEmail(
   required bool international,
   _UnicodeNormalizer? normalizer,
 }) {
-  final match = RegExp(r'^("(?:[^"\\]|\\[\s\S])*"|[^@]+)@(.+)$')
+  final match = RegExp(r'^("(?:[^"\\]|\\[\s\S])*"|[^"@]+)@(.+)$')
       .firstMatch(value);
   if (match == null) return false;
   final local = match[1]!;
@@ -466,7 +474,6 @@ bool _isEmail(
     return false;
   }
   if (local.startsWith('"')) {
-    if (!local.endsWith('"')) return false;
     if (RegExp(r'[\u0000-\u001f\u007f]').hasMatch(local)) return false;
   } else {
     final atom = international

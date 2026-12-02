@@ -25,7 +25,7 @@ final class ListSchema<ItemBoundary extends Object, ItemRuntime extends Object>
       throw ArgumentError.value(
         itemSchema,
         'itemSchema',
-        'Ack.list(...) does not support nullable item schemas yet.',
+        'Ack.list does not support nullable item schemas. Use itemSchema.nullable(value: false) to reject null items.',
       );
     }
   }
@@ -47,6 +47,9 @@ final class ListSchema<ItemBoundary extends Object, ItemRuntime extends Object>
         ),
       );
     }
+
+    final depthFailure = _checkCollectionDepth<List<ItemRuntime>>(context);
+    if (depthFailure != null) return depthFailure;
 
     final typed = <ItemRuntime>[];
     final errors = <SchemaError>[];
@@ -105,16 +108,17 @@ final class ListSchema<ItemBoundary extends Object, ItemRuntime extends Object>
   @override
   @protected
   SchemaResult<List<ItemBoundary>> encodeWithContext(
-    List<ItemRuntime> value,
+    Object value,
     SchemaContext context,
   ) {
     final validated = validateRuntimeWithContext(value, context);
     if (validated.isFail) return SchemaResult.fail(validated.getError());
 
+    final items = value as List<Object?>;
     final encoded = <ItemBoundary>[];
     final errors = <SchemaError>[];
-    for (var i = 0; i < value.length; i++) {
-      final item = value[i];
+    for (var i = 0; i < items.length; i++) {
+      final item = items[i]!;
       final itemCtx = context.createChild(
         name: '$i',
         schema: itemSchema,
@@ -143,7 +147,7 @@ final class ListSchema<ItemBoundary extends Object, ItemRuntime extends Object>
         _rethrowIfError(e, st);
         errors.add(
           SchemaEncodeError.encoderThrew(
-            message: 'List item $i encoder threw: $e',
+            message: 'List item $i encoder failed.',
             context: itemCtx,
             cause: e,
             stackTrace: st,
@@ -173,7 +177,7 @@ final class ListSchema<ItemBoundary extends Object, ItemRuntime extends Object>
       isNullable: isNullable ?? this.isNullable,
       isOptional: isOptional ?? this.isOptional,
       description: description ?? this.description,
-      constraints: constraints ?? this.constraints,
+      constraints: _constraintsForCopy(constraints),
       refinements: refinements ?? this.refinements,
     );
   }

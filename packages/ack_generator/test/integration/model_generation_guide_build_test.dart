@@ -6,6 +6,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import 'offline_build_versions.dart';
+
 Future<ProcessResult> _run(Directory directory, List<String> arguments) =>
     Process.run('dart', arguments, workingDirectory: directory.path);
 
@@ -36,14 +38,18 @@ void main() {
           'typesafe-schemas.mdx',
         ),
       ).readAsStringSync();
-      final sample = RegExp(r'```dart title="lib/models.dart"\n([\s\S]*?)\n```')
-          .firstMatch(guide)
-          ?.group(1);
+      // Select the titled Dart fence even when its info string has other metadata.
+      final samples = RegExp(
+        r'^ *```dart(?:[ \t]+[^\r\n]*)?[ \t]+title="lib/models\.dart"'
+        r'(?:[ \t]+[^\r\n]*)?\r?\n([\s\S]*?)\r?\n *```[ \t]*\r?$',
+        multiLine: true,
+      ).allMatches(guide);
       expect(
-        sample,
-        isNotNull,
-        reason: 'The guide must contain its canonical lib/models.dart sample.',
+        samples,
+        hasLength(1),
+        reason: 'The guide must contain one canonical lib/models.dart sample.',
       );
+      final sample = samples.single[1]!;
 
       final temporary = await Directory.systemTemp.createTemp(
         'ack_model_generation_guide_',
@@ -62,14 +68,14 @@ dependencies:
 dev_dependencies:
   ack_generator:
     path: ${p.join(projectRoot.path, 'packages', 'ack_generator')}
-  build_runner: ^2.15.0
+$offlineBuildVersions
   test: ^1.29.0
 dependency_overrides:
   ack:
     path: ${p.join(projectRoot.path, 'packages', 'ack')}
 ''');
         File(p.join(temporary.path, 'lib', 'models.dart'))
-            .writeAsStringSync(sample!);
+            .writeAsStringSync(sample);
         File(p.join(temporary.path, 'test', 'models_test.dart'))
             .writeAsStringSync(r'''
 import 'package:ack_model_generation_guide/models.dart';

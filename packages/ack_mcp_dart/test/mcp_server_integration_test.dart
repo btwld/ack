@@ -204,7 +204,8 @@ void main() {
             'number',
             input: AckModelAdapter<JsonMap, JsonMap, int>(
               schema: () => Ack.object({'value': Ack.string()}),
-              fromRuntime: (args) => int.parse(args['value'] as String),
+              fromRuntime: (args) =>
+                  throw FormatException('Invalid integer', args['value']),
               toRuntime: (value) => {'value': '$value'},
             ).modelSchema,
             onInvalidArguments: (error) {
@@ -222,8 +223,15 @@ void main() {
             ),
           );
           expect(resultText(result), 'Use digits only.');
-          expect(received?.cause, isA<FormatException>());
-          expect(received?.message, contains('PRIVATE-TOKEN-123'));
+          expect(
+            received?.cause,
+            isA<FormatException>().having(
+              (error) => error.source,
+              'source',
+              'PRIVATE-TOKEN-123',
+            ),
+          );
+          expect(received?.message, 'Codec decode failed.');
           expect(received?.stackTrace, isNotNull);
         },
       );

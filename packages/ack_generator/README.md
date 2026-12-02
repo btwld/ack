@@ -6,6 +6,15 @@ codec schema from a hand-written class. `@Schemable()`, `@AckKey()`, and the
 `Is…`/`Has…` rule annotations (such as `@IsEmail()` and `@HasMinLength(2)`) are
 all exported from `package:ack/ack.dart`.
 
+The generator supports Analyzer 13.3.0 through 14.x and build 4.x through 5.x.
+When keeping build_runner 2.16, use a compatible Analyzer 13.x release from
+13.3.0 onward. Use build_runner 2.17 or later with Analyzer 14.x.
+
+## Installation
+
+```sh
+dart pub add ack:^2.0.0-beta.3 dev:ack_generator:^2.0.0-beta.3 dev:build_runner
+```
 
 ## Generate models from JSON Schema
 
@@ -42,6 +51,7 @@ targets:
         options:
           unknown_properties: schema
           assert_formats: false
+          normalize_unicode: false
           model_mode: auto # use validated for exact source-schema parity
           # Optional offline resources: retrieval URI -> package asset path.
           # documents:
@@ -74,6 +84,9 @@ length and item bounds are normalized to integers; bounds outside the Dart
 integer range use validated value models. `assert_formats: true` opts into
 format assertions under the standard dialect; unknown asserted formats and
 unresolved or malformed schemas fail the build with a JSON-pointer diagnostic.
+Set `normalize_unicode: true` and add `unorm_dart` to the consuming package's
+runtime dependencies to use NFKC for international hostname labels in generated
+format assertions. This also applies to the hostname part of email addresses.
 External resources are read only from the explicit `documents` mapping; the
 builder never fetches URLs. The complete required 2020-12 corpus generates
 offline with its supplied resources. Custom vocabulary support is limited to
@@ -86,15 +99,13 @@ Validated wrappers do not expose inferred fields or typed `copyWith`.
 
 An integral JSON number beyond Dart's `int` range is a known edge case:
 `Ack.fromJsonSchema` can accept it as an integral `double`, while a typed
-`Ack.integer()` model cannot represent it as an `int`. String length bounds also
-differ for astral Unicode characters (code points in the importer versus UTF-16
-units in the fluent schema). Set `model_mode: validated` when these edge cases
-matter; typed output follows the fluent `Ack.integer()` and `Ack.string()`
-semantics.
+`Ack.integer()` model cannot represent it as an `int`. Set
+`model_mode: validated` when that numeric edge case matters. String length
+bounds count Unicode code points in both typed output and imported schemas.
 
 ## Schema-first usage
 
-```dart
+```dart compile=model
 import 'package:ack/ack.dart';
 
 part 'user_schema.g.dart';
@@ -109,7 +120,7 @@ final userSchema = Ack.object({
 Run `dart run build_runner build`. A declaration ending in `Schema` loses that
 suffix, so `userSchema` generates `User`:
 
-```dart
+```dart compile=readme-user-parse
 void main() {
   final user = User.parse({
     'name': 'Ada',
@@ -124,7 +135,7 @@ void main() {
 `User.schema` is the model-valued schema: it parses input into `User` and
 encodes a `User` back, so it composes like any other Ack schema:
 
-```dart
+```dart compile=readme-user-list
 final users = Ack.list(User.schema).parse(json)!; // List<User>
 ```
 
@@ -147,7 +158,7 @@ names must be unchanged UpperCamelCase identifiers.
 In a class-first library, keep the model in source (using a standard or Dart 3.13+
 primary constructor) and apply the generated mixin:
 
-```dart
+```dart compile=model
 import 'package:ack/ack.dart';
 
 part 'account.g.dart';
@@ -163,7 +174,7 @@ final class const Account({@HasMinLength(2) required final String name})
 After generation, `Account.schema`, the public `AccountSchema` facade, and model
 JSON methods all use the same Ack codec boundary:
 
-```dart
+```dart compile=readme-account
 void main() {
   final account = Account.fromJson({'name': 'Ada'});
   print(account.toJson());
@@ -178,7 +189,7 @@ A field whose values are native JSON needs no wrapper. `Ack.any()` and an
 booleans, `Ack.any()`, inline objects, and lists, maps, unions, or lazy schemas
 of those) become `Object` fields, including as list items and map values:
 
-```dart
+```dart compile=readme-answer
 final answerValue = Ack.anyOf([
   Ack.string(), Ack.number(), Ack.list(Ack.string()),
 ]);
@@ -292,7 +303,7 @@ wrap such a schema as a value model.
 
 Every annotated library declares a single `.g.dart` part:
 
-```dart
+```dart compile=part-directive
 part 'account.g.dart';
 ```
 

@@ -2,6 +2,39 @@ import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
 void main() {
+  group('refined object shape operations', () {
+    final plain = Ack.object({
+      'password': Ack.string(),
+      'confirm': Ack.string(),
+    });
+    final refined = plain.refine(
+      (value) => value['password'] == value['confirm'],
+      message: 'Passwords must match.',
+    );
+
+    for (final (operation, apply) in <(String, ObjectSchema Function())>[
+      ('pick', () => refined.pick(['password'])),
+      ('omit', () => refined.omit(['confirm'])),
+      ('partial', refined.partial),
+      ('extend', () => refined.extend({'hint': Ack.string()})),
+      ('merge receiver', () => refined.merge(plain)),
+      ('merge argument', () => plain.merge(refined)),
+    ]) {
+      test('$operation requires refinement after shaping', () {
+        expect(
+          apply,
+          throwsA(
+            isA<ArgumentError>().having(
+              (error) => error.message,
+              'message',
+              contains('Refine after shaping'),
+            ),
+          ),
+        );
+      });
+    }
+  });
+
   group('ObjectSchemaExtensions', () {
     final userSchema = Ack.object({
       'name': Ack.string(),

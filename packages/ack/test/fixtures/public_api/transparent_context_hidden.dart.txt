@@ -1,0 +1,35 @@
+import 'package:ack/ack.dart';
+
+SchemaContext makeContext() => SchemaContext(
+  name: 'item',
+  schema: Ack.string(),
+  value: 'value',
+  omitPathSegment: true,
+);
+
+void checkChild(SchemaContext root) {
+  root.createChild(
+    name: 'child',
+    schema: Ack.string(),
+    value: 'value',
+    omitPathSegment: true,
+  );
+}
+
+void checkGetter(SchemaContext root) {
+  print(root.omitPathSegment);
+  print(root.isTransparent);
+  SchemaContext.transparent(
+    name: 'wrapper',
+    schema: Ack.string(),
+    value: 'value',
+    parent: root,
+    operation: SchemaOperation.parse,
+  );
+}
+
+void main() {
+  final root = makeContext();
+  checkChild(root);
+  checkGetter(root);
+}

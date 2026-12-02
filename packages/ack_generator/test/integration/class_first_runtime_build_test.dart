@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 import 'helpers/presence_matrix.dart';
+import 'offline_build_versions.dart';
 
 Future<ProcessResult> _run(Directory directory, List<String> arguments) =>
     Process.run('dart', arguments, workingDirectory: directory.path);
@@ -109,7 +110,7 @@ dependencies:
 dev_dependencies:
   ack_generator:
     path: ${p.join(projectRoot.path, 'packages', 'ack_generator')}
-  build_runner: ^2.15.0
+$offlineBuildVersions
   json_serializable: ^6.14.1
   # json_serializable 6.14.1 does not compile against source_helper 1.4.0.
   # 6.15.1 fixes that and requires Dart 3.12.
@@ -473,6 +474,19 @@ final class DollarNames with _$DollarNamesAck {
 }
 
 @Schemable()
+final class ScopedFields with _$ScopedFieldsAck {
+  const ScopedFields({
+    required this.other,
+    required this.value,
+    required this.model,
+  });
+
+  final String other;
+  final int value;
+  final bool model;
+}
+
+@Schemable()
 final class OptionalCollections with _$OptionalCollectionsAck {
   const OptionalCollections({this.headers, this.aliases, this.tags});
 
@@ -484,12 +498,14 @@ final class OptionalCollections with _$OptionalCollectionsAck {
 @Schemable(discriminatorKey: 'type')
 sealed class Pet with _$PetAck {
   const Pet({required this.id});
+  static final schema = PetSchema.schema;
   final String id;
 }
 
-@Schemable(discriminatorValue: 'cat')
+@Schemable(discriminatorValue: 'cat', schemaName: 'PetCatSchema')
 final class Cat extends Pet with _$CatAck {
   const Cat({required super.id, required this.lives});
+  static get schema => PetCatSchema.schema;
   final int lives;
 }
 
@@ -513,6 +529,26 @@ final class Rabbit extends Animal with _$RabbitAck {
 final class BabyRabbit extends Rabbit with _$BabyRabbitAck {
   const BabyRabbit({required super.id, required super.lives, this.note});
   final String? note;
+}
+
+@Schemable(discriminatorKey: 'kind')
+sealed class NamedAnimal with _$NamedAnimalAck {
+  const NamedAnimal({this.name = defaultName});
+  static const defaultName = 'animal';
+  final String name;
+}
+
+final class NamedDog extends NamedAnimal with _$NamedDogAck {
+  const NamedDog({super.name});
+}
+
+final class NamedPuppy extends NamedDog with _$NamedPuppyAck {
+  const NamedPuppy({super.name});
+}
+
+final class NamedCat extends NamedAnimal with _$NamedCatAck {
+  const NamedCat({super.name = defaultName});
+  static const defaultName = 'cat';
 }
 
 @Schemable()
@@ -825,8 +861,10 @@ void main() {
     }
   });
 
-  test('constructor defaults retain their original runtime constraints', () {
-    expect(InvalidDefaultSchema.safeParse({}).isFail, isTrue);
+  test('generated defaults retain their runtime constraints when resolved', () {
+    final parse = InvalidDefaultSchema.safeParse({});
+    expect(parse.isFail, isTrue);
+    expect(parse.getError().toString(), contains('Too short. Minimum 5 characters, got 1.'));
     expect(InvalidDefaultSchema.safeEncode(InvalidDefault()).isFail, isTrue);
   });
 
@@ -1155,6 +1193,15 @@ void main() {
     expect(names.toString(), r'DollarNames($id: a, cost$usd: 2)');
   });
 
+  test('class-first fields named other, value, and model round-trip', () {
+    const json = {'other': 'text', 'value': 4, 'model': true};
+    final fields = ScopedFieldsSchema.parse(json);
+    expect(fields, const ScopedFields(other: 'text', value: 4, model: true));
+    expect(fields.toJson(), json);
+    expect(fields.copyWith(value: 7).toJson(), {...json, 'value': 7});
+    expect(fields.toString(), 'ScopedFields(other: text, value: 4, model: true)');
+  });
+
   test('optional collections round-trip through null-aware bridges', () {
     final empty = OptionalCollectionsSchema.parse({});
     expect(empty.headers, isNull);
@@ -1182,9 +1229,19 @@ void main() {
     expect(dog, isA<Dog>());
     expect(dog.toJson(), {'type': 'Dog', 'id': 'd1', 'breed': 'lab'});
     expect((cat as Cat).copyWith(lives: 8).id, 'c1');
-    final direct = CatSchema.parse({'id': 'c2', 'lives': 7});
+    final direct = PetCatSchema.parse({'id': 'c2', 'lives': 7});
     expect(direct.toJson(), {'type': 'cat', 'id': 'c2', 'lives': 7});
     expect(PetSchema.safeParse({'id': 'c2', 'lives': 7}).isFail, isTrue);
+  });
+
+  test('super parameters use the default from their declaring constructor', () {
+    expect(NamedDogSchema.parse({}).name, 'animal');
+    expect(NamedPuppySchema.parse({}).name, 'animal');
+    expect(NamedCatSchema.parse({}).name, 'cat');
+    expect(NamedAnimalSchema.parse({'kind': 'NamedPuppy'}).toJson(), {
+      'kind': 'NamedPuppy',
+      'name': 'animal',
+    });
   });
 
   test('explicit descriptions and tags describe class-first object schemas', () {

@@ -38,7 +38,7 @@ final class Schemable {
     this.name,
     this.schemaName,
     this.description,
-    this.caseStyle = AckCaseStyle.none,
+    this.caseStyle,
     this.discriminatorKey,
     this.discriminatorValue,
     this.unknownProperties = AckUnknownPropertyPolicy.reject,
@@ -59,7 +59,11 @@ final class Schemable {
   final String? description;
 
   /// JSON field-name style for a class declaration.
-  final AckCaseStyle caseStyle;
+  ///
+  /// A null style inherits the base style for a sealed union branch and uses
+  /// [AckCaseStyle.none] elsewhere. Set [AckCaseStyle.none] explicitly to keep
+  /// a branch's Dart field names as-is.
+  final AckCaseStyle? caseStyle;
 
   /// Discriminator key for a sealed class declaration.
   final String? discriminatorKey;

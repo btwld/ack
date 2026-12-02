@@ -7,7 +7,6 @@ part of 'class_first_models.dart';
 // **************************************************************************
 
 // ignore_for_file: type=lint
-// ignore_for_file: invalid_use_of_internal_member
 // coverage:ignore-file
 
 final _catObject = Ack.object({
@@ -67,8 +66,8 @@ abstract final class CatSchema {
       AckSchemaModelExtension(_catSchema).toSchemaModel();
 }
 
-Cat _$CatFromRuntime(Map<String, Object?> value) =>
-    Cat(id: value['id'] as String, lives: value['lives'] as int);
+Cat _$CatFromRuntime(Map<String, Object?> $ackValue) =>
+    Cat(id: $ackValue['id'] as String, lives: $ackValue['lives'] as int);
 
 Map<String, Object?> _$CatToRuntime(Cat model) => <String, Object?>{
   'id': model.id,
@@ -102,9 +101,7 @@ mixin _$CatAck {
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    if (other is! Cat || runtimeType != other.runtimeType) {
-      return false;
-    }
+    if (other is! Cat || runtimeType != other.runtimeType) return false;
     final self = this as Cat;
     return deepEquals(self.id, other.id) && deepEquals(self.lives, other.lives);
   }
@@ -195,8 +192,8 @@ abstract final class DogSchema {
       AckSchemaModelExtension(_dogSchema).toSchemaModel();
 }
 
-Dog _$DogFromRuntime(Map<String, Object?> value) =>
-    Dog(id: value['id'] as String, breed: value['breed'] as String);
+Dog _$DogFromRuntime(Map<String, Object?> $ackValue) =>
+    Dog(id: $ackValue['id'] as String, breed: $ackValue['breed'] as String);
 
 Map<String, Object?> _$DogToRuntime(Dog model) => <String, Object?>{
   'id': model.id,
@@ -230,9 +227,7 @@ mixin _$DogAck {
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    if (other is! Dog || runtimeType != other.runtimeType) {
-      return false;
-    }
+    if (other is! Dog || runtimeType != other.runtimeType) return false;
     final self = this as Dog;
     return deepEquals(self.id, other.id) && deepEquals(self.breed, other.breed);
   }
@@ -277,7 +272,10 @@ final _petSchema = _petObject
       decode: (value) => switch (value['type']) {
         'cat' => _$CatFromRuntime(value),
         'Dog' => _$DogFromRuntime(value),
-        final unknown => throw StateError('Unknown type: $unknown'),
+        final unknown => throw StateError(
+          'Unknown type: '
+          '$unknown',
+        ),
       },
       encode: (model) => switch (model) {
         Cat() => _$CatToRuntime(model),
@@ -371,11 +369,11 @@ abstract final class AccountSchema {
   ///
   /// Throws an `AckException` when validation fails.
   static Account parse(Object? value, {String? debugName}) =>
-      _accountSchema.parse(value, debugName: debugName)!;
+      Account.schema.parse(value, debugName: debugName)!;
 
   /// Validates [value] and returns the model or the validation failure.
   static SchemaResult<Account> safeParse(Object? value, {String? debugName}) =>
-      _accountSchema.safeParse(value, debugName: debugName);
+      Account.schema.safeParse(value, debugName: debugName);
 
   /// Validates decoded [json] and creates the model.
   ///
@@ -386,14 +384,14 @@ abstract final class AccountSchema {
   ///
   /// Throws an `AckException` when validation fails.
   static Map<String, Object?> encode(Account value, {String? debugName}) =>
-      _accountSchema.encode(value, debugName: debugName)!;
+      Account.schema.encode(value, debugName: debugName)!;
 
   /// Validates [value] and encodes it as a JSON map, returning the validation
   /// failure instead of throwing.
   static SchemaResult<Map<String, Object?>> safeEncode(
     Account value, {
     String? debugName,
-  }) => _accountSchema.safeEncode(value, debugName: debugName);
+  }) => Account.schema.safeEncode(value, debugName: debugName);
 
   /// The JSON Schema that describes [Account].
   static Map<String, Object?> toJsonSchema() => _accountSchema.toJsonSchema();
@@ -403,10 +401,10 @@ abstract final class AccountSchema {
       AckSchemaModelExtension(_accountSchema).toSchemaModel();
 }
 
-Account _$AccountFromRuntime(Map<String, Object?> value) => Account(
-  displayName: value['display_name'] as String,
-  website: value['website'] as Uri?,
-  role: value['role'] as String? ?? 'member',
+Account _$AccountFromRuntime(Map<String, Object?> $ackValue) => Account(
+  displayName: $ackValue['display_name'] as String,
+  website: $ackValue['website'] as Uri?,
+  role: $ackValue['role'] as String? ?? 'member',
 );
 
 Map<String, Object?> _$AccountToRuntime(Account model) => <String, Object?>{
@@ -457,9 +455,7 @@ mixin _$AccountAck {
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    if (other is! Account || runtimeType != other.runtimeType) {
-      return false;
-    }
+    if (other is! Account || runtimeType != other.runtimeType) return false;
     final self = this as Account;
     return deepEquals(self.displayName, other.displayName) &&
         deepEquals(self.website, other.website) &&

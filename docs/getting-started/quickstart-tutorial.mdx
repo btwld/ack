@@ -12,7 +12,7 @@ This tutorial validates a Dart map — the kind you get from `jsonDecode()` of a
 
 Describe the shape you expect. Fields are required unless you mark them `.optional()`.
 
-```dart
+```dart compile=quickstart-schema
 import 'package:ack/ack.dart';
 
 final userSchema = Ack.object({
@@ -30,14 +30,14 @@ Call `safeParse()` with the data you received — for example
 failures stay in normal control flow instead of throwing. For callback,
 transform, and codec failure semantics, see [Error Handling](../core-concepts/error-handling.mdx).
 
-```dart
+```dart compile=quickstart-parse
 final result = userSchema.safeParse({'name': 'Alice', 'age': 30});
 
 if (result.isOk) {
   final user = result.getOrThrow();       // validated Map<String, Object?>
   print('Valid: $user');
 } else {
-  print('Invalid: ${result.getError()}'); // structured error with a path
+  print(result.getError()); // e.g. #/age: Expected integer, got string
 }
 ```
 
@@ -66,8 +66,7 @@ void checkResult(SchemaResult result) {
   if (result.isOk) {
     print('OK:     ${result.getOrThrow()}');
   } else {
-    final error = result.getError();
-    print('FAILED at ${error.path}: ${error.message}'); // path is a JSON Pointer
+    print(result.getError()); // one path: message line per failure
   }
 }
 ```

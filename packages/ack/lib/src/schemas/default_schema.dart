@@ -15,45 +15,38 @@ final class DefaultSchema<Boundary extends Object, Runtime extends Object>
         WrapperSchema<Boundary, Runtime, DefaultSchema<Boundary, Runtime>> {
   @override
   final AckSchema<Boundary, Runtime> inner;
-  final Runtime defaultValue;
+
+  final _DefaultResolution<Runtime> _default;
+
+  /// The configured default snapshot, before runtime validation or normalization.
+  Runtime get defaultValue => _default.snapshot.read() as Runtime;
 
   DefaultSchema({
     required this.inner,
-    required this.defaultValue,
+    required Runtime defaultValue,
     super.isNullable,
     super.isOptional,
     super.description,
-  });
+  }) : _default = _DefaultResolution(
+         copyDefaultCollections(defaultValue),
+         inner,
+       );
 
-  /// Resolves and validates this schema's runtime default value.
-  ///
-  /// Defaults are runtime values rather than boundary values, so callers that
-  /// need a default should use this method instead of parsing `null`.
+  DefaultSchema._({
+    required this.inner,
+    required _DefaultResolution<Runtime> resolution,
+    super.isNullable,
+    super.isOptional,
+    super.description,
+  }) : _default = resolution;
+
+  @override
+  DefaultSchema<Boundary, Runtime> get parseDefault => this;
+
+  /// Resolves and caches runtime validation without passing through a decoder.
   @internal
-  SchemaResult<Runtime> resolveDefaultWithContext(SchemaContext context) {
-    // Defaults are runtime values, not boundary values, so validate via the
-    // runtime path. Reject collection defaults when neither the snapshot nor
-    // the inner schema can detach the value while preserving its runtime type.
-    final cloned = deepUnmodifiableCopy(defaultValue);
-    final clonedSafely = cloned is Runtime && !identical(cloned, defaultValue);
-    final effective = cloned is Runtime ? cloned : defaultValue;
-    final result = inner.validateRuntimeWithContext(effective, context);
-    if (result.isOk &&
-        !clonedSafely &&
-        (defaultValue is List || defaultValue is Map || defaultValue is Set) &&
-        identical(result.getOrNull(), defaultValue)) {
-      return SchemaResult.fail(
-        SchemaValidationError(
-          message:
-              'Default collection value for $runtimeType could not be '
-              'cloned safely as $Runtime.',
-          context: context,
-        ),
-      );
-    }
-
-    return result;
-  }
+  SchemaResult<Runtime> resolveDefaultWithContext(SchemaContext context) =>
+      _default.resolve(context);
 
   @override
   @protected
@@ -77,7 +70,7 @@ final class DefaultSchema<Boundary extends Object, Runtime extends Object>
   @override
   @protected
   SchemaResult<Boundary> encodeWithContext(
-    Runtime value,
+    Object value,
     SchemaContext context,
   ) {
     return inner.encodeWithContext(value, context);
@@ -85,9 +78,10 @@ final class DefaultSchema<Boundary extends Object, Runtime extends Object>
 
   @override
   DefaultSchema<Boundary, Runtime> copyWithInner(AnyAckSchema newInner) {
-    return DefaultSchema(
-      inner: newInner as AckSchema<Boundary, Runtime>,
-      defaultValue: defaultValue,
+    final replacement = newInner as AckSchema<Boundary, Runtime>;
+    return DefaultSchema._(
+      inner: replacement,
+      resolution: _default,
       isNullable: super.isNullable,
       isOptional: super.isOptional,
       description: description,
@@ -109,9 +103,11 @@ final class DefaultSchema<Boundary extends Object, Runtime extends Object>
             refinements: refinements,
           );
 
-    return DefaultSchema(
+    return DefaultSchema._(
       inner: updatedInner,
-      defaultValue: defaultValue,
+      resolution: identical(inner, updatedInner)
+          ? _default
+          : _DefaultResolution(_default.snapshot, updatedInner),
       isNullable: isNullable ?? super.isNullable,
       isOptional: isOptional ?? super.isOptional,
       description: description ?? this.description,
@@ -123,11 +119,9 @@ final class DefaultSchema<Boundary extends Object, Runtime extends Object>
     if (identical(this, other)) return true;
     if (other is! DefaultSchema<Boundary, Runtime>) return false;
 
-    return inner == other.inner &&
-        defaultValue == other.defaultValue &&
-        isNullable == other.isNullable &&
-        isOptional == other.isOptional &&
-        description == other.description;
+    return baseFieldsEqual(other) &&
+        inner == other.inner &&
+        deepEquals(_default.snapshot.value, other._default.snapshot.value);
   }
 
   @override
@@ -155,6 +149,38 @@ final class DefaultSchema<Boundary extends Object, Runtime extends Object>
   List<Refinement<Runtime>> get refinements => inner.refinements;
 
   @override
-  int get hashCode =>
-      Object.hash(inner, defaultValue, isNullable, isOptional, description);
+  int get hashCode => Object.hash(
+    baseFieldsHashCode,
+    inner,
+    deepHashCode(_default.snapshot.value),
+  );
+}
+
+/// Keeps validation independent of the property path that first needs a default.
+final class _DefaultResolution<Runtime extends Object> {
+  _DefaultResolution(this.snapshot, this.schema);
+
+  final DefaultCollectionSnapshot snapshot;
+  final AckSchema<dynamic, Runtime> schema;
+  late final DefaultCollectionSnapshot _validationInput = snapshot.detached();
+  late final SchemaContext _context = schema._createRootContext(
+    _validationInput.value,
+    operation: SchemaOperation.parse,
+  );
+  late final SchemaResult<Runtime> _result = schema.validateRuntimeWithContext(
+    _context.value,
+    _context,
+  );
+
+  late final bool _copyResult = _validationInput.sharesMutableCollections(
+    _result.getOrNull(),
+  );
+
+  SchemaResult<Runtime> resolve(SchemaContext context) => _result.match(
+    onOk: (value) => SchemaResult.ok(
+      _copyResult ? copyDefaultCollections(value).value as Runtime? : value,
+    ),
+    onFail: (error) =>
+        SchemaResult.fail(rebaseSchemaError(error, _context, context)),
+  );
 }

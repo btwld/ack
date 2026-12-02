@@ -14,12 +14,12 @@ Fields in [`Ack.object`](./schemas.mdx#object) are required and non-nullable by
 default. Use `.optional()` when a field may be omitted, `.nullable()` when a
 present field may be `null`, or both when either state is valid.
 
-```dart
+```dart compile=body
 Ack.object({
   'id': Ack.integer(),
   'nickname': Ack.string().optional(),
   'middleName': Ack.string().nullable(),
-  'avatarUrl': Ack.string().url().optional().nullable(),
+  'avatarUrl': Ack.string().uri().optional().nullable(),
 });
 ```
 
@@ -30,7 +30,7 @@ presence and nullability matrix.
 
 Control how extra fields are handled with the `additionalProperties` parameter in [`Ack.object`](./schemas.mdx#object).
 
-```dart
+```dart compile=body
 // Reject extra properties (default)
 Ack.object({'id': Ack.integer()});
 // or explicitly:
@@ -47,20 +47,22 @@ new response fields while still validating every field your application uses.
 ### Default values
 
 Use `.withDefault(value)` when a missing object field should receive a runtime
-value during parsing. The default must satisfy the schema's runtime type and
-constraints, and it exports as the JSON Schema `default`. A present `null` is a
+value during parsing. Ack validates the runtime default the first time it is
+resolved and caches the result. An invalid default fails validation when used.
+A valid default with a JSON-safe encoded representation exports as the JSON
+Schema `default`. A present `null` is a
 value, not a missing key: it fails unless the field is also nullable, in which
 case `.nullable().withDefault(value)` parses it as the default too. Parsing
 `null` with a `withDefault` schema directly returns the default.
 
-```dart
+```dart compile=settings
 final settingsSchema = Ack.object({
   'theme': Ack.enumString(['light', 'dark']).withDefault('light'),
   'pageSize': Ack.integer().min(1).max(100).withDefault(20),
 });
 ```
 
-```dart
+```dart compile=use-settings
 settingsSchema.parse({});                  // {'theme': 'light', 'pageSize': 20}
 settingsSchema.safeParse({'theme': null}); // fails: theme is not nullable
 ```
@@ -70,6 +72,29 @@ During object encoding, both a missing defaulted field and a field holding
 field without a default still encodes as `null`. These default/null rules are
 breaking changes in 2.0.0-beta.2.
 
+For a non-nullable schema such as `Ack.string().withDefault('x')`:
+
+| Position | Parse `null` | Encode `null` |
+| --- | --- | --- |
+| Root | Returns `'x'` | Fails |
+| Object field | Fails. An omitted key returns `'x'`. | Encodes `'x'` |
+| `Ack.map` value | Returns `'x'` | Fails |
+
+A `transform()` or `codec()` applied after `withDefault()` receives that
+default as input. For example, an omitted object field declared as
+`Ack.string().withDefault('5').transform(int.parse)` parses as the integer
+`5`. During object encoding, a codec also decodes then encodes its input
+default for an omitted or null field. For an optional one-way transform,
+encoding leaves an omitted field absent. A nullable one-way transform
+encodes explicit `null` as `null`.
+
+Ack takes a detached snapshot of collection defaults when you call
+`withDefault`. `DefaultSchema.defaultValue` reads that snapshot before
+validation. A resolved default keeps the typed, unmodifiable collections
+produced by its runtime schema. Opaque collection types that require a
+mutable copy receive a fresh copy each time. Collection defaults compare
+by contents in schema equality.
+
 Defaults change the parsed result; `.optional()` only changes whether an object
 field is required.
 
@@ -78,7 +103,7 @@ field is required.
 Attach a description with `.describe()` when the schema is also used for JSON
 Schema export or adapter packages.
 
-```dart
+```dart compile=library
 final userIdSchema = Ack.string()
     .uuid()
     .describe('Stable identifier for a user account');
@@ -91,7 +116,7 @@ such as `.matches()`, can replace that message inline. Use `.constrain()` to
 provide a message for a reusable custom constraint. See [Custom error
 messages](./error-handling.mdx#custom-error-messages).
 
-```dart
+```dart compile=library
 final usernameSchema = Ack.string().matches(
   r'^[a-z0-9_]+$',
   message: 'Use lowercase letters, numbers, and underscores only.',

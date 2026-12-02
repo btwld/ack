@@ -46,7 +46,7 @@ final class BooleanSchema extends AckSchema<bool, bool>
       isNullable: isNullable ?? this.isNullable,
       isOptional: isOptional ?? this.isOptional,
       description: description ?? this.description,
-      constraints: constraints ?? this.constraints,
+      constraints: _constraintsForCopy(constraints),
       refinements: refinements ?? this.refinements,
     );
   }

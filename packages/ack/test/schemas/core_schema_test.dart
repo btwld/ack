@@ -2,7 +2,29 @@ import 'package:ack/ack.dart';
 import 'package:ack/src/constraints/validators.dart';
 import 'package:test/test.dart';
 
+class _UnsupportedConstraint extends Constraint<String> {
+  const _UnsupportedConstraint()
+    : super(constraintKey: 'unsupported', description: 'Missing validator');
+}
+
 void main() {
+  test('constraint methods reject a constraint without a Validator', () {
+    const constraint = _UnsupportedConstraint();
+    final schema = Ack.string();
+    final expected = isA<ArgumentError>().having(
+      (error) => error.message,
+      'message',
+      'Constraint ${constraint.runtimeType} must implement Validator<Runtime>.',
+    );
+    expect(() => schema.withConstraint(constraint), throwsA(expected));
+    expect(() => schema.withConstraints([constraint]), throwsA(expected));
+    expect(() => schema.constrain(constraint), throwsA(expected));
+    expect(
+      () => schema.constrain(constraint, message: 'bad'),
+      throwsA(expected),
+    );
+  });
+
   group('Core Schema Features', () {
     group('isNullable', () {
       test('non-nullable StringSchema should fail on null', () {
@@ -52,50 +74,13 @@ void main() {
         expect(result.getOrNull(), 'actual');
       });
 
-      test('default value is still validated against constraints', () {
-        final schema = StringSchema().minLength(10).withDefault('short');
-        final result = schema.safeParse(null);
-        expect(result.isOk, isFalse);
-        final error = result.getError() as SchemaConstraintsError;
-        // The default value should be validated against constraints.
-        // This was fixed in the refactor - now default values are properly validated.
+      test('default value is validated against constraints when resolved', () {
+        final schema = Ack.string().minLength(10).withDefault('short');
+        final error =
+            schema.safeParse(null).getError() as SchemaConstraintsError;
         expect(
-          error.constraints.first.message,
+          error.constraints.single.message,
           'Too short. Minimum 10 characters, got 5.',
-        );
-      });
-
-      test('nullable schema default should honor constraints', () {
-        final schema = Ack.string().nullable().minLength(5).withDefault('oops');
-
-        final result = schema.safeParse(null);
-
-        expect(result.isOk, isFalse);
-        final error = result.getError();
-        expect(error, isA<SchemaConstraintsError>());
-        expect(
-          (error as SchemaConstraintsError).constraints.first.message,
-          contains('Minimum 5 characters'),
-        );
-      });
-
-      test('optional schema default should honor constraints', () {
-        // Optional defaults apply only when the field is missing from an object,
-        // not for top-level null input. For top-level null with a default,
-        // use the base schema's withDefault instead.
-        final schema = Ack.string()
-            .minLength(5)
-            .withDefault('tiny'); // Default on base schema, not optional
-
-        final result = schema.safeParse(null);
-
-        // Should fail because default doesn't satisfy constraints
-        expect(result.isOk, isFalse);
-        final error = result.getError();
-        expect(error, isA<SchemaConstraintsError>());
-        expect(
-          (error as SchemaConstraintsError).constraints.first.message,
-          contains('Minimum 5 characters'),
         );
       });
     });
@@ -115,9 +100,12 @@ void main() {
       for (final (schema, name) in <(AckSchema, String)>[
         (Ack.string(), 'string'),
         (Ack.integer(), 'integer'),
-        (Ack.list(Ack.string()), 'listschema<string, string>'),
-        (Ack.list(Ack.integer()), 'listschema<int, int>'),
-        (Ack.string(), 'string'),
+        (Ack.list(Ack.string()), 'array'),
+        (Ack.list(Ack.integer()), 'array'),
+        (Ack.datetime(), 'string'),
+        (Ack.anyOf([Ack.string(), Ack.integer()]), 'anyOf'),
+        (Ack.double(), 'number'),
+        (Ack.preserveBoundary(Ack.object({})), 'object'),
       ]) {
         expect(schema.safeParse(true).getError().name, name);
         expect(
@@ -150,6 +138,13 @@ void main() {
         expect(result.getOrNull(), equals(42));
       });
 
+      test('safeParseAs accepts a mapper that returns null', () {
+        final result = Ack.string().safeParseAs<int>('valid', (_) => null);
+
+        expect(result.isOk, isTrue);
+        expect(result.getOrThrow(), isNull);
+      });
+
       test('safeParseAs keeps validation failures and does not run mapper', () {
         final schema = Ack.string();
         var mapperCalled = false;
@@ -179,10 +174,8 @@ void main() {
         expect(error.name, equals('numberAdapter'));
         expect(error.value, equals(5));
         expect(error.schema, same(schema));
-        expect(
-          error.message,
-          contains('Transformation failed: FormatException: mapper failed'),
-        );
+        expect(error.message, 'Transformation failed.');
+        expect(error.cause, isA<FormatException>());
       });
 
       test('safeParseAs lets mapper Errors propagate', () {

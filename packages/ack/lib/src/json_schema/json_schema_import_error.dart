@@ -54,6 +54,17 @@ final class JsonSchemaValidationError extends SchemaValidationError {
   /// the root schema is `false`.
   final String keywordLocation;
 
+  @internal
+  JsonSchemaValidationError withContext(SchemaContext context) =>
+      JsonSchemaValidationError._(
+        message: message,
+        context: context,
+        keyword: keyword,
+        documentUri: documentUri,
+        pointer: pointer,
+        keywordLocation: keywordLocation,
+      );
+
   @override
   Map<String, Object?> toMap() => {
     ...super.toMap(),

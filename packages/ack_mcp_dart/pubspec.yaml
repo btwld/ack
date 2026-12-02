@@ -5,6 +5,7 @@ repository: https://github.com/btwld/ack
 issue_tracker: https://github.com/btwld/ack/issues
 resolution: workspace
 topics:
+  - mcp
   - json-schema
   - schema
   - validation

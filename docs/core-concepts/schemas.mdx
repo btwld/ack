@@ -4,7 +4,7 @@ title: Schemas
 
 A schema describes the shape your data should have. You build one with the `Ack` factory, then validate input against it. This page tours every schema type and how to compose them.
 
-```dart
+```dart compile=body
 import 'package:ack/ack.dart';
 
 // Define schema
@@ -22,18 +22,26 @@ final result = userSchema.safeParse({
 });
 
 if (result.isOk) {
-  final validData = result.getOrThrow();
+  final validData = result.getOrThrow()!;
   print('Valid: ${validData['name']}');
 } else {
   print('Error: ${result.getError()}');
 }
 ```
 
+Parse and encode allow up to 100 nested collections along each path they
+traverse, including the outermost collection. A depth violation reports a
+`max_collection_depth` constraint failure at the offending path. Recursive
+`Ack.lazy` calls count toward the lazy schema's own `maxDepth` and restart
+the collection limit. A single recursive reference can traverse up to
+`maxDepth * 100` nested collections through its invocations. The Dart call
+stack can overflow before either configured limit is reached.
+
 ## Schema types
 
 ### String
 
-```dart
+```dart compile=library
 // Basic string — primitives are strict by default and reject non-string values
 final nameSchema = Ack.string();
 
@@ -47,7 +55,7 @@ final usernameSchema = Ack.string()
 final emailSchema = Ack.string().email();
 
 // URL validation
-final websiteSchema = Ack.string().url();
+final websiteSchema = Ack.string().uri();
 
 // Date/datetime strings
 final dateSchema = Ack.string().date(); // YYYY-MM-DD
@@ -75,7 +83,7 @@ can be represented exactly as `double` and normalizes them to `double`.
 an integer schema when values must remain exact in JavaScript's portable integer
 range. All numeric schemas reject `NaN` and infinities.
 
-```dart
+```dart compile=library
 // Integer validation (42 and 42.0 both parse to int)
 final ageSchema = Ack.integer()
   .min(0)
@@ -96,20 +104,20 @@ final debtSchema = Ack.double().negative(); // < 0
 
 ### Boolean
 
-```dart
+```dart compile=library
 final isActiveSchema = Ack.boolean();
 ```
 
 ### List
 
-```dart
+```dart compile=library
 // List of strings
 final tagsSchema = Ack.list(Ack.string());
 
 // With constraints
 final itemsSchema = Ack.list(Ack.string())
-  .minLength(1)
-  .maxLength(10)
+  .minItems(1)
+  .maxItems(10)
   .unique();
 
 // List of objects
@@ -123,7 +131,7 @@ final usersSchema = Ack.list(Ack.object({
 
 The most common schema type for structured data:
 
-```dart
+```dart compile=library
 final userSchema = Ack.object({
   'name': Ack.string(),
   'age': Ack.integer().min(0),
@@ -133,7 +141,7 @@ final userSchema = Ack.object({
 
 **Nested objects:**
 
-```dart
+```dart compile=nested-object
 final userSchema = Ack.object({
   'name': Ack.string(),
   'address': Ack.object({
@@ -146,11 +154,11 @@ final userSchema = Ack.object({
 
 **Working with validated data:**
 
-```dart
+```dart compile=read-nested-object
 final result = userSchema.safeParse(data);
 
 if (result.isOk) {
-  final validData = result.getOrThrow();
+  final validData = result.getOrThrow()!;
 
   // Type cast when accessing
   final name = validData['name'] as String;
@@ -163,7 +171,7 @@ if (result.isOk) {
 
 Validate against multiple possible schemas:
 
-```dart
+```dart compile=library
 // String or integer — primitive branches are strict, so the union won't
 // silently coerce one into the other.
 final idSchema = Ack.anyOf([
@@ -193,7 +201,7 @@ parse/export boundaries. Branch schemas usually omit the discriminator field.
 
 Use `Ack.lazy(...)` when a schema needs to refer to itself:
 
-```dart
+```dart compile=body
 late final ObjectSchema categorySchema;
 
 categorySchema = Ack.object({
@@ -215,7 +223,7 @@ represented by `$ref`, exported schema models warn that it was omitted.
 
 Accepts any non-null JSON-safe value without validation (use sparingly):
 
-```dart
+```dart compile=library
 final flexibleSchema = Ack.object({
   'id': Ack.string(),
   'metadata': Ack.any(), // Any non-null JSON-safe value accepted
@@ -229,7 +237,7 @@ Use `Ack.any().nullable()` to also accept `null`.
 Use `Ack.map(...)` for a JSON object with arbitrary string keys whose values
 all share one schema:
 
-```dart
+```dart compile=library
 final settingsSchema = Ack.object({
   'scores': Ack.map(Ack.integer().min(0)), // string keys, int values
   'metadata': Ack.map(Ack.any().nullable()), // a JsonMap
@@ -243,54 +251,54 @@ Map values may be `null` only when the value schema is nullable. Use
 
 **`.nullable()`** — Field must be present but can be `null`:
 
-```dart
+```dart compile=body
 final userSchema = Ack.object({
   'name': Ack.string(),
   'middleName': Ack.string().nullable(),
 });
 
 // ✅ Valid
-{'name': 'John', 'middleName': null}
-{'name': 'John', 'middleName': 'Robert'}
+userSchema.safeParse({'name': 'John', 'middleName': null});
+userSchema.safeParse({'name': 'John', 'middleName': 'Robert'});
 
 // ❌ Invalid - middleName missing
-{'name': 'John'}
+userSchema.safeParse({'name': 'John'});
 ```
 
 **`.optional()`** — Field can be omitted (but is still validated when present):
 
-```dart
+```dart compile=body
 final userSchema = Ack.object({
   'name': Ack.string(),
   'age': Ack.integer().optional(),
 });
 
 // ✅ Valid
-{'name': 'John'} // age omitted
-{'name': 'John', 'age': 30}
+userSchema.safeParse({'name': 'John'}); // age omitted
+userSchema.safeParse({'name': 'John', 'age': 30});
 
 // ❌ Invalid
-{'name': 'John', 'age': null} // Use .nullable() if null should be allowed
+userSchema.safeParse({'name': 'John', 'age': null}); // Use .nullable() if null should be allowed
 ```
 
 **Combining both** — Field can be missing or `null`:
 
-```dart
+```dart compile=body
 final userSchema = Ack.object({
   'name': Ack.string(),
   'bio': Ack.string().optional().nullable(),
 });
 
 // All valid:
-{'name': 'John'}
-{'name': 'John', 'bio': null}
-{'name': 'John', 'bio': 'Developer'}
+userSchema.safeParse({'name': 'John'});
+userSchema.safeParse({'name': 'John', 'bio': null});
+userSchema.safeParse({'name': 'John', 'bio': 'Developer'});
 ```
 
 **`.withDefault(value)`** — A missing field parses as `value`. A present `null`
 still fails unless the field is nullable:
 
-```dart
+```dart compile=body
 final userSchema = Ack.object({
   'role': Ack.string().withDefault('member'),
   'theme': Ack.string().nullable().withDefault('light'),
@@ -309,11 +317,17 @@ defaulted fields. Parsing a present null still requires a nullable property.
 
 ## Object schema operations
 
+Shape an object before calling `refine()`. The `pick`, `omit`, `partial`,
+`merge`, and `extend` methods throw `ArgumentError` if an operand already has
+an object-level refinement. When merging, the receiving schema determines the
+additional-property policy. Apply `strict()` or `passthrough()` to the
+result to set it explicitly.
+
 ### Extension
 
 Add or override properties:
 
-```dart
+```dart compile=library
 final baseSchema = Ack.object({
   'id': Ack.string(),
   'name': Ack.string(),
@@ -335,7 +349,7 @@ final modifiedSchema = baseSchema.extend({
 
 Select or exclude properties:
 
-```dart
+```dart compile=library
 final fullSchema = Ack.object({
   'id': Ack.string(),
   'name': Ack.string(),
@@ -355,7 +369,7 @@ final safeSchema = fullSchema.omit(['password']);
 
 Make all properties optional:
 
-```dart
+```dart compile=body
 final userSchema = Ack.object({
   'name': Ack.string(),
   'email': Ack.string().email(),
@@ -377,7 +391,7 @@ By default, objects are **strict** and reject additional properties.
 
 #### Using the constructor parameter
 
-```dart
+```dart compile=body
 // Strict mode (default) - rejects additional properties
 final strictSchema = Ack.object({
   'id': Ack.string(),
@@ -397,7 +411,7 @@ flexibleSchema.safeParse({'id': '1', 'name': 'John', 'extra': 'allowed'}); // �
 
 #### Using extension methods
 
-```dart
+```dart compile=body
 final baseSchema = Ack.object({
   'id': Ack.string(),
   'name': Ack.string(),
@@ -423,7 +437,7 @@ passthrough.safeParse({'id': '1', 'name': 'John', 'role': 'admin'}); // ✅ Pass
 
 Add custom validation logic:
 
-```dart
+```dart compile=body
 // Password confirmation
 final passwordSchema = Ack.object({
   'password': Ack.string().minLength(8),
@@ -460,7 +474,7 @@ final orderSchema = Ack.object({
 
 Transform validated data after parsing:
 
-```dart
+```dart compile=body
 // Transform to uppercase. The callback receives the non-null validated
 // runtime value; nullable handling happens on the surrounding schema.
 final upperSchema = Ack.string().transform((s) => s.toUpperCase());

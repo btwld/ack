@@ -84,13 +84,9 @@ void main() {
       expect(parsed, DateTime(2026, 1, 1));
     });
 
-    test('codec.withDefault default is validated through runtime path', () {
-      // A non-midnight default would violate the date invariant. The
-      // DefaultSchema runs it through inner.validateRuntimeWithContext on
-      // parse(null) and should fail.
+    test('codec.withDefault validates its runtime value on first use', () {
       final schema = Ack.date().withDefault(DateTime(2026, 1, 1, 12));
-      final result = schema.safeParse(null);
-      expect(result.isFail, true);
+      expect(schema.safeParse(null).isFail, isTrue);
     });
 
     test('codec.withDefault encode does not inject default', () {
@@ -99,13 +95,15 @@ void main() {
       expect(encoded, isNull);
     });
 
-    test('codec.withDefault default is omitted from JSON Schema when '
-        'it fails encoding', () {
-      // Non-midnight runtime value fails the date codec's invariant; the
-      // schema should omit the default rather than leak a runtime DateTime.
-      final schema = Ack.date().withDefault(DateTime(2026, 1, 1, 12));
-      final json = schema.toJsonSchema();
-      expect(json.containsKey('default'), false);
+    test('export omits a valid default when its encoder fails', () {
+      final schema = Ack.string()
+          .codec<int>(
+            decode: int.parse,
+            encode: (_) => throw const FormatException('cannot encode'),
+          )
+          .withDefault(7);
+      expect(schema.parse(null), 7);
+      expect(schema.toJsonSchema(), isNot(contains('default')));
     });
 
     test('codec.withDefault default IS emitted when it encodes cleanly', () {
@@ -114,26 +112,17 @@ void main() {
       expect(json['default'], '2026-01-01');
     });
 
-    test(
-      'object encode fails at child path when missing default is invalid',
-      () {
-        final schema = Ack.object({
-          'birthday': Ack.date().withDefault(DateTime(2026, 1, 1, 12)),
-        });
+    test('object encode reports the path of a default encoder failure', () {
+      final field = Ack.string()
+          .codec<int>(
+            decode: int.parse,
+            encode: (_) => throw const FormatException('cannot encode'),
+          )
+          .withDefault(7);
+      final error = Ack.object({'n': field}).safeEncode({}).getError();
 
-        final result = schema.safeEncode({});
-
-        expect(result.isFail, true);
-        final flattened = _flatten(result.getError());
-        expect(
-          flattened.any((e) => e.path == '#/birthday'),
-          true,
-          reason:
-              'Expected error at #/birthday, got: '
-              '${flattened.map((e) => e.path).join(', ')}',
-        );
-      },
-    );
+      expect(_flatten(error).map((error) => error.path), contains('#/n'));
+    });
   });
 
   group('non-string map keys', () {

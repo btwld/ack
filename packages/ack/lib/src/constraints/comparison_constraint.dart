@@ -1,10 +1,11 @@
 import 'constraint.dart';
+import 'number_safe_integer_constraint.dart';
 
 /// Type of comparison operation to perform.
-enum ComparisonType { gt, gte, lt, lte, eq, range }
+enum ComparisonType { gt, gte, lt, lte, eq }
 
 /// Categories of comparison constraints for JSON Schema mapping.
-enum _ConstraintCategory { stringLength, listItems, objectProperties, numeric }
+enum _ConstraintCategory { stringLength, listItems, numeric }
 
 /// Determines the category of a constraint based on its key.
 _ConstraintCategory _categorize(String constraintKey) {
@@ -14,9 +15,6 @@ _ConstraintCategory _categorize(String constraintKey) {
   }
   if (constraintKey.startsWith('list_')) {
     return _ConstraintCategory.listItems;
-  }
-  if (constraintKey.startsWith('object_')) {
-    return _ConstraintCategory.objectProperties;
   }
 
   return _ConstraintCategory.numeric;
@@ -45,7 +43,6 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
     with Validator<T>, JsonSchemaSpec<T> {
   final ComparisonType type;
   final num threshold;
-  final num? maxThreshold; // Required for ComparisonType.range
   final num? multipleValue; // For 'multipleOf' style checks
 
   final num Function(T) valueExtractor;
@@ -58,14 +55,10 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
     required super.description,
     required this.type,
     required this.threshold,
-    this.maxThreshold,
     this.multipleValue,
     required this.valueExtractor,
     this.customMessageBuilder,
-  }) : assert(
-         type != ComparisonType.range || maxThreshold != null,
-         'maxThreshold is required for range comparisons.',
-       );
+  });
 
   // --- Factory methods for specific use cases ---
 
@@ -74,7 +67,7 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
       ComparisonConstraint<String>(
         type: ComparisonType.gte,
         threshold: _requireNonNegative(min, 'min'),
-        valueExtractor: (s) => s.length,
+        valueExtractor: (s) => s.runes.length,
         constraintKey: 'string_min_length',
         description: 'String must be at least $min characters.',
         customMessageBuilder: (value, extracted) =>
@@ -84,7 +77,7 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
       ComparisonConstraint<String>(
         type: ComparisonType.lte,
         threshold: _requireNonNegative(max, 'max'),
-        valueExtractor: (s) => s.length,
+        valueExtractor: (s) => s.runes.length,
         constraintKey: 'string_max_length',
         description: 'String must be at most $max characters.',
         customMessageBuilder: (value, extracted) =>
@@ -94,7 +87,7 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
       ComparisonConstraint<String>(
         type: ComparisonType.eq,
         threshold: _requireNonNegative(length, 'length'),
-        valueExtractor: (s) => s.length,
+        valueExtractor: (s) => s.runes.length,
         constraintKey: 'string_exact_length',
         description: 'String must be exactly $length characters.',
         customMessageBuilder: (value, extracted) =>
@@ -134,26 +127,6 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
         constraintKey: 'number_exclusive_max',
         description: 'Number must be less than $max.',
       );
-  static ComparisonConstraint<N> numberRange<N extends num>(N min, N max) {
-    _requireFinite(min, 'min');
-    _requireFinite(max, 'max');
-    if (min > max) {
-      throw ArgumentError.value(
-        max,
-        'max',
-        'Must be greater than or equal to min ($min).',
-      );
-    }
-    return ComparisonConstraint<N>(
-      type: ComparisonType.range,
-      threshold: min,
-      maxThreshold: max,
-      valueExtractor: (n) => n,
-      constraintKey: 'number_range',
-      description: 'Number must be between $min and $max (inclusive).',
-    );
-  }
-
   static ComparisonConstraint<N> numberMultipleOf<N extends num>(N multiple) {
     if (multiple == 0) {
       throw ArgumentError.value(
@@ -177,8 +150,7 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
       valueExtractor: (n) => n,
       constraintKey: 'number_multiple_of',
       description: 'Number must be a multiple of $multiple.',
-      customMessageBuilder: (value, _) =>
-          'Must be a multiple of $multiple. $value is not.',
+      customMessageBuilder: (_, _) => 'Must be a multiple of $multiple.',
     );
   }
 
@@ -189,7 +161,7 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
         valueExtractor: (n) => n,
         constraintKey: 'number_positive',
         description: 'Number must be positive.',
-        customMessageBuilder: (value, _) => 'Must be positive, but got $value.',
+        customMessageBuilder: (_, _) => 'Must be positive.',
       );
 
   static ComparisonConstraint<N> numberNegative<N extends num>() =>
@@ -199,7 +171,7 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
         valueExtractor: (n) => n,
         constraintKey: 'number_negative',
         description: 'Number must be negative.',
-        customMessageBuilder: (value, _) => 'Must be negative, but got $value.',
+        customMessageBuilder: (_, _) => 'Must be negative.',
       );
 
   // List items count
@@ -234,35 +206,6 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
             'Must have exactly $length items, got ${extracted.toInt()}.',
       );
 
-  // Object properties count
-  static ComparisonConstraint<Map<String, Object?>> objectMinProperties(
-    int min,
-  ) => ComparisonConstraint<Map<String, Object?>>(
-    type: ComparisonType.gte,
-    threshold: _requireNonNegative(min, 'min'),
-    valueExtractor: (m) => m.keys.length,
-    constraintKey: 'object_min_properties',
-    description: 'Object must have at least $min properties.',
-    customMessageBuilder: (value, extracted) =>
-        'Too few properties. Minimum $min, got ${extracted.toInt()}.',
-  );
-  static ComparisonConstraint<Map<String, Object?>> objectMaxProperties(
-    int max,
-  ) => ComparisonConstraint<Map<String, Object?>>(
-    type: ComparisonType.lte,
-    threshold: _requireNonNegative(max, 'max'),
-    valueExtractor: (m) => m.keys.length,
-    constraintKey: 'object_max_properties',
-    description: 'Object must have at most $max properties.',
-    customMessageBuilder: (value, extracted) =>
-        'Too many properties. Maximum $max, got ${extracted.toInt()}.',
-  );
-
-  // Generic Comparable factories removed due to type safety and JSON Schema issues.
-  // These methods had incorrect type bounds (Comparable<Object> excludes DateTime)
-  // and would emit incorrect JSON Schema for non-numeric types.
-  // Use the specific typed factories above (numberMin, numberMax, etc.) instead.
-
   @override
   bool isValid(T value) {
     final num extracted = valueExtractor(value);
@@ -280,8 +223,6 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
 
         return extracted == threshold;
       }(),
-      ComparisonType.range =>
-        extracted >= threshold && extracted <= maxThreshold!,
     };
   }
 
@@ -296,19 +237,17 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
 
     // Default messages
     return switch (type) {
-      ComparisonType.gt => 'Must be greater than $threshold, got $extracted.',
-      ComparisonType.gte => 'Must be at least $threshold, got $extracted.',
-      ComparisonType.lt => 'Must be less than $threshold, got $extracted.',
-      ComparisonType.lte => 'Must be at most $threshold, got $extracted.',
+      ComparisonType.gt => 'Must be greater than $threshold.',
+      ComparisonType.gte => 'Must be at least $threshold.',
+      ComparisonType.lt => 'Must be less than $threshold.',
+      ComparisonType.lte => 'Must be at most $threshold.',
       ComparisonType.eq => () {
         if (multipleValue != null && constraintKey == 'number_multiple_of') {
-          return 'Must be a multiple of $multipleValue. $value is not.';
+          return 'Must be a multiple of $multipleValue.';
         }
 
-        return 'Must be equal to $threshold, got $extracted.';
+        return 'Must be equal to $threshold.';
       }(),
-      ComparisonType.range =>
-        'Must be between $threshold and ${maxThreshold!}, got $extracted.',
     };
   }
 
@@ -321,18 +260,12 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
       ComparisonType.gte => switch (category) {
         _ConstraintCategory.stringLength => {'minLength': threshold.toInt()},
         _ConstraintCategory.listItems => {'minItems': threshold.toInt()},
-        _ConstraintCategory.objectProperties => {
-          'minProperties': threshold.toInt(),
-        },
         _ConstraintCategory.numeric => {'minimum': threshold},
       },
       ComparisonType.lt => {'exclusiveMaximum': threshold},
       ComparisonType.lte => switch (category) {
         _ConstraintCategory.stringLength => {'maxLength': threshold.toInt()},
         _ConstraintCategory.listItems => {'maxItems': threshold.toInt()},
-        _ConstraintCategory.objectProperties => {
-          'maxProperties': threshold.toInt(),
-        },
         _ConstraintCategory.numeric => {'maximum': threshold},
       },
       ComparisonType.eq => () {
@@ -348,31 +281,9 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
             'minItems': threshold.toInt(),
             'maxItems': threshold.toInt(),
           },
-          _ConstraintCategory.objectProperties => {
-            'minProperties': threshold.toInt(),
-            'maxProperties': threshold.toInt(),
-          },
           _ConstraintCategory.numeric => {'const': threshold},
         };
       }(),
-      ComparisonType.range => switch (category) {
-        _ConstraintCategory.stringLength => {
-          'minLength': threshold.toInt(),
-          'maxLength': maxThreshold!.toInt(),
-        },
-        _ConstraintCategory.listItems => {
-          'minItems': threshold.toInt(),
-          'maxItems': maxThreshold!.toInt(),
-        },
-        _ConstraintCategory.objectProperties => {
-          'minProperties': threshold.toInt(),
-          'maxProperties': maxThreshold!.toInt(),
-        },
-        _ConstraintCategory.numeric => {
-          'minimum': threshold,
-          'maximum': maxThreshold,
-        },
-      },
     };
   }
 
@@ -386,7 +297,6 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
         description == other.description &&
         type == other.type &&
         threshold == other.threshold &&
-        maxThreshold == other.maxThreshold &&
         multipleValue == other.multipleValue;
   }
 
@@ -397,7 +307,6 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
     description,
     type,
     threshold,
-    maxThreshold,
     multipleValue,
   );
 }
@@ -405,7 +314,7 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
 /// Exact decimal division shared by native `multipleOf` constraints and
 /// imported JSON Schemas. Both numbers must be finite and [divisor] positive.
 bool isExactDecimalMultipleOf(num value, num divisor) {
-  if (value is int && divisor is int) return value % divisor == 0;
+  if (_isSafeInt(value) && _isSafeInt(divisor)) return value % divisor == 0;
   final (coefficient: v, scale: vScale) = decimalParts(value);
   final (coefficient: d, scale: dScale) = decimalParts(divisor);
   final shift = vScale - dScale;
@@ -414,9 +323,14 @@ bool isExactDecimalMultipleOf(num value, num divisor) {
   return scaledValue % scaledDivisor == BigInt.zero;
 }
 
+// dart2js treats large integral doubles as int. Outside the safe integer
+// range their decimal representation is more portable than binary modulo.
+bool _isSafeInt(num value) =>
+    value is int && value >= -maxSafeInteger && value <= maxSafeInteger;
+
 /// Splits a finite number into `coefficient * 10^-scale` with `scale >= 0`.
 ({BigInt coefficient, int scale}) decimalParts(num number) {
-  if (number is int) return (coefficient: BigInt.from(number), scale: 0);
+  if (_isSafeInt(number)) return (coefficient: BigInt.from(number), scale: 0);
   var raw = number.toString().toLowerCase();
   var exponent = 0;
   final expIndex = raw.indexOf('e');

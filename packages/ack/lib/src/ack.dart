@@ -3,6 +3,7 @@ import 'constraints/pattern_constraint.dart';
 import 'constraints/string_literal_constraint.dart';
 import 'schemas/extensions/string_schema_extensions.dart';
 import 'schemas/schema.dart';
+import 'utils/datetime_utils.dart';
 
 /// The main entry point for creating schemas with the Ack validation library.
 final class Ack {
@@ -14,6 +15,14 @@ final class Ack {
   /// a supplied dialect requiring the format-assertion vocabulary also enables
   /// them. Unknown asserted formats are rejected when compiling.
   /// Unsupported semantics throw [JsonSchemaImportException].
+  /// A document without `$schema` is read as Draft 2020-12, which ignores
+  /// `dependencies`.
+  ///
+  /// Import schema documents from sources you trust. Compilation and
+  /// validation costs depend on the shape of the schema. A `$dynamicRef`
+  /// cycle or a schema nested several thousand levels deep can throw
+  /// [StackOverflowError] during import
+  /// ([tracked for 2.0.x in #279](https://github.com/btwld/ack/issues/279)).
   ///
   /// [unicodeNormalizer] supplies Unicode NFKC normalization for the
   /// international hostname checks used by `hostname`, `idn-hostname`,
@@ -25,8 +34,10 @@ final class Ack {
   /// can pass. Without one, an `xn--` A-label whose decoded label is not
   /// normalized can also pass; other ASCII hostnames and email addresses do
   /// not need it. Pass a function such as `nfkc` from `package:unorm_dart`
-  /// for full IDNA normalization. The normalizer is not part of the exported
-  /// JSON Schema.
+  /// to map compatibility forms such as full-width letters. Ack lowercases
+  /// ASCII letters only. After normalization, non-ASCII uppercase letters
+  /// disallowed by IDNA2008 are rejected. Exported JSON Schema omits the
+  /// normalizer.
   static AckSchema<Object, Object> fromJsonSchema(
     Object document, {
     Uri? baseUri,
@@ -145,10 +156,14 @@ final class Ack {
   /// The [builder] is called once and memoized. [maxDepth] bounds how many
   /// times this lazy schema may recur in its active context chain before
   /// parsing, runtime validation, or encoding fails; it defaults to
-  /// [LazySchema.defaultMaxDepth] and must be at least `1`. Two `Ack.lazy`
-  /// instances are equal only when their `builder` closure is the same
-  /// reference -- pulling the closure into a `final` variable lets two calls
-  /// share equality.
+  /// [LazySchema.defaultMaxDepth] and must be at least `1`. Each invocation
+  /// restarts the 100-collection traversal limit. A single recursive reference
+  /// can therefore traverse up to `maxDepth * 100` nested collections through
+  /// its invocations. The Dart call stack can overflow before those limits.
+  ///
+  /// Two `Ack.lazy` instances are equal only when their `builder` closure is
+  /// the same reference. Reuse a closure in a `final` variable to make two
+  /// calls compare equal.
   ///
   /// `toJsonSchema()` and `toSchemaModel()` export lazy references through
   /// recursive `definitions`/`$ref` JSON Schema definitions. Bare or wrapped
@@ -192,17 +207,16 @@ final class Ack {
   }
 
   /// Creates a bidirectional date codec between ISO 8601 `YYYY-MM-DD` strings
-  /// and local midnight `DateTime` runtime values.
+  /// and local `DateTime(year, month, day)` runtime values.
   ///
-  /// Runtime invariant: the encoded `DateTime` must be local midnight
-  /// (year/month/day only). Values with non-zero time-of-day fail
-  /// `safeEncode` and `validateRuntimeWithContext`.
+  /// The runtime value must equal the local date constructor for its calendar
+  /// day, even when a time zone transition skips midnight.
   static CodecSchema<String, DateTime> date() {
     return createCodecSchemaInternal<String, String, DateTime>(
       inputSchema: string().date(),
       outputSchema: InstanceSchema<DateTime>().refine(
-        _isLocalMidnightDate,
-        message: 'Expected a local DateTime at midnight (00:00:00.000).',
+        isLocalCalendarDate,
+        message: 'Expected the local DateTime constructed from the year, month, and day.',
       ),
       decoder: DateTime.parse,
       encoder: _encodeIsoDate,
@@ -272,15 +286,6 @@ final class Ack {
       projectsConstraintsToBoundary: true,
     );
   }
-}
-
-bool _isLocalMidnightDate(DateTime value) {
-  if (value.isUtc) return false;
-  return value.hour == 0 &&
-      value.minute == 0 &&
-      value.second == 0 &&
-      value.millisecond == 0 &&
-      value.microsecond == 0;
 }
 
 bool _isUtcDateTime(DateTime value) => value.isUtc;

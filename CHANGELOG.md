@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## Unreleased
+
+* **Breaking:** Remove the deprecated beta validation annotation aliases and
+  their generic `kind` and `value` getters. Use the Is/Has rule annotations.
+
+* Add the Ack skills plugin for Claude, Codex, and Cursor (#264).
+
 ## 2.0.0-beta.3
 
 * **Breaking:** Require Dart `>=3.13.0` and Flutter `>=3.47.0`.

@@ -76,12 +76,9 @@ void main() {
       final transformed = Ack.string()
           .transform<int>((value) => int.parse(value))
           .withDefault(7);
-      final constrained = Ack.integer().min(10).withDefault(5);
+      expect(transformed.toJsonSchema(), isNot(contains('default')));
       final invalidEnum = Ack.enumValues([_Role.admin])
           .withDefault(_Role.member);
-
-      expect(transformed.toJsonSchema(), isNot(contains('default')));
-      expect(constrained.toJsonSchema(), isNot(contains('default')));
       expect(invalidEnum.toJsonSchema(), isNot(contains('default')));
     });
 

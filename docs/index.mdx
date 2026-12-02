@@ -6,7 +6,7 @@ External data can't be trusted. APIs change, users mistype, and JSON drifts from
 
 ("Ack" is short for "acknowledgment.")
 
-```dart
+```dart compile=body
 import 'package:ack/ack.dart';
 
 final userSchema = Ack.object({
@@ -24,7 +24,7 @@ final result = userSchema.safeParse({
 if (result.isOk) {
   print('Welcome, ${result.getOrThrow()!['name']}');
 } else {
-  print(result.getError()); // tells you exactly which field failed, and why
+  print(result.getError()); // one path: message line per failure
 }
 ```
 

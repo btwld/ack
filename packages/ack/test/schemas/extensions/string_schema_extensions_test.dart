@@ -4,6 +4,23 @@ import 'package:test/test.dart';
 void main() {
   group('StringSchemaExtensions', () {
     group('length', () {
+      for (final (name, schema, short, long) in [
+        ('minLength', Ack.string().minLength(2), false, true),
+        ('maxLength', Ack.string().maxLength(1), true, false),
+        ('length', Ack.string().length(1), true, false),
+      ]) {
+        test(
+          '$name counts Unicode code points like its JSON Schema export',
+          () {
+            final imported = Ack.fromJsonSchema(schema.toJsonSchema());
+            for (final (input, expected) in [('😀', short), ('😀a', long)]) {
+              expect(schema.safeParse(input).isOk, expected, reason: input);
+              expect(imported.safeParse(input).isOk, expected, reason: input);
+            }
+          },
+        );
+      }
+
       test('minLength should pass if string is long enough', () {
         final schema = StringSchema().minLength(5);
         final result = schema.safeParse('hello');
@@ -69,7 +86,48 @@ void main() {
       });
     });
 
+    test(
+      'contains matches a literal substring and exports an escaped pattern',
+      () {
+        final dot = Ack.string().contains('.');
+        expect(dot.safeParse('abc').isFail, isTrue);
+        expect(dot.safeParse('a.b').isOk, isTrue);
+        expect(dot.toJsonSchema()['pattern'], r'\.');
+        final paren = Ack.string().contains('(');
+        expect(paren.safeParse('a(b').isOk, isTrue);
+        expect(
+          Ack.fromJsonSchema(paren.toJsonSchema()).safeParse('a(b').isOk,
+          isTrue,
+        );
+        expect(() => Ack.string().matches('('), throwsArgumentError);
+      },
+    );
+
     group('format', () {
+      test('time exports the native HH:MM:SS rule as a pattern', () {
+        final native = Ack.string().time();
+        final exported = native.toJsonSchema();
+        expect(exported['pattern'], isA<String>());
+        expect(exported, isNot(contains('format')));
+        final imported = Ack.fromJsonSchema(exported, assertFormats: true);
+        for (final (input, accepted) in [
+          ('00:00:00', true),
+          ('10:00:00', true),
+          ('23:59:59', true),
+          ('24:00:00', false),
+          ('10:60:00', false),
+          ('10:00:60', false),
+          ('1:00:00', false),
+          ('10:00:00Z', false),
+          ('10:00:00+01:00', false),
+          ('10:00:00.001', false),
+          ('10:00:00\n', false),
+        ]) {
+          expect(native.safeParse(input).isOk, accepted, reason: input);
+          expect(imported.safeParse(input).isOk, accepted, reason: input);
+        }
+      });
+
       test('email should pass for valid email', () {
         final schema = StringSchema().email();
         final result = schema.safeParse('test@example.com');
@@ -85,18 +143,18 @@ void main() {
               .constraints
               .first
               .message,
-          'Invalid email format. Expected format like user@example.com, got "not-an-email".',
+          'Invalid email format. Expected format like user@example.com.',
         );
       });
 
       test('url should pass for valid url', () {
-        final schema = StringSchema().url();
+        final schema = StringSchema().uri();
         final result = schema.safeParse('https://example.com');
         expect(result.isOk, isTrue);
       });
 
       test('url should fail for invalid url', () {
-        final schema = StringSchema().url();
+        final schema = StringSchema().uri();
         final result = schema.safeParse('not-a-url');
         expect(result.isOk, isFalse);
         expect(
@@ -104,7 +162,7 @@ void main() {
               .constraints
               .first
               .message,
-          'Invalid URI format, got "not-a-url".',
+          'Invalid URI format.',
         );
       });
 
@@ -123,9 +181,30 @@ void main() {
               .constraints
               .first
               .message,
-          'Invalid UUID format, got "not-a-uuid".',
+          'Invalid UUID format.',
         );
       });
+    });
+
+    test('time reports the string_time constraint key', () {
+      final result = Ack.string().time().safeParse('24:00:00');
+      final error = result.getError() as SchemaConstraintsError;
+      expect(error.constraints.single.constraintKey, 'string_time');
+    });
+
+    test('time exports a pattern for a local HH:MM:SS value', () {
+      final schema = Ack.string().time();
+      final json = schema.toJsonSchema();
+      expect(json, isNot(contains('format')));
+      final pattern = RegExp(json['pattern'] as String);
+      for (final time in ['00:00:00', '23:59:59']) {
+        expect(schema.safeParse(time).isOk, isTrue);
+        expect(pattern.hasMatch(time), isTrue);
+      }
+      for (final time in ['24:00:00', '23:59:60', '23:59:59Z']) {
+        expect(schema.safeParse(time).isFail, isTrue);
+        expect(pattern.hasMatch(time), isFalse);
+      }
     });
 
     test('should chain multiple constraints', () {
@@ -144,7 +223,7 @@ void main() {
             .constraints
             .first
             .message,
-        'Invalid email format. Expected format like user@example.com, got "this-is-not-an-email".',
+        'Invalid email format. Expected format like user@example.com.',
       );
 
       final result3 = schema.safeParse('long.email@example.com');

@@ -46,18 +46,25 @@ final class BoundarySchema extends AckSchema<JsonMap, JsonMap>
     // view accept a value that its parse would reject.
     final parseContext = context.operation == SchemaOperation.parse
         ? context
-        : context.createChild(
+        : context.createTransparentChild(
             name: context.name,
             schema: inner,
             value: value,
-            omitPathSegment: true,
+
             operation: SchemaOperation.parse,
           );
     final result = inner.parseWithContext(value, parseContext);
     if (result.isFail) return SchemaResult.fail(result.getError());
 
     // Copying also canonicalizes any string-keyed map to a JsonMap.
-    final copy = deepUnmodifiableCopy(value);
+    final Object? copy;
+    try {
+      copy = copyValidatedCollections(value);
+    } on CollectionCycleException catch (error) {
+      return SchemaResult.fail(
+        SchemaValidationError(message: error.toString(), context: context),
+      );
+    }
     if (copy is! JsonMap) {
       return SchemaResult.fail(
         _buildTypeMismatch(
@@ -88,7 +95,7 @@ final class BoundarySchema extends AckSchema<JsonMap, JsonMap>
   @override
   @protected
   SchemaResult<JsonMap> encodeWithContext(
-    JsonMap value,
+    Object value,
     SchemaContext context,
   ) => _validateBoundary(value, context);
 
@@ -117,7 +124,7 @@ final class BoundarySchema extends AckSchema<JsonMap, JsonMap>
       isNullable: isNullable ?? this.isNullable,
       isOptional: isOptional ?? this.isOptional,
       description: description ?? this.description,
-      constraints: constraints ?? this.constraints,
+      constraints: _constraintsForCopy(constraints),
       refinements: refinements ?? this.refinements,
     );
   }

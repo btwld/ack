@@ -6,6 +6,14 @@ final class AckSchemaModelWarning {
   final String code;
 
   final String message;
+
+  /// Optional location of the warning. The schema-model builder leaves this
+  /// null on warnings attached to a node. `AckSchemaModel.allWarnings` fills
+  /// in the node's fragment JSON Pointer using RFC 6901 token escaping
+  /// without percent-encoding.
+  ///
+  /// For an explicitly supplied path, `allWarnings` rebases a `#`-prefixed
+  /// path to the node's location and passes other values through unchanged.
   final String? path;
   final Map<String, Object?> context;
   const AckSchemaModelWarning({

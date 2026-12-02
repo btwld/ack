@@ -24,7 +24,13 @@ final class AnySchema extends AckSchema<Object, Object>
     final validated = result.getOrNull();
     if (validated == null) return result;
 
-    return SchemaResult.ok(deepUnmodifiableCopy(validated)!);
+    try {
+      return SchemaResult.ok(
+        copyInputCollections(validated, _collectionDepth(context)),
+      );
+    } on CollectionDepthException catch (error) {
+      return SchemaResult.fail(_collectionDepthError(context, error));
+    }
   }
 
   @override
@@ -35,16 +41,15 @@ final class AnySchema extends AckSchema<Object, Object>
   ) {
     final nullResult = handleNullInput(value, context);
     if (nullResult != null) return nullResult;
-    if (!_isJsonSafe(value)) {
-      return SchemaResult.fail(
-        SchemaValidationError(
-          message: 'Expected a JSON-safe value composed of finite numbers, strings, booleans, lists, and string-keyed maps.',
-          context: context,
-        ),
-      );
-    }
+    final checked = _checkJsonCollections(
+      value!,
+      context,
+      copy: false,
+      invalidMessage: 'Expected a JSON-safe value composed of finite numbers, strings, booleans, lists, and string-keyed maps.',
+    );
+    if (checked.isFail) return checked;
 
-    return applyConstraintsAndRefinements(value!, context);
+    return applyConstraintsAndRefinements(value, context);
   }
 
   @override
@@ -59,7 +64,7 @@ final class AnySchema extends AckSchema<Object, Object>
       isNullable: isNullable ?? this.isNullable,
       isOptional: isOptional ?? this.isOptional,
       description: description ?? this.description,
-      constraints: constraints ?? this.constraints,
+      constraints: _constraintsForCopy(constraints),
       refinements: refinements ?? this.refinements,
     );
   }

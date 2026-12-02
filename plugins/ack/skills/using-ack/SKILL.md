@@ -23,7 +23,7 @@ Done when `dart pub deps` resolves to the baseline or a later 2.x release, or th
 
 - **Scalars:** `Ack.string()`, `integer()`, `double()`, `number()`, `boolean()`, `literal(v)`, `enumString([...])`, `enumValues(MyEnum.values)`. Primitives are strict: `'42'` is not an integer. `integer()` accepts a lossless `42.0` and returns `42`; `double()` accepts a JSON integer (`9` becomes `9.0`).
 - **Containers:** `Ack.object({...})` rejects unknown keys by default (`additionalProperties: true` to allow them); `Ack.list(item)`; `Ack.map(valueSchema)` for arbitrary string keys; `Ack.any()` for any non-null JSON value; `Ack.map(Ack.any().nullable())` for an object of anything.
-- **Constraints** chain on the schema: strings `minLength`, `maxLength`, `matches` (unanchored, so write `^...$`), `email`, `url`, `uuid`, `date`, `datetime`, plus the two-way normalizers `trim`, `toLowerCase`; numbers `min`, `max`, `greaterThan`, `lessThan`, `positive`, `negative`, `multipleOf`; lists `minItems`, `maxItems`, `unique`. `.describe('...')` sets the exported description.
+- **Constraints** chain on the schema: strings `minLength`, `maxLength`, `matches` (unanchored, so write `^...$`), `email`, `uri`, `uuid`, `date`, `datetime`, plus the two-way normalizers `trim`, `toLowerCase`; numbers `min`, `max`, `greaterThan`, `lessThan`, `positive`, `negative`, `multipleOf`; lists `minItems`, `maxItems`, `length`, `notEmpty`, `unique`. `.describe('...')` sets the exported description.
 - **Composition:** `Ack.anyOf([...])` (first matching branch wins); `Ack.discriminated(discriminatorKey: 'type', schemas: {'a': objA, 'b': objB})`, where the union owns the key and branches omit it; `Ack.lazy('Name', () => schema)` for recursion; `obj.extend({...})`, `pick`, `omit`, `partial()`.
 - **Custom rules:** `.refine((v) => ..., message: '...')` for a rule across fields; it runs after the shape passes. Use `.constrain(...)` for a reusable `Constraint`.
 
@@ -44,7 +44,7 @@ Done when `dart pub deps` resolves to the baseline or a later 2.x release, or th
 
 ### Codecs: values that are not JSON
 
-`Ack.datetime()` (ISO string to UTC `DateTime`), `Ack.date()` (`YYYY-MM-DD` to local midnight, `isUtc` false), `Ack.uri()`, `Ack.duration()` (ms `int`), and custom `Ack.string().codec<T>(decode: ..., encode: ...)` decode on parse and encode back. `.transform(fn)` only goes one way: encoding it fails, and generated models reject it. Put the wire rules on the input schema, before `.codec(...)`, so they export. `min`/`max` on `Ack.datetime()` / `Ack.date()` are enforced by `safeParse` only: the export drops them, so state the bound in `.describe(...)` for anyone reading the JSON Schema. A decoder that hits bad data throws an `Exception`; a thrown `Error` is treated as a bug and propagates out of `safeParse`.
+`Ack.datetime()` (ISO string to UTC `DateTime`), `Ack.date()` (`YYYY-MM-DD` to local `DateTime(year, month, day)`, `isUtc` false), `Ack.uri()`, `Ack.duration()` (ms `int`), and custom `Ack.string().codec<T>(decode: ..., encode: ...)` decode on parse and encode back. `.transform(fn)` only goes one way: encoding it fails, and generated models reject it. Put the wire rules on the input schema, before `.codec(...)`, so they export. `min`/`max` on `Ack.datetime()` / `Ack.date()` are enforced by `safeParse` only: the export drops them, so state the bound in `.describe(...)` for anyone reading the JSON Schema. A decoder that hits bad data throws an `Exception`; a thrown `Error` is treated as a bug and propagates out of `safeParse`.
 
 ## 3. Parse at the boundary
 
@@ -70,7 +70,7 @@ Iterable<SchemaError> leafErrors(SchemaError error) sync* {
 }
 ```
 
-A failing field comes back wrapped: the top error is a `SchemaNestedError` at `#`, and the field errors (`#/address/city`, `#/tags/1`, `#/secret` for an unknown key) sit in `.errors`. Report leaf paths and messages. A leaf message can quote that field's value (`got "2026-13-45"`), so drop it for sensitive fields. The top error's `toString()` (and the `AckException` from `parse`) echoes the whole input, so keep it out of logs and user-facing text.
+A failing field comes back wrapped: the top error is a `SchemaNestedError` at `#`, and the field errors (`#/address/city`, `#/tags/1`, `#/secret` for an unknown key) sit in `.errors`. Report leaf paths and messages. A built-in constraint failure has a message such as `Constraints not met: Invalid email format...`. `toString()` prints one `path: message` line per failure, using `#:` at the root.
 
 - `parse` throws `AckException`. `safeParse` returns the sealed `SchemaResult<T>` (one type argument, the `Runtime` type): `isOk`, `getOrThrow()`, `getOrNull()`, `getError()` (throws on success), `match(onOk:, onFail:)`. `Ok.value`, raw `AckSchema.parse`, and `getOrThrow()` are typed `Runtime?`, hence the `!`.
 - `SchemaError` is sealed: `TypeMismatchError`, `SchemaConstraintsError` (`.constraints`), `SchemaNestedError` (`.errors`, one child per failing field), `SchemaValidationError` (a `refine` failure, at the path of the refined schema), `SchemaTransformError` (`.cause`, a codec decoder threw; a malformed `Ack.date()` / `Ack.datetime()` string fails its format check first, as a `SchemaConstraintsError`), `SchemaEncodeError` (`.kind`). Switch on them exhaustively.

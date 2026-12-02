@@ -3,7 +3,7 @@ import 'package:test/test.dart';
 
 void main() {
   group('ListSchemaExtensions', () {
-    group('minLength', () {
+    group('minItems', () {
       test('should pass if list is long enough', () {
         final schema = ListSchema(StringSchema()).minItems(2);
         final result = schema.safeParse(['a', 'b']);
@@ -24,7 +24,7 @@ void main() {
       });
     });
 
-    group('maxLength', () {
+    group('maxItems', () {
       test('should pass if list is short enough', () {
         final schema = ListSchema(StringSchema()).maxItems(2);
         final result = schema.safeParse(['a', 'b']);
@@ -45,15 +45,15 @@ void main() {
       });
     });
 
-    group('exactLength', () {
-      test('length should pass if string is exact length', () {
-        final schema = Ack.list(Ack.string()).exactLength(2);
+    group('length', () {
+      test('length should pass if the list has the exact length', () {
+        final schema = Ack.list(Ack.string()).length(2);
         final result = schema.safeParse(['a', 'b']);
         expect(result.isOk, isTrue);
       });
 
-      test('length should fail if string is not exact length', () {
-        final schema = Ack.list(Ack.string()).exactLength(2);
+      test('length should fail if the list has a different length', () {
+        final schema = Ack.list(Ack.string()).length(2);
         final result = schema.safeParse(['a']);
         expect(result.isOk, isFalse);
         expect(
@@ -66,15 +66,15 @@ void main() {
       });
     });
 
-    group('nonEmpty', () {
+    group('notEmpty', () {
       test('nonempty should pass if list is not empty', () {
-        final schema = Ack.list(Ack.string()).nonEmpty();
+        final schema = Ack.list(Ack.string()).notEmpty();
         final result = schema.safeParse(['a']);
         expect(result.isOk, isTrue);
       });
 
       test('nonempty should fail if list is empty', () {
-        final schema = Ack.list(Ack.string()).nonEmpty();
+        final schema = Ack.list(Ack.string()).notEmpty();
         final result = schema.safeParse([]);
         expect(result.isOk, isFalse);
         expect(

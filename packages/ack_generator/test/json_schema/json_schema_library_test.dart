@@ -59,6 +59,42 @@ Matcher _diagnostic(String pointer, String message) =>
         .having((d) => d.message, 'message', contains(message));
 
 void main() {
+  test(
+    'uses validated value models when Dart property names collide or shadow',
+    () {
+      for (final (keys, diagnostic) in [
+        (['@id', 'id'], 'both map to the Dart field "id"'),
+        (['user_id', 'userId'], 'both map to the Dart field "userId"'),
+        (['ack'], 'shadows the generated reference "ack"'),
+        (['modelSchema'], 'shadows the generated reference "modelSchema"'),
+        (['café'], 'non-ASCII letters'),
+      ]) {
+        final result = _generate(
+          _model({
+            for (final key in keys) key: {'type': 'string'},
+          }),
+        );
+        expect(result.source, contains('Ack.fromJsonSchema'), reason: '$keys');
+        expect(result.source, contains(diagnostic), reason: '$keys');
+        expect(
+          result.source,
+          isNot(contains('@ack.Schemable')),
+          reason: '$keys',
+        );
+      }
+    },
+  );
+
+  test('allows a property whose wire spelling matches its model name', () {
+    final result = _generate(
+      _model({
+        'Model': {'type': 'string'},
+      }),
+    );
+    expect(result.source, contains("@ack.Schemable(name: 'Model')"));
+    expect(result.source, contains("'Model': ack.Ack.string().optional()"));
+  });
+
   group('maps', () {
     final rows = <String, (Object?, String)>{
       'a string': ({'type': 'string'}, "'f':ack.Ack.string().optional()"),
@@ -209,6 +245,27 @@ void main() {
           "@ack.Schemable(name:'ModelF')finalmodelFSchema="
           "ack.Ack.object({'city':ack.Ack.string().optional()})",
         ),
+      );
+    });
+
+    test('snake_case inline object keys produce UpperCamelCase models', () {
+      final source = _squash(
+        _generate(
+          _model({
+            'shipping_address': {
+              'type': 'object',
+              'properties': {
+                'city': {'type': 'string'},
+              },
+              'additionalProperties': false,
+            },
+          }),
+        ).source,
+      );
+      expect(source, contains("@ack.Schemable(name:'ModelShippingAddress')"));
+      expect(
+        source,
+        contains("'shipping_address':modelShippingAddressSchema.optional()"),
       );
     });
 
@@ -600,6 +657,31 @@ void main() {
   });
 
   group('options', () {
+    test('normalize_unicode opts into NFKC in generated schema imports', () {
+      final document = {'type': 'string', 'format': 'idn-hostname'};
+      final uri = Uri.parse('package:test_pkg/hostname.schema.json');
+      final normal = generateAckSchemaLibrary(
+        document: document,
+        documentUri: uri,
+        partStem: 'hostname.schema',
+      );
+      expect(normal.source, isNot(contains('unorm_dart')));
+      final normalized = generateAckSchemaLibrary(
+        document: document,
+        documentUri: uri,
+        partStem: 'hostname.schema',
+        options: AckJsonSchemaLibraryOptions.fromConfig({
+          'assert_formats': true,
+          'normalize_unicode': true,
+        }),
+      );
+      expect(
+        normalized.source,
+        contains("import 'package:unorm_dart/unorm_dart.dart' as unorm;"),
+      );
+      expect(normalized.source, contains('unicodeNormalizer: unorm.nfkc'));
+    });
+
     test('parse unknown_properties', () {
       expect(
         AckJsonSchemaLibraryOptions.fromConfig(const {

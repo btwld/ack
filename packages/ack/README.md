@@ -21,7 +21,7 @@ Ack is a schema validation library for Dart and Flutter that helps you validate 
 dart pub add ack:^2.0.0-beta.3
 ```
 
-```dart
+```dart compile=body
 import 'package:ack/ack.dart';
 
 // Define a schema for a user object
@@ -42,8 +42,7 @@ if (result.isOk) {
   final validData = result.getOrThrow();
   print('Valid user: $validData');
 } else {
-  final error = result.getError();
-  print('Validation failed: $error');
+  print(result.getError()); // One path: message line per failure
 }
 ```
 
@@ -53,7 +52,7 @@ Use `.optional()` when a field may be omitted entirely. Chain `.nullable()` if a
 
 Import a decoded draft 2020-12 schema without re-declaring it in Dart:
 
-```dart
+```dart compile=body
 import 'package:ack/ack.dart';
 
 final AckSchema<Object, Object> schema = Ack.fromJsonSchema({
@@ -88,3 +87,4 @@ for the supported subset, recursive bundles, and round-trip guarantees.
 - [ack_generator](https://pub.dev/packages/ack_generator) — Generates models from `@Schemable()` schemas and schemas from `@Schemable()` classes
 - [ack_firebase_ai](https://pub.dev/packages/ack_firebase_ai) — Firebase AI (Gemini) schema converter
 - [ack_json_schema_builder](https://pub.dev/packages/ack_json_schema_builder) — bidirectional JSON Schema bridge
+- [ack_mcp_dart](https://pub.dev/packages/ack_mcp_dart) — MCP tool schemas and typed argument validation

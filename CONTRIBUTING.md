@@ -27,9 +27,17 @@ dart run melos run analyze
 dart run melos run test
 ```
 
-The full test flow checks the agent skill manifests and compiles the Dart
-snippets from Markdown. To run just those checks with Flutter on `PATH`, use
-`dart test test/documentation` after bootstrap.
+The full test flow checks the agent skill manifests and compiles and exercises
+their Dart examples. It also checks every Dart fence in `docs/**/*.mdx` and
+`packages/*/README.md`. Public examples compile together, including generated
+model parts. The compilation check also runs selected offline assertions.
+
+Public Dart fences must contain a standalone `main()`, declare a wrapper with
+`compile=<wrapper>` after the `dart` fence language, or have a visible
+`**Compile check skipped:**` reason immediately before the fence. See
+`test/documentation/public_snippet_wrappers.dart` for wrappers and their fixture
+context. Run `dart test test/documentation` after bootstrap with Flutter on
+`PATH`.
 
 For code generation changes, also run:
 
