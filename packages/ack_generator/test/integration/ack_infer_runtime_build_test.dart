@@ -246,6 +246,164 @@ final keywordFieldsSchema = Ack.object({
 });
 
 @Schemable()
+final class RefinedWindow with _$RefinedWindowAck {
+  const RefinedWindow({required this.start, required this.end});
+  final int start;
+  final int end;
+  static final schema = RefinedWindowSchema.schema.refine(
+    (window) => window.start <= window.end,
+    message: 'start must be before end',
+  );
+}
+
+@Schemable()
+final class RefinedBooking with _$RefinedBookingAck {
+  const RefinedBooking({required this.window});
+  final RefinedWindow window;
+}
+
+@Schemable(discriminatorKey: 'kind', caseStyle: AckCaseStyle.snake)
+sealed class StyleAnimal with _$StyleAnimalAck {
+  const StyleAnimal();
+}
+
+@Schemable(discriminatorValue: 'cat')
+final class StyleCat extends StyleAnimal with _$StyleCatAck {
+  const StyleCat({required this.livesLeft});
+  final int livesLeft;
+}
+
+final class StyleDog extends StyleAnimal with _$StyleDogAck {
+  const StyleDog({required this.furColor});
+  final String furColor;
+}
+
+@Schemable(discriminatorValue: 'bird', caseStyle: AckCaseStyle.none)
+final class StyleBird extends StyleAnimal with _$StyleBirdAck {
+  const StyleBird({required this.wingCount});
+  final int wingCount;
+}
+
+@Schemable(discriminatorValue: 'fish', caseStyle: AckCaseStyle.pascal)
+final class StyleFish extends StyleAnimal with _$StyleFishAck {
+  const StyleFish({required this.finCount});
+  final int finCount;
+}
+
+@Schemable()
+final class StaticDefaults with _$StaticDefaultsAck {
+  const StaticDefaults({
+    this.count = defaultCount,
+    @IsOptional() this.retries = defaultCount + 1,
+    this.limit = StaticDefaults.defaultCount,
+  });
+
+  static const defaultCount = 20;
+  final int count;
+  final int retries;
+  final int limit;
+}
+
+const value = 20;
+const declared = 21;
+const $ackValue = 22;
+
+@Schemable(unknownProperties: AckUnknownPropertyPolicy.capture)
+final class UnshadowedDefaults with _$UnshadowedDefaultsAck {
+  const UnshadowedDefaults({
+    this.count = value,
+    this.retries = declared,
+    this.limit = $ackValue,
+    this.additionalProperties = const {},
+  });
+
+  final int count;
+  final int retries;
+  final int limit;
+  final Map<String, Object?> additionalProperties;
+}
+
+@Schemable(discriminatorKey: r'$type')
+sealed class SpecialPet with _$SpecialPetAck {
+  const SpecialPet();
+}
+
+@Schemable(discriminatorValue: 'cat')
+final class SpecialCat extends SpecialPet with _$SpecialCatAck {
+  const SpecialCat({required this.name});
+  final String name;
+}
+
+@Schemable()
+final specialWireBranchSchema = Ack.object({
+  r'$type': Ack.literal('a'),
+  'id': Ack.string(),
+});
+
+@Schemable()
+final specialWireChoiceSchema = Ack.discriminated(
+  discriminatorKey: r'$type',
+  schemas: {'a': specialWireBranchSchema},
+);
+
+@Schemable(discriminatorKey: 'type', caseStyle: AckCaseStyle.pascal)
+sealed class StoredAnimal with _$StoredAnimalAck {
+  const StoredAnimal();
+}
+
+@Schemable(discriminatorValue: 'cat')
+final class StoredCat extends StoredAnimal with _$StoredCatAck {
+  const StoredCat();
+  final String type = 'cat';
+}
+
+@Schemable(discriminatorKey: '@type')
+sealed class AliasAnimal with _$AliasAnimalAck {
+  const AliasAnimal();
+}
+
+@Schemable(discriminatorValue: 'cat')
+final class AliasCat extends AliasAnimal with _$AliasCatAck {
+  const AliasCat();
+  @AckKey('@type')
+  final String kind = 'cat';
+}
+
+@Schemable()
+final typenameBranchSchema = Ack.object({'id': Ack.string()});
+@Schemable()
+final typenameChoiceSchema = Ack.discriminated(
+  discriminatorKey: '__typename',
+  schemas: {'Branch': typenameBranchSchema},
+);
+
+@Schemable()
+final class UniqueTags with _$UniqueTagsAck {
+  const UniqueTags({required this.tags});
+  final Set<String> tags;
+}
+
+@Schemable()
+final wireNamesSchema = Ack.object({
+  'first_name': Ack.string(),
+  'user-id': Ack.integer(),
+  '_nickname': Ack.string(),
+}).passthrough();
+
+@Schemable()
+final scopedNamesSchema = Ack.object({
+  'other': Ack.string(),
+  'declared': Ack.string(),
+  'value': Ack.string(),
+  'entry': Ack.string(),
+  'model': Ack.string(),
+  'self': Ack.string(),
+  'item': Ack.string(),
+  'fieldValue': Ack.string(),
+  'key': Ack.string(),
+}).passthrough();
+
+@Schemable()
 final dollarNamesSchema = Ack.object({
   r'$id': Ack.string(),
   r'cost$usd': Ack.integer(),
@@ -488,9 +646,114 @@ void main() {
     expect(KeywordFields.parse({...json}..remove('required')).required, isFalse);
   });
 
-  test('toString keeps dollar signs in field names literal', () {
-    final names = DollarNames.parse({r'$id': 'a', r'cost$usd': 2});
-    expect(names.toString(), r'DollarNames($id: a, cost$usd: 2)');
+  test('class-owned refinements apply at every generated boundary', () {
+    const window = RefinedWindow(start: 2, end: 1);
+    const json = {'start': 2, 'end': 1};
+    expect(RefinedWindowSchema.schema.safeEncode(window).isOk, isTrue);
+    expect(RefinedWindow.schema.safeEncode(window).isFail, isTrue);
+    expect(window.toJson, throwsA(isA<AckException>()));
+    expect(window.safeToJson().isFail, isTrue);
+    expect(RefinedWindowSchema.safeEncode(window).isFail, isTrue);
+    expect(RefinedWindowSchema.safeParse(json).isFail, isTrue);
+    expect(RefinedBookingSchema.safeParse({'window': json}).isFail, isTrue);
+  });
+
+  test('union branches inherit the base style and honor explicit overrides', () {
+    expect(const StyleCat(livesLeft: 9).toJson(), {'kind': 'cat', 'lives_left': 9});
+    expect(
+      const StyleDog(furColor: 'black').toJson(),
+      {'kind': 'StyleDog', 'fur_color': 'black'},
+    );
+    expect(const StyleBird(wingCount: 2).toJson(), {'kind': 'bird', 'wingCount': 2});
+    expect(const StyleFish(finCount: 2).toJson(), {'kind': 'fish', 'FinCount': 2});
+  });
+
+  test('constructor defaults can use unqualified class statics', () {
+    final model = StaticDefaultsSchema.parse({});
+    expect(model.count, 20);
+    expect(model.retries, 21);
+    expect(model.limit, 20);
+    expect(model.toJson(), {'count': 20, 'retries': 21, 'limit': 20});
+  });
+
+  test('generated runtime locals do not capture constructor defaults', () {
+    final model = UnshadowedDefaultsSchema.parse({'extra': true});
+    expect(model.additionalProperties, {'extra': true});
+    expect(model.toJson(), {
+      'extra': true,
+      'count': 20,
+      'retries': 21,
+      'limit': 22,
+    });
+  });
+
+  test('discriminator keys can contain literal dollar signs', () {
+    const pet = {r'$type': 'cat', 'name': 'Milo'};
+    expect(SpecialPetSchema.parse(pet).toJson(), pet);
+    const wire = {r'$type': 'a', 'id': 'a1'};
+    expect(SpecialWireChoice.parse(wire).toJson(), wire);
+  });
+
+  test('stored and nonidentifier discriminators use their wire key', () {
+    expect(const StoredCat().toJson(), {'type': 'cat'});
+    expect(const AliasCat().toJson(), {'@type': 'cat'});
+    const json = {'__typename': 'Branch', 'id': 'x'};
+    final model = TypenameChoice.parse(json);
+    expect(model.typename, 'Branch');
+    expect(model.toJson(), json);
+  });
+
+  test('an unconstrained Set rejects duplicate wire values', () {
+    expect(UniqueTagsSchema.safeParse({'tags': ['x', 'x']}).isFail, isTrue);
+    expect(UniqueTagsSchema.safeParse({'tags': ['x', 'y']}).isOk, isTrue);
+    final properties =
+        UniqueTagsSchema.toJsonSchema()['properties'] as Map<String, Object?>;
+    expect(properties['tags'], containsPair('uniqueItems', true));
+  });
+
+  test('passthrough excludes declared wire keys from additional properties', () {
+    const json = {
+      'first_name': 'Ada',
+      'user-id': 7,
+      '_nickname': 'A',
+      'firstName': 'an extra key',
+    };
+    final model = WireNames.parse(json);
+    expect(model.firstName, 'Ada');
+    expect(model.userId, 7);
+    expect(model.nickname, 'A');
+    expect(model.additionalProperties, {'firstName': 'an extra key'});
+    expect(model.toJson(), json);
+  });
+
+  test('generated local and parameter names can also be model fields', () {
+    const fields = ['other', 'declared', 'value', 'entry', 'model', 'self',
+      'item', 'fieldValue', 'key'];
+    final json = {
+      for (final field in fields) field: field,
+      'extra': 'captured',
+    };
+    final first = ScopedNames.parse(json);
+    final second = ScopedNames.parse(json);
+    expect(first, second);
+    expect(first.hashCode, second.hashCode);
+    expect(first.toJson(), json);
+    expect(first.copyWith().toJson(), json);
+    expect(first.copyWith(declared: 'updated').toJson(), {
+      ...json, 'declared': 'updated',
+    });
+    for (final field in fields) {
+      expect(first.toString(), contains('$field: $field'));
+    }
+  });
+
+  test('dollar signs separate Dart words and round-trip on the wire', () {
+    const json = {r'$id': 'a', r'cost$usd': 2};
+    final names = DollarNames.parse(json);
+    expect(names.id, 'a');
+    expect(names.costUsd, 2);
+    expect(names.toString(), 'DollarNames(id: a, costUsd: 2)');
+    expect(names.toJson(), json);
   });
 
   test('constructor snapshots Object-valued option maps without validating them', () {
@@ -1127,6 +1390,26 @@ Extras misuse(Extras extras) => extras.copyWith(nickname: const Object());
           p.relative(file.path, from: temporary.path): file.readAsStringSync(),
       };
       expect(rebuilt, generated);
+
+      File(p.join(temporary.path, 'lib', 'missing_annotation.dart'))
+          .writeAsStringSync('''
+import 'package:ack/ack.dart';
+
+part 'missing_annotation.g.dart';
+
+final branchSchema = Ack.object({'name': Ack.string()});
+
+@Schemable()
+final unionSchema = Ack.discriminated(
+  discriminatorKey: 'kind',
+  schemas: {'branch': branchSchema},
+);
+''');
+      final rejected = await _run(temporary, ['run', 'build_runner', 'build']);
+      final diagnostics = '${rejected.stdout}\n${rejected.stderr}';
+      expect(rejected.exitCode, isNot(0), reason: diagnostics);
+      expect(diagnostics, contains('unionSchema.branch'));
+      expect(diagnostics, contains('annotated with @Schemable()'));
     } finally {
       temporary.deleteSync(recursive: true);
     }

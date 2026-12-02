@@ -58,6 +58,7 @@ The rules that make it build:
 - **Unknown keys** are rejected by default. Use `@Schemable(unknownProperties: AckUnknownPropertyPolicy.capture)` with a `Map<String, Object?> additionalProperties` field when you need to round-trip them.
 - **Inferred field types:** `String`, `bool`, `int`, `double`, `num`, `DateTime` (UTC ISO string), `Uri`, `Duration` (ms), enums, `List<T>`, `Set<T>`, `Map<String, T>`, `Object`/`Object?` (any JSON), nested `@Schemable` classes, `JsonMaybe<T>`. Any other type needs a schema: read [references/custom-types.md](references/custom-types.md).
 - **Unions:** `@Schemable(discriminatorKey: 'type') sealed class` with `final class` branches in the same library (`@Schemable(discriminatorValue: 'x')` fixes a wire value; otherwise the class name is used).
+- **Union schemas:** A static `schema` on the base or a branch must directly expose its generated facade's `schema`. Apply refinements to the union schema where you use it, or use a non-union model.
 
 ## 3. Generate
 
@@ -65,9 +66,8 @@ Run `dart run build_runner build`. For a class-first model the build writes `<fi
 
 ## 4. Load JSON into the class
 
-- Load untrusted input with `Invoice.schema.safeParse(json)` (or `InvoiceSchema.safeParse` when there is no refine) and handle `Fail`. `fromJson` / `parse` throw `AckException`.
-- **A refine lives only on the static you attached it to.** `InvoiceSchema.parse`, `InvoiceSchema.fromJson`, and anything wired to them skip it. Route every load through `Invoice.schema` when the class has a refine. A refine failure is a `SchemaValidationError` at path `#`.
-- **Generated constructors don't validate.** `Invoice(amount: -1, ...)` compiles and runs. For invalid fields, `toJson()` throws and `safeToJson()` returns `Fail`. Until [#263](https://github.com/btwld/ack/issues/263) lands, both encode through `InvoiceSchema` and skip a class-level refine. Use `Invoice.schema.safeEncode(invoice)` to check both field rules and the refine before storing a form or user edit.
+- Load untrusted input with `InvoiceSchema.safeParse(json)` and handle `Fail`. The facade's `safeParse`, `parse`, and `fromJson` validate through the declared `Invoice.schema`, including its refine. `parse` and `fromJson` throw `AckException` on failure. A refine failure is a `SchemaValidationError` at path `#`.
+- **Generated constructors don't validate.** `Invoice(amount: -1, ...)` compiles and runs. Generated encode helpers, including `toJson()` and `safeToJson()`, also validate through `Invoice.schema`. A validation failure throws from `toJson()` and returns `Fail` from `safeToJson()`.
 - Build `JsonMaybe` fields with `const JsonMaybe.absent()` (key omitted), `JsonMaybe.value(0.1)`, or `JsonMaybe<double>.value(null)` (explicit `null` on the wire).
 - `copyWith(notes: null)` clears a nullable field; leaving the argument out keeps it.
 - Compose: `Ack.list(Invoice.schema)`, or a field typed `Invoice` inside another `@Schemable` class.
@@ -81,6 +81,6 @@ Run `dart run build_runner build`. For a class-first model the build writes `<fi
 
 - `dart run build_runner build` succeeds and `dart analyze` reports no issues and no ack deprecations.
 - Every model you added or changed has tests that: parse a valid payload and assert typed fields; round-trip `toJson()` back through `Model.schema.parse` to an equal value; and, for each rule annotation, presence choice, and refine, parse a payload that breaks it and assert `isFail` with the expected leaf path (walk `SchemaNestedError.errors`, see `using-ack`; the top `error.path` is `#`). Watch each failing case actually fail.
-- Every load path for a refined model uses the refined `Model.schema`; every encode path that must enforce the refine uses `Model.schema.encode` / `.safeEncode` until [#263](https://github.com/btwld/ack/issues/263) is fixed.
+- Refine the class-owned `Model.schema` to enforce the rule through generated helpers and nested models.
 
 Siblings: `using-ack` (fluent schemas, errors, JSON Schema, migration), `ack-provider-schemas` (schemas for MCP and Gemini).

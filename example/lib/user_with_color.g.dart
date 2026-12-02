@@ -7,7 +7,6 @@ part of 'user_with_color.dart';
 // **************************************************************************
 
 // ignore_for_file: type=lint
-// ignore_for_file: invalid_use_of_internal_member
 // coverage:ignore-file
 
 /// Immutable value model generated from `colorSchema`.
@@ -68,7 +67,7 @@ final class ColorModel {
       identical(this, other) ||
       (other is ColorModel &&
           runtimeType == other.runtimeType &&
-          deepEquals(value, other.value));
+          deepEquals(this.value, other.value));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(value)]);
@@ -158,8 +157,8 @@ final class Profile {
       identical(this, other) ||
       (other is Profile &&
           runtimeType == other.runtimeType &&
-          deepEquals(bio, other.bio) &&
-          deepEquals(website, other.website));
+          deepEquals(this.bio, other.bio) &&
+          deepEquals(this.website, other.website));
 
   @override
   int get hashCode =>
@@ -172,8 +171,8 @@ final class Profile {
       Profile(bio: value['bio'] as String, website: value['website'] as Uri?);
 
   Map<String, Object?> _toAckRuntime() => <String, Object?>{
-    'bio': bio,
-    'website': ?website,
+    'bio': this.bio,
+    'website': ?this.website,
   };
 }
 
@@ -288,14 +287,14 @@ final class UserWithColor {
       identical(this, other) ||
       (other is UserWithColor &&
           runtimeType == other.runtimeType &&
-          deepEquals(firstName, other.firstName) &&
-          deepEquals(lastName, other.lastName) &&
-          deepEquals(age, other.age) &&
-          deepEquals(profile, other.profile) &&
-          deepEquals(color, other.color) &&
-          deepEquals(favoriteColor, other.favoriteColor) &&
-          deepEquals(pet, other.pet) &&
-          deepEquals(pets, other.pets));
+          deepEquals(this.firstName, other.firstName) &&
+          deepEquals(this.lastName, other.lastName) &&
+          deepEquals(this.age, other.age) &&
+          deepEquals(this.profile, other.profile) &&
+          deepEquals(this.color, other.color) &&
+          deepEquals(this.favoriteColor, other.favoriteColor) &&
+          deepEquals(this.pet, other.pet) &&
+          deepEquals(this.pets, other.pets));
 
   @override
   int get hashCode => Object.hashAll([
@@ -334,17 +333,17 @@ final class UserWithColor {
       );
 
   Map<String, Object?> _toAckRuntime() => <String, Object?>{
-    'firstName': firstName,
-    'lastName': lastName,
-    'age': age,
-    'profile': Profile.$ack.toRuntime(profile),
-    'color': ColorModel.$ack.toRuntime(color),
-    'favoriteColor': ?switch (favoriteColor) {
+    'firstName': this.firstName,
+    'lastName': this.lastName,
+    'age': this.age,
+    'profile': Profile.$ack.toRuntime(this.profile),
+    'color': ColorModel.$ack.toRuntime(this.color),
+    'favoriteColor': ?switch (this.favoriteColor) {
       null => null,
       final fieldValue => ColorModel.$ack.toRuntime(fieldValue),
     },
-    'pet': Pet.$ack.toRuntime(pet),
-    'pets': pets
+    'pet': Pet.$ack.toRuntime(this.pet),
+    'pets': this.pets
         .map((item) => Pet.$ack.toRuntime(item))
         .toList(growable: false),
   };

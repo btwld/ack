@@ -397,7 +397,7 @@ class Money {
       '''
 $_head
 @Schemable(
-  caseStyle: AckCaseStyle.snake,
+  caseStyle: AckCaseStyle.none,
   description: 'A user.',
   schemaName: 'UserWire',
 )
@@ -410,6 +410,29 @@ final userSchema = Ack.object({'firstName': Ack.string()});
             'with .describe(...).',
       ],
     );
+  });
+
+  test('rejects non-ASCII letters in schema-first wire names', () async {
+    for (final (key, declaration) in [
+      ('café', "final modelSchema = Ack.object({'café': Ack.string()});"),
+      (
+        'já_ok',
+        "final modelSchema = Ack.discriminated(discriminatorKey: 'já_ok', "
+            "schemas: {'choice': choiceSchema});",
+      ),
+    ]) {
+      await _expectFailure(
+        '''
+$_head
+@Schemable()
+final choiceSchema = Ack.object({'name': Ack.string()});
+
+@Schemable()
+$declaration
+''',
+        [key, 'non-ASCII letters', 'class-first model with @AckKey'],
+      );
+    }
   });
 
   test('rejects dynamic additionalProperties expressions', () async {
@@ -1010,33 +1033,28 @@ final userSchema = Ack.object({
     );
   });
 
-  test('rejects a leading-underscore JSON key', () async {
+  test('reports collisions between normalized JSON keys', () async {
     await _expectFailure(
       '''
 $_head
 @Schemable()
 final userSchema = Ack.object({
-  '_id': Ack.string(),
+  'first_name': Ack.string(),
+  'firstName': Ack.string(),
 });
 ''',
-      ['userSchema._id', "cannot start with '_'"],
+      ['first_name', 'firstName', 'both map to the Dart field'],
     );
   });
 
-  test('rejects a leading-underscore discriminator key', () async {
+  test('reports reserved names after field-name conversion', () async {
     await _expectFailure(
       '''
 $_head
 @Schemable()
-final catSchema = Ack.object({'lives': Ack.integer()});
-
-@Schemable()
-final petSchema = Ack.discriminated(
-  discriminatorKey: '_kind',
-  schemas: {'cat': catSchema},
-);
+final userSchema = Ack.object({'_class': Ack.string()});
 ''',
-      ['petSchema._kind', "cannot start with '_'"],
+      ['userSchema._class', 'reserved Dart word'],
     );
   });
 

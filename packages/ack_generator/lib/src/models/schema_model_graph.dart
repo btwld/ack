@@ -204,11 +204,13 @@ final class AckClassModelMetadata {
   const AckClassModelMetadata({
     required this.facadeName,
     required this.backingName,
+    this.hasStaticSchema = false,
     this.copyWithSupertypes = const [],
   });
 
   final String facadeName;
   final String backingName;
+  final bool hasStaticSchema;
   final List<String> copyWithSupertypes;
 }
 

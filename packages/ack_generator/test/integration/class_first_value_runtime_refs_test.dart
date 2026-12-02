@@ -49,11 +49,11 @@ final class Holder with _$HolderAck {
 }
 ''',
         allOf([
-          contains(r"Scalar.$ack.fromRuntime(value['scalar'] as int)"),
+          contains(r"Scalar.$ack.fromRuntime($ackValue['scalar'] as int)"),
           contains(
-            r"Strings.$ack.fromRuntime(value['strings'] as List<String>)",
+            r"Strings.$ack.fromRuntime($ackValue['strings'] as List<String>)",
           ),
-          contains(r"Encoded.$ack.fromRuntime(value['encoded'] as Token)"),
+          contains(r"Encoded.$ack.fromRuntime($ackValue['encoded'] as Token)"),
         ]),
       );
     },

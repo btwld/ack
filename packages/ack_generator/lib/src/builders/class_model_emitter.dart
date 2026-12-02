@@ -139,7 +139,7 @@ final ${metadata.backingName} = $rawName.codec<${node.className}>(
   decode: (value) => switch (value[${dartStringLiteral(node.discriminatorKey)}]) {
     ${decodeCases.join(',\n    ')},
     final unknown => throw StateError(
-      'Unknown ${node.discriminatorKey}: \$unknown',
+      ${dartStringLiteral('Unknown ${node.discriminatorKey}: ')} '\$unknown',
     ),
   },
   encode: (model) => switch (model) {
@@ -183,8 +183,11 @@ final $backingName = $input.codec<${node.className}>(
     String className,
     AckClassModelMetadata metadata, {
     required String wireName,
-  }) =>
-      '''
+  }) {
+    final validationSchema = metadata.hasStaticSchema
+        ? '$className.schema'
+        : metadata.backingName;
+    return '''
 /// Parses, validates, and encodes [$className] values.
 abstract final class ${metadata.facadeName} {
   /// The typed schema, for composing [$className] into other schemas.
@@ -199,13 +202,13 @@ abstract final class ${metadata.facadeName} {
   ///
   /// Throws an `AckException` when validation fails.
   static $className parse(Object? value, {String? debugName}) =>
-      ${metadata.backingName}.parse(value, debugName: debugName)!;
+      $validationSchema.parse(value, debugName: debugName)!;
 
   /// Validates [value] and returns the model or the validation failure.
   static ${_ack('SchemaResult')}<$className> safeParse(
     Object? value, {
     String? debugName,
-  }) => ${metadata.backingName}.safeParse(value, debugName: debugName);
+  }) => $validationSchema.safeParse(value, debugName: debugName);
 
   /// Validates decoded [json] and creates the model.
   ///
@@ -218,14 +221,14 @@ abstract final class ${metadata.facadeName} {
   static Map<String, Object?> encode(
     $className value, {
     String? debugName,
-  }) => ${metadata.backingName}.encode(value, debugName: debugName)!;
+  }) => $validationSchema.encode(value, debugName: debugName)!;
 
   /// Validates [value] and encodes it as a JSON map, returning the validation
   /// failure instead of throwing.
   static ${_ack('SchemaResult')}<Map<String, Object?>> safeEncode(
     $className value, {
     String? debugName,
-  }) => ${metadata.backingName}.safeEncode(value, debugName: debugName);
+  }) => $validationSchema.safeEncode(value, debugName: debugName);
 
   /// The JSON Schema that describes [$className].
   static Map<String, Object?> toJsonSchema() =>
@@ -235,6 +238,7 @@ abstract final class ${metadata.facadeName} {
   static ${_ack('AckSchemaModel')} toSchemaModel() =>
       ${_ack('AckSchemaModelExtension')}(${metadata.backingName}).toSchemaModel();
 }''';
+  }
 
   String _objectSchema(AckObjectModelNode node) {
     final entries = [
@@ -257,13 +261,26 @@ abstract final class ${metadata.facadeName} {
     final fieldsByName = {
       for (final field in node.fields) field.dartName: field,
     };
+    // Defaults can reference Dart identifiers from the user's library,
+    // including ones containing a dollar sign.
+    final defaults = node.constructorParameters
+        .map((parameter) => parameter.defaultExpression)
+        .nonNulls;
+    var prefix = r'$ack';
+    while (defaults.any((expression) => expression.contains(prefix))) {
+      prefix += r'$';
+    }
+    final value = '${prefix}Value';
+    final declared = '${prefix}Declared';
+    final entry = '${prefix}Entry';
+    final fieldValue = '${prefix}FieldValue';
     final arguments = <String>[];
     for (final parameter in node.constructorParameters) {
       final String expression;
       if (parameter.fieldName == node.captureFieldName) {
         expression =
             '${_ack('deepUnmodifiableJsonMap')}(Map<String, Object?>.fromEntries(\n'
-            '      value.entries.where((entry) => !declared.contains(entry.key)),\n'
+            '      $value.entries.where(($entry) => !$declared.contains($entry.key)),\n'
             '    ))';
       } else {
         final field = fieldsByName[parameter.fieldName];
@@ -272,7 +289,7 @@ abstract final class ${metadata.facadeName} {
             'Missing field ${parameter.fieldName} on ${node.className}.',
           );
         }
-        expression = _decodeParameter(parameter, field);
+        expression = _decodeParameter(parameter, field, value, fieldValue);
       }
       arguments.add(
         parameter.kind == AckConstructorParameterKind.named
@@ -283,13 +300,13 @@ abstract final class ${metadata.facadeName} {
 
     if (node.captureFieldName == null) {
       return '''
-${node.className} $function(Map<String, Object?> value) =>
+${node.className} $function(Map<String, Object?> $value) =>
     ${node.className}(${arguments.join(', ')});''';
     }
-    final declared = _declaredKeys(node);
+    final keys = _declaredKeys(node);
     return '''
-${node.className} $function(Map<String, Object?> value) {
-  const declared = ${_dataClasses.declaredKeysLiteral(declared)};
+${node.className} $function(Map<String, Object?> $value) {
+  const $declared = ${_dataClasses.declaredKeysLiteral(keys)};
   return ${node.className}(
     ${arguments.join(',\n    ')},
   );
@@ -299,10 +316,12 @@ ${node.className} $function(Map<String, Object?> value) {
   String _decodeParameter(
     AckConstructorParameter parameter,
     AckFieldNode field,
+    String value,
+    String fieldValue,
   ) {
     if (parameter.typeRef case AckJsonMaybeTypeRef(:final valueType)) {
       final keyLiteral = dartStringLiteral(field.jsonKey);
-      final raw = 'value[$keyLiteral]';
+      final raw = '$value[$keyLiteral]';
       final innerType = _type(valueType);
       final baseValueType = _dataClasses.nonNullable(valueType);
       final absentExpr =
@@ -323,13 +342,13 @@ ${node.className} $function(Map<String, Object?> value) {
         presentExpr =
             'switch ($raw) {'
             ' null => const ${_ack('JsonMaybe')}<$innerType>.value(null),'
-            ' final fieldValue => ${_ack('JsonMaybe')}<$innerType>.value('
-            '${_fromRuntime(baseValueType, 'fieldValue')}),'
+            ' final $fieldValue => ${_ack('JsonMaybe')}<$innerType>.value('
+            '${_fromRuntime(baseValueType, fieldValue)}),'
             ' }';
       }
-      return '!value.containsKey($keyLiteral) ? $absentExpr : $presentExpr';
+      return '!$value.containsKey($keyLiteral) ? $absentExpr : $presentExpr';
     }
-    final raw = 'value[${dartStringLiteral(field.jsonKey)}]';
+    final raw = '$value[${dartStringLiteral(field.jsonKey)}]';
     final defaultExpr =
         parameter.defaultExpression != null &&
             parameter.defaultExpression != 'null'
@@ -350,7 +369,7 @@ ${node.className} $function(Map<String, Object?> value) {
     final nullBranch = defaultExpr ?? 'null';
     return 'switch ($raw) {'
         ' null => $nullBranch,'
-        ' final fieldValue => ${_fromRuntime(baseType, 'fieldValue')},'
+        ' final $fieldValue => ${_fromRuntime(baseType, fieldValue)},'
         ' }';
   }
 
@@ -373,13 +392,13 @@ Map<String, Object?> $function(${node.className} model) =>
     <String, Object?>{${fieldEntries.join(', ')}};''';
     }
     final entries = <String>[
-      'for (final entry in model.$capture.entries)\n'
-          '      if (!declared.contains(entry.key)) entry.key: entry.value',
+      'for (final \$ackEntry in model.$capture.entries)\n'
+          '      if (!\$ackDeclared.contains(\$ackEntry.key)) \$ackEntry.key: \$ackEntry.value',
       ...fieldEntries,
     ];
     return '''
 Map<String, Object?> $function(${node.className} model) {
-  const declared = ${_dataClasses.declaredKeysLiteral(_declaredKeys(node))};
+  const \$ackDeclared = ${_dataClasses.declaredKeysLiteral(_declaredKeys(node))};
   return <String, Object?>{
     ${entries.join(',\n    ')},
   };

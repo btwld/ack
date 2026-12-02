@@ -7,7 +7,6 @@ part of 'schema_types_edge_cases.dart';
 // **************************************************************************
 
 // ignore_for_file: type=lint
-// ignore_for_file: invalid_use_of_internal_member
 // coverage:ignore-file
 
 /// Immutable model generated from `productSchema`.
@@ -80,10 +79,10 @@ final class Product {
       identical(this, other) ||
       (other is Product &&
           runtimeType == other.runtimeType &&
-          deepEquals(name, other.name) &&
-          deepEquals(tags, other.tags) &&
-          deepEquals(scores, other.scores) &&
-          deepEquals(flags, other.flags));
+          deepEquals(this.name, other.name) &&
+          deepEquals(this.tags, other.tags) &&
+          deepEquals(this.scores, other.scores) &&
+          deepEquals(this.flags, other.flags));
 
   @override
   int get hashCode => Object.hashAll([
@@ -106,10 +105,10 @@ final class Product {
   );
 
   Map<String, Object?> _toAckRuntime() => <String, Object?>{
-    'name': name,
-    'tags': tags.map((item) => item).toList(growable: false),
-    'scores': scores.map((item) => item).toList(growable: false),
-    'flags': flags.map((item) => item).toList(growable: false),
+    'name': this.name,
+    'tags': this.tags.map((item) => item).toList(growable: false),
+    'scores': this.scores.map((item) => item).toList(growable: false),
+    'flags': this.flags.map((item) => item).toList(growable: false),
   };
 }
 
@@ -207,8 +206,8 @@ final class Grid {
       identical(this, other) ||
       (other is Grid &&
           runtimeType == other.runtimeType &&
-          deepEquals(name, other.name) &&
-          deepEquals(matrix, other.matrix));
+          deepEquals(this.name, other.name) &&
+          deepEquals(this.matrix, other.matrix));
 
   @override
   int get hashCode =>
@@ -225,8 +224,8 @@ final class Grid {
   );
 
   Map<String, Object?> _toAckRuntime() => <String, Object?>{
-    'name': name,
-    'matrix': matrix
+    'name': this.name,
+    'matrix': this.matrix
         .map((item) => item.map((item) => item).toList(growable: false))
         .toList(growable: false),
   };
@@ -319,10 +318,10 @@ final class Address {
       identical(this, other) ||
       (other is Address &&
           runtimeType == other.runtimeType &&
-          deepEquals(street, other.street) &&
-          deepEquals(city, other.city) &&
-          deepEquals(zipCode, other.zipCode) &&
-          deepEquals(country, other.country));
+          deepEquals(this.street, other.street) &&
+          deepEquals(this.city, other.city) &&
+          deepEquals(this.zipCode, other.zipCode) &&
+          deepEquals(this.country, other.country));
 
   @override
   int get hashCode => Object.hashAll([
@@ -345,10 +344,10 @@ final class Address {
   );
 
   Map<String, Object?> _toAckRuntime() => <String, Object?>{
-    'street': street,
-    'city': city,
-    'zipCode': zipCode,
-    'country': country,
+    'street': this.street,
+    'city': this.city,
+    'zipCode': this.zipCode,
+    'country': this.country,
   };
 }
 
@@ -452,10 +451,10 @@ final class Person {
       identical(this, other) ||
       (other is Person &&
           runtimeType == other.runtimeType &&
-          deepEquals(name, other.name) &&
-          deepEquals(email, other.email) &&
-          deepEquals(address, other.address) &&
-          deepEquals(age, other.age));
+          deepEquals(this.name, other.name) &&
+          deepEquals(this.email, other.email) &&
+          deepEquals(this.address, other.address) &&
+          deepEquals(this.age, other.age));
 
   @override
   int get hashCode => Object.hashAll([
@@ -478,10 +477,10 @@ final class Person {
   );
 
   Map<String, Object?> _toAckRuntime() => <String, Object?>{
-    'name': name,
-    'email': email,
-    'address': Address.$ack.toRuntime(address),
-    'age': age,
+    'name': this.name,
+    'email': this.email,
+    'address': Address.$ack.toRuntime(this.address),
+    'age': this.age,
   };
 }
 
@@ -577,10 +576,10 @@ final class Employee {
       identical(this, other) ||
       (other is Employee &&
           runtimeType == other.runtimeType &&
-          deepEquals(name, other.name) &&
-          deepEquals(employeeId, other.employeeId) &&
-          deepEquals(homeAddress, other.homeAddress) &&
-          deepEquals(workAddress, other.workAddress));
+          deepEquals(this.name, other.name) &&
+          deepEquals(this.employeeId, other.employeeId) &&
+          deepEquals(this.homeAddress, other.homeAddress) &&
+          deepEquals(this.workAddress, other.workAddress));
 
   @override
   int get hashCode => Object.hashAll([
@@ -607,10 +606,10 @@ final class Employee {
   );
 
   Map<String, Object?> _toAckRuntime() => <String, Object?>{
-    'name': name,
-    'employeeId': employeeId,
-    'homeAddress': Address.$ack.toRuntime(homeAddress),
-    'workAddress': Address.$ack.toRuntime(workAddress),
+    'name': this.name,
+    'employeeId': this.employeeId,
+    'homeAddress': Address.$ack.toRuntime(this.homeAddress),
+    'workAddress': Address.$ack.toRuntime(this.workAddress),
   };
 }
 
@@ -718,11 +717,11 @@ final class Modifier {
       identical(this, other) ||
       (other is Modifier &&
           runtimeType == other.runtimeType &&
-          deepEquals(requiredField, other.requiredField) &&
-          deepEquals(optionalField, other.optionalField) &&
-          deepEquals(nullableField, other.nullableField) &&
-          deepEquals(optionalNullable, other.optionalNullable) &&
-          deepEquals(nullableOptional, other.nullableOptional));
+          deepEquals(this.requiredField, other.requiredField) &&
+          deepEquals(this.optionalField, other.optionalField) &&
+          deepEquals(this.nullableField, other.nullableField) &&
+          deepEquals(this.optionalNullable, other.optionalNullable) &&
+          deepEquals(this.nullableOptional, other.nullableOptional));
 
   @override
   int get hashCode => Object.hashAll([
@@ -747,11 +746,11 @@ final class Modifier {
   );
 
   Map<String, Object?> _toAckRuntime() => <String, Object?>{
-    'requiredField': requiredField,
-    'optionalField': ?optionalField,
-    'nullableField': nullableField,
-    'optionalNullable': ?optionalNullable,
-    'nullableOptional': ?nullableOptional,
+    'requiredField': this.requiredField,
+    'optionalField': ?this.optionalField,
+    'nullableField': this.nullableField,
+    'optionalNullable': ?this.optionalNullable,
+    'nullableOptional': ?this.nullableOptional,
   };
 }
 
@@ -888,10 +887,10 @@ final class TaggedItem {
       identical(this, other) ||
       (other is TaggedItem &&
           runtimeType == other.runtimeType &&
-          deepEquals(name, other.name) &&
-          deepEquals(requiredTags, other.requiredTags) &&
-          deepEquals(optionalTags, other.optionalTags) &&
-          deepEquals(nullableTags, other.nullableTags));
+          deepEquals(this.name, other.name) &&
+          deepEquals(this.requiredTags, other.requiredTags) &&
+          deepEquals(this.optionalTags, other.optionalTags) &&
+          deepEquals(this.nullableTags, other.nullableTags));
 
   @override
   int get hashCode => Object.hashAll([
@@ -920,10 +919,16 @@ final class TaggedItem {
   );
 
   Map<String, Object?> _toAckRuntime() => <String, Object?>{
-    'name': name,
-    'requiredTags': requiredTags.map((item) => item).toList(growable: false),
-    'optionalTags': ?optionalTags?.map((item) => item).toList(growable: false),
-    'nullableTags': nullableTags?.map((item) => item).toList(growable: false),
+    'name': this.name,
+    'requiredTags': this.requiredTags
+        .map((item) => item)
+        .toList(growable: false),
+    'optionalTags': ?this.optionalTags
+        ?.map((item) => item)
+        .toList(growable: false),
+    'nullableTags': this.nullableTags
+        ?.map((item) => item)
+        .toList(growable: false),
   };
 }
 
@@ -1031,8 +1036,8 @@ final class ContactList {
       identical(this, other) ||
       (other is ContactList &&
           runtimeType == other.runtimeType &&
-          deepEquals(name, other.name) &&
-          deepEquals(addresses, other.addresses));
+          deepEquals(this.name, other.name) &&
+          deepEquals(this.addresses, other.addresses));
 
   @override
   int get hashCode => Object.hashAll([
@@ -1052,8 +1057,8 @@ final class ContactList {
   );
 
   Map<String, Object?> _toAckRuntime() => <String, Object?>{
-    'name': name,
-    'addresses': addresses
+    'name': this.name,
+    'addresses': this.addresses
         .map((item) => Address.$ack.toRuntime(item))
         .toList(growable: false),
   };
@@ -1218,7 +1223,7 @@ final class Minimal {
       identical(this, other) ||
       (other is Minimal &&
           runtimeType == other.runtimeType &&
-          deepEquals(id, other.id));
+          deepEquals(this.id, other.id));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(id)]);
@@ -1229,7 +1234,7 @@ final class Minimal {
   static Minimal _fromAckRuntime(Map<String, Object?> value) =>
       Minimal(id: value['id'] as String);
 
-  Map<String, Object?> _toAckRuntime() => <String, Object?>{'id': id};
+  Map<String, Object?> _toAckRuntime() => <String, Object?>{'id': this.id};
 }
 
 /// Creates copies of [Minimal] with selected fields replaced.
@@ -1307,7 +1312,7 @@ final class NamedItem {
       identical(this, other) ||
       (other is NamedItem &&
           runtimeType == other.runtimeType &&
-          deepEquals(name, other.name));
+          deepEquals(this.name, other.name));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(name)]);
@@ -1318,7 +1323,7 @@ final class NamedItem {
   static NamedItem _fromAckRuntime(Map<String, Object?> value) =>
       NamedItem(name: value['name'] as String);
 
-  Map<String, Object?> _toAckRuntime() => <String, Object?>{'name': name};
+  Map<String, Object?> _toAckRuntime() => <String, Object?>{'name': this.name};
 }
 
 /// Creates copies of [NamedItem] with selected fields replaced.
@@ -1395,7 +1400,7 @@ final class Item {
       identical(this, other) ||
       (other is Item &&
           runtimeType == other.runtimeType &&
-          deepEquals(id, other.id));
+          deepEquals(this.id, other.id));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(id)]);
@@ -1406,7 +1411,7 @@ final class Item {
   static Item _fromAckRuntime(Map<String, Object?> value) =>
       Item(id: value['id'] as String);
 
-  Map<String, Object?> _toAckRuntime() => <String, Object?>{'id': id};
+  Map<String, Object?> _toAckRuntime() => <String, Object?>{'id': this.id};
 }
 
 /// Creates copies of [Item] with selected fields replaced.
@@ -1485,7 +1490,7 @@ final class MyCustomSchema123 {
       identical(this, other) ||
       (other is MyCustomSchema123 &&
           runtimeType == other.runtimeType &&
-          deepEquals(value, other.value));
+          deepEquals(this.value, other.value));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(value)]);
@@ -1496,7 +1501,9 @@ final class MyCustomSchema123 {
   static MyCustomSchema123 _fromAckRuntime(Map<String, Object?> value) =>
       MyCustomSchema123(value: value['value'] as String);
 
-  Map<String, Object?> _toAckRuntime() => <String, Object?>{'value': value};
+  Map<String, Object?> _toAckRuntime() => <String, Object?>{
+    'value': this.value,
+  };
 }
 
 /// Creates copies of [MyCustomSchema123] with selected fields replaced.

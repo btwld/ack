@@ -2,6 +2,12 @@
 
 ### Breaking
 
+* **Breaking:** `Schemable.caseStyle` is now an `AckCaseStyle?`. An omitted
+  style is null. Use `AckCaseStyle.none` for an explicit override.
+
+* **Breaking:** Annotated union branches inherit the base case style when
+  their own style is omitted. Use `AckCaseStyle.none` to keep Dart names.
+
 * **Breaking:** `SchemaContext` is a `base` class and `createChild` is internal.
   Read the context from `SchemaError.context` when handling validation errors.
 
@@ -90,6 +96,9 @@
   codec is omitted from the exported JSON Schema `required` list.
 
 ### Changed
+
+* Support `AckSchema.forGeneratedField<B, R>` as a generated-code entry point
+  returning `AckSchema<B, R>`.
 
 * Keep wrapper context path handling internal. Empty JSON member keys
   still appear as empty tokens in validation paths.

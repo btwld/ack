@@ -152,6 +152,7 @@ AckJsonSchemaLibrary generateAckSchemaLibrary({
   bool includeParts = true,
   Version? languageVersion,
 }) {
+  var propertyNameDiagnostics = const <AckJsonSchemaDiagnostic>[];
   if (options.modelMode == AckJsonSchemaModelMode.auto) {
     final translator = _Translator(documentUri, options, documents);
     final effective = translator.prepare(document);
@@ -172,6 +173,7 @@ AckJsonSchemaLibrary generateAckSchemaLibrary({
         widenedPointers: List.unmodifiable(translator.widened),
       );
     }
+    propertyNameDiagnostics = translator.propertyNameDiagnostics;
   }
 
   // The typed translator is intentionally conservative. A valid document it
@@ -197,6 +199,7 @@ AckJsonSchemaLibrary generateAckSchemaLibrary({
             documents: fallbackDocuments,
             assertFormats: options.assertFormats,
             widened: fallback.widened,
+            propertyNameDiagnostics: propertyNameDiagnostics,
           ),
         ),
     effectiveDocument: fallbackDocument,

@@ -124,11 +124,10 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   ///
   /// The field declaration supplies optionality, nullability and defaults.
   /// Non-null values retain the custom schema's validation and encoder.
-  @internal
-  static CodecSchema<B, R> forGeneratedField<
-    B extends Object,
-    R extends Object
-  >(AckSchema<B, R> schema) => CodecSchema._(
+  /// This entry point is supported for generated model code.
+  static AckSchema<B, R> forGeneratedField<B extends Object, R extends Object>(
+    AckSchema<B, R> schema,
+  ) => CodecSchema._(
     inputSchema: schema,
     outputSchema: schema,
     decoder: (value) => value as R,

@@ -531,8 +531,13 @@ final class CustomSchemaResolver {
           path: path,
           context: field,
         );
-        if (target.library != _library.element &&
-            !_isClassFirstFacadeVisible(target, facadeName, prefix: prefix)) {
+        if (target.getGetter('schema')?.isStatic == true ||
+            target.library != _library.element &&
+                !_isClassFirstFacadeVisible(
+                  target,
+                  facadeName,
+                  prefix: prefix,
+                )) {
           final typeOwned = await typeOwnedSchema(
             interfaceType,
             field,

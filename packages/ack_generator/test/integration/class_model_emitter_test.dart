@@ -41,6 +41,76 @@ import 'package:ack/annotations.dart';
 ''';
 
 void main() {
+  test('qualifies inherited defaults through the consumer imports', () async {
+    await _build(
+      {
+        'base.dart': r'''
+import 'values.dart' as source;
+
+const kRole = 'original';
+class Base {
+  const Base({this.role = kRole, this.title = source.kTitle, this.ids = const <int>[]});
+  final String role;
+  final String title;
+  final List<int> ids;
+}
+''',
+        'values.dart': "const kTitle = 'title';",
+        'model.dart': r'''
+import 'package:ack/ack.dart';
+import 'base.dart' as origin show Base, kRole;
+import 'values.dart' as values;
+part 'model.g.dart';
+
+const kRole = 'wrong';
+
+@Schemable()
+final class Model extends origin.Base with _$ModelAck {
+  const Model({super.role, super.title, super.ids});
+}
+''',
+      },
+      outputs: {
+        'test_pkg|lib/model.g.dart': decodedMatches(
+          allOf([
+            _containsCode('.withDefault(origin.kRole)'),
+            _containsCode('.withDefault(values.kTitle)'),
+            _containsCode('.withDefault(const <int>[])'),
+          ]),
+        ),
+      },
+    );
+  });
+
+  test(
+    'braces qualified class statics in constructor default interpolation',
+    () async {
+      await _build(
+        {
+          'tag.dart': r'''
+import 'package:ack/ack.dart';
+part 'tag.g.dart';
+
+@Schemable()
+final class Tag with _$TagAck {
+  static const prefix = 'p';
+  const Tag({this.label = '$prefix-x'});
+  final String label;
+}
+''',
+        },
+        outputs: {
+          'test_pkg|lib/tag.g.dart': decodedMatches(
+            allOf([
+              _containsCode(r""".withDefault('${Tag.prefix}-x')"""),
+              _containsCode(r"""?? '${Tag.prefix}-x'"""),
+            ]),
+          ),
+        },
+      );
+    },
+  );
+
   test(
     'prefixed constraint annotations sit beside same-named app types',
     () async {
@@ -104,7 +174,7 @@ final class Grid with _\$GridAck {
           'test_pkg|lib/grid.g.dart': decodedMatches(
             allOf(
               _containsCode(
-                'Ack.list(Ack.list(Ack.integer()).codec<Set<int>>('
+                'Ack.list(Ack.list(Ack.integer()).unique().codec<Set<int>>('
                 'decode: (list) => list.toSet(), '
                 'encode: (set) => set.toList(growable: false),'
                 ')).minItems(2).unique().codec<Set<Set<int>>>(',
@@ -437,7 +507,7 @@ final class Envelope with _\$EnvelopeAck {
             contains("'kind': Ack.any()"),
             contains("'payload': Ack.any().optional().nullable()"),
             contains("'items': Ack.list(Ack.any())"),
-            contains("'tags': Ack.list(Ack.any()).codec<Set<Object>>"),
+            contains("'tags': Ack.list(Ack.any()).unique().codec<Set<Object>>"),
             contains("'values': Ack.map(Ack.any())"),
             contains("'metadata': Ack.map(Ack.any().nullable())"),
             contains("'labels': Ack.map(Ack.string().nullable())"),
@@ -696,7 +766,7 @@ const Type otherAddressType = b.Address;
           'test_pkg|lib/order.g.dart': decodedMatches(
             allOf([
               contains("'shipping': a.AddressSchema.schema"),
-              contains("shipping: value['shipping'] as a.Address"),
+              contains("shipping: \$ackValue['shipping'] as a.Address"),
               isNot(contains('b.AddressSchema')),
             ]),
           ),
@@ -993,9 +1063,9 @@ final class UserPatch with _$UserPatchAck {
               _containsCode(
                 "'tags': Ack.list(Ack.string()).optional().nullable()",
               ),
-              _containsCode("value.containsKey('nickname')"),
+              _containsCode("\$ackValue.containsKey('nickname')"),
               _containsCode(
-                "JsonMaybe<String>.value(value['nickname'] as String?)",
+                "JsonMaybe<String>.value(\$ackValue['nickname'] as String?)",
               ),
               _containsCode('const JsonMaybe<String>.absent()'),
               _containsCode('const JsonMaybe.absent()'),

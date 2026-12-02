@@ -7,7 +7,6 @@ part of 'schema_types_transforms.dart';
 // **************************************************************************
 
 // ignore_for_file: type=lint
-// ignore_for_file: invalid_use_of_internal_member
 // coverage:ignore-file
 
 /// Immutable value model generated from `colorSchema`.
@@ -68,7 +67,7 @@ final class ColorModel {
       identical(this, other) ||
       (other is ColorModel &&
           runtimeType == other.runtimeType &&
-          deepEquals(value, other.value));
+          deepEquals(this.value, other.value));
 
   @override
   int get hashCode => Object.hashAll([runtimeType, deepHashCode(value)]);
@@ -192,17 +191,17 @@ final class Profile {
       identical(this, other) ||
       (other is Profile &&
           runtimeType == other.runtimeType &&
-          deepEquals(homepage, other.homepage) &&
-          deepEquals(birthday, other.birthday) &&
-          deepEquals(lastLogin, other.lastLogin) &&
-          deepEquals(timeout, other.timeout) &&
-          deepEquals(links, other.links) &&
-          deepEquals(favoriteColor, other.favoriteColor) &&
-          deepEquals(slug, other.slug) &&
-          deepEquals(accent, other.accent) &&
-          deepEquals(colors, other.colors) &&
-          deepEquals(customColors, other.customColors) &&
-          deepEquals(tagList, other.tagList));
+          deepEquals(this.homepage, other.homepage) &&
+          deepEquals(this.birthday, other.birthday) &&
+          deepEquals(this.lastLogin, other.lastLogin) &&
+          deepEquals(this.timeout, other.timeout) &&
+          deepEquals(this.links, other.links) &&
+          deepEquals(this.favoriteColor, other.favoriteColor) &&
+          deepEquals(this.slug, other.slug) &&
+          deepEquals(this.accent, other.accent) &&
+          deepEquals(this.colors, other.colors) &&
+          deepEquals(this.customColors, other.customColors) &&
+          deepEquals(this.tagList, other.tagList));
 
   @override
   int get hashCode => Object.hashAll([
@@ -241,19 +240,21 @@ final class Profile {
   );
 
   Map<String, Object?> _toAckRuntime() => <String, Object?>{
-    'homepage': homepage,
-    'birthday': birthday,
-    'lastLogin': lastLogin,
-    'timeout': timeout,
-    'links': links.map((item) => item).toList(growable: false),
-    'favoriteColor': favoriteColor,
-    'slug': slug,
-    'accent': ColorModel.$ack.toRuntime(accent),
-    'colors': colors
+    'homepage': this.homepage,
+    'birthday': this.birthday,
+    'lastLogin': this.lastLogin,
+    'timeout': this.timeout,
+    'links': this.links.map((item) => item).toList(growable: false),
+    'favoriteColor': this.favoriteColor,
+    'slug': this.slug,
+    'accent': ColorModel.$ack.toRuntime(this.accent),
+    'colors': this.colors
         .map((item) => ColorModel.$ack.toRuntime(item))
         .toList(growable: false),
-    'customColors': customColors.map((item) => item).toList(growable: false),
-    'tagList': tagList,
+    'customColors': this.customColors
+        .map((item) => item)
+        .toList(growable: false),
+    'tagList': this.tagList,
   };
 }
 
