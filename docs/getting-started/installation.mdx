@@ -35,7 +35,8 @@ add `ack` and the generator package:
 dart pub add ack:^2.0.0-beta.3 dev:ack_generator:^2.0.0-beta.3 dev:build_runner
 ```
 
-Run the generator:
+Annotate a class or a top-level schema with `@Schemable()`.
+There is no `@AckSchema()` annotation. Then run the generator:
 
 ```bash
 dart run build_runner build

@@ -24,7 +24,7 @@ Done when `dart pub deps` shows the agreed 2.x release, the build writes one `.g
 
 ## Rule annotations (1.x to 2.0)
 
-For the 2.0 beta namespace, use the [validation annotation table](https://concepta.dev/documentation/ack/getting-started/migration-guide#validation-annotations).
+For the 2.0 beta namespace, use the [validation annotation table](https://concepta.dev/documentation/ack/getting-started/migration-guide#removed-1x-and-beta-annotations).
 
 | Old | New |
 |---|---|
@@ -54,10 +54,16 @@ For the 2.0 beta namespace, use the [validation annotation table](https://concep
 | `server.registerAckModelTool(...)` | `server.registerAckTool(name, input: Model.schema, callback: ...)` |
 | `convertAckSchemaModelToBuilder(m)` | `schema.toJsonSchemaBuilder()` with `import 'package:ack_json_schema_builder/ack_json_schema_builder.dart';` |
 | `.trim()` as a one-way transform | `Ack.string().trim()` is now a two-way normalizer |
+| `ListSchema.minLength` / `maxLength` / `exactLength` / `nonEmpty` | `minItems` / `maxItems` / `length` / `notEmpty` |
+| `StringSchema.url()` | `uri()` (same validation and export) |
+| `StringSchema.contains(regex)` | `matches(regex)`; `contains(substring)` now takes a literal substring |
+| Code matching a built-in constraint key `list.unique`, `number.isFinite`, `integer.isSafe`, `string_format_time` | `list_unique_items`, `number_finite`, `number_safe_integer`, `string_time` (also `string.startsWith` / `string.endsWith` / `string.ip` -> `string_starts_with` / `string_ends_with` / `string_ip`) |
+| `withConstraint(c)` / `withConstraints([a, b])` | `constrain(c)`; chain `constrain(a).constrain(b)`. Each constraint must mix in `Validator<T>`. |
 
 ## Behavior changes to check in tests
 
 - `copyWith(field: null)` now **clears** a nullable field. Omitting the argument keeps the value. Code that relied on "null means keep" needs rewriting.
-- Since beta.2, `withDefault` fills only an omitted key. A present `null` fails unless the field is `.nullable().withDefault(v)`.
+- `withDefault` fills only an omitted key. A present `null` fails unless the field is `.nullable().withDefault(v)`.
+- `SchemaError.toString()` prints one `path: message` line per failure (root lines start with `#: `) and omits input values and callback exception text. Read `value`, `cause` or `toMap()` for those details; tests that match old message text need updating.
 - `Ack.fromJsonSchema` no longer asserts `format` by default; pass `assertFormats: true`.
 - `toJsonSchema()` keeps imported 2020-12 documents; call `toJsonSchemaDraft7()` when a consumer needs Draft-7.

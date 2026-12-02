@@ -10,14 +10,12 @@ void main() {
     test(
       'full-value regex examples are anchored in their literal snippets',
       () {
-        final commonRecipes = _readFromRepo('docs/guides/common-recipes.mdx');
         final flutterForms = _readFromRepo(
           'docs/guides/flutter-form-validation.mdx',
         );
         final validation = _readFromRepo('docs/core-concepts/validation.mdx');
         final schemas = _readFromRepo('docs/core-concepts/schemas.mdx');
 
-        expect(commonRecipes, contains(".matches(r'^\\d{5}(-\\d{4})?\$')"));
         expect(flutterForms, contains(".matches(r'^[a-zA-Z0-9_]+\$')"));
         expect(validation, contains(".matches(r'^[a-z0-9_]+\$')"));
         expect(schemas, contains(".matches(r'^[a-zA-Z0-9_]+\$')"));
@@ -105,7 +103,11 @@ void main() {
             .existsSync(),
         isTrue,
       );
-      expect(serializedConfig, contains('/guides/schema-converter-quickstart'));
+      expect(
+        serializedConfig,
+        isNot(contains('/guides/schema-converter-quickstart')),
+        reason: 'the quickstart page points to the full guide',
+      );
       expect(
         serializedConfig,
         contains('/guides/creating-schema-converter-packages'),

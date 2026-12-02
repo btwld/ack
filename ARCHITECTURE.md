@@ -43,7 +43,7 @@ explicit null triggers the default. Generated field wrappers continue to use
 the field declaration's presence policy.
 
 Refines: [field presence and unknown keys](#field-presence-and-unknown-keys).
-Contract: [default values](docs/core-concepts/configuration.mdx#default-values).
+Contract: [default values](docs/core-concepts/schemas.mdx#defaults).
 
 ## Stable rule annotations
 
@@ -73,7 +73,7 @@ namespace remains as deprecated redirecting constructors in 2.0.0-beta.3 and
 is removed before Ack 2.0.0.
 
 Replaces: [unified annotations](#unified-annotations-superseded).
-Migration: [validation annotation table](docs/getting-started/migration-guide.mdx#validation-annotations).
+Migration: [validation annotation table](docs/getting-started/migration-guide.mdx#removed-1x-and-beta-annotations).
 
 ## Single-part generation
 

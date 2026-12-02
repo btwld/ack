@@ -95,6 +95,22 @@ Set these under `ack_generator:ack_json_schema` in `build.yaml`.
 | `model_mode` | `auto` or `validated`. Use `validated` for exact source-schema parity. |
 | `documents` | Maps retrieval URIs to package asset paths for offline resources. |
 
+String length bounds count Unicode code points in both typed output and
+imported schemas. One numeric edge case remains: `Ack.fromJsonSchema` can
+accept an integral JSON number beyond Dart's `int` range as an integral
+`double`, but a typed `Ack.integer()` model cannot store it as an `int`. Set
+`model_mode: validated` when that case matters.
+
+## Inference API for other generators
+
+`package:ack_generator/inference.dart` shares the generator's type and
+constraint inference. A second generator can call
+`AckSchemaInference.inferType`, `applyConstraints`, and `applyDescription`.
+The caller resolves application model types and import prefixes. For a
+function parameter, read the documentation comment from the source AST and
+pass it as `sourceComment` to `applyDescription`; only a `@description` tag
+becomes schema data.
+
 ## Learn more
 
 - [Model Code Generation](https://concepta.dev/documentation/ack/core-concepts/typesafe-schemas): both directions, field inference, sealed unions, custom schema resolution, and build configuration.

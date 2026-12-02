@@ -56,8 +56,9 @@ The rules that make it build:
 - **Wire names:** `caseStyle:` for the whole model (`snake`, `kebab`, `pascal`, `screamingSnake`), `@AckKey('wire')` for one field. Use `@AckKey`, not `@JsonKey`.
 - **Descriptions** are exported only from `@Schemable(description:)` or a one-line `/// @description ...` doc tag.
 - **Unknown keys** are rejected by default. Use `@Schemable(unknownProperties: AckUnknownPropertyPolicy.capture)` with a `Map<String, Object?> additionalProperties` field when you need to round-trip them.
-- **Inferred field types:** `String`, `bool`, `int`, `double`, `num`, `DateTime` (UTC ISO string), `Uri`, `Duration` (ms), enums, `List<T>`, `Set<T>`, `Map<String, T>`, `Object`/`Object?` (any JSON), nested `@Schemable` classes, `JsonMaybe<T>`. Any other type needs a schema: read [references/custom-types.md](references/custom-types.md).
+- **Inferred field types:** `String`, `bool`, `int`, `double`, `num`, `DateTime` (UTC ISO string), `Uri`, `Duration` (ms), enums, `List<T>`, `Set<T>` (rejects duplicate JSON values and exports `uniqueItems: true`), `Map<String, T>`, `Object`/`Object?` (any JSON), nested `@Schemable` classes, `JsonMaybe<T>`. Any other type needs a schema: read [references/custom-types.md](references/custom-types.md).
 - **Unions:** `@Schemable(discriminatorKey: 'type') sealed class` with `final class` branches in the same library (`@Schemable(discriminatorValue: 'x')` fixes a wire value; otherwise the class name is used).
+- **Class-owned `static schema`:** build it from `XSchema.schema`, as in `XSchema.schema.refine(...)`. Do not call the facade's own `parse` or `encode` inside it; those validate through `X.schema`.
 - **Union schemas:** A static `schema` on the base or a branch must directly expose its generated facade's `schema`. Apply refinements to the union schema where you use it, or use a non-union model.
 
 ## 3. Generate

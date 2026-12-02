@@ -44,6 +44,8 @@ The generator rejects:
 
 Recursion uses named `Ack.lazy('Node', () => nodeSchema)`.
 
+Generated field names come from the schema keys in lowerCamelCase: `UserID` -> `userId`, `URLs` -> `urls`, `address_2` -> `address2`. The same tokenizer names type segments and discriminator values. The generator rejects non-ASCII keys and keys that collide after conversion; use class-first with `@AckKey` for those wire names. Union branches inherit the base `caseStyle`. A `Set<T>` field rejects duplicate JSON values and exports `uniqueItems: true`. A class-owned `static schema` must build from `XSchema.schema` and must not call the facade's own `parse` or `encode`.
+
 Check the union's export: each branch exports its own `const` discriminator (for example, `{"method": {"const": "card"}}`), and `Ack.datetime()` exports `format: date-time`. The `.min(DateTime)` bound is absent from the export. Use `Payment.schema.toSchemaModel().allWarnings` to find `datetime_constraint_not_draft7` and its JSON Pointer path. Put the bound in `.describe(...)` so it appears in the export. The same getter includes warnings for rules inside lazy targets.
 
 ## Models from `.schema.json` (opt-in builder)

@@ -433,6 +433,12 @@ Map values may be `null` only when the value type is nullable. `List<Object?>`
 stays rejected because `Ack.list` has no nullable-item contract. Parsed
 `Object` values are recursively unmodifiable, like other stored collections.
 
+A field whose schema is `Ack.preserveBoundary(...)` stores the JSON of a
+codec-bearing object, map, or discriminated union. Ack validates the value with
+the full typed schema but keeps the wire value, so a field over a preserved
+object is a `Map<String, Object?>`. Put `withDefault(...)` outside the preserved
+schema; a default inside it does not apply.
+
 ### Rule annotations
 
 Rule annotations follow the field type. `Is…` names what the value is, and
