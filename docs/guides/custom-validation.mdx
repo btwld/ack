@@ -12,9 +12,9 @@ While Ack provides many [built-in validation rules](../core-concepts/validation.
 
 ## Creating a value constraint
 
-To add reusable validation that only depends on the field value, implement a `Constraint<T>` that mixes in `Validator<T>`. The fluent methods `constrain`, `withConstraint`, and `withConstraints` throw `ArgumentError` if a supplied constraint lacks that validator.
+To add reusable validation that only depends on the field value, implement a `Constraint<T>` that mixes in `Validator<T>`. Attach the rule with `constrain()`. It throws `ArgumentError` if the constraint lacks that validator.
 
-```dart
+```dart compile=positive-constraint
 import 'package:ack/ack.dart';
 
 class IsPositiveConstraint extends Constraint<double> with Validator<double> {
@@ -41,7 +41,7 @@ print(priceSchema.safeParse(-5.0).isFail); // true
 
 When validation depends on multiple fields, use `.refine()` on the parent object schema.
 
-```dart
+```dart compile=body
 final signUpSchema = Ack.object({
   'password': Ack.string().minLength(8),
   'confirmPassword': Ack.string().minLength(8),
@@ -61,28 +61,21 @@ print(result.isFail); // true
 
 The optional `message` parameter on `.constrain()` lets you customize the failure message.
 
-```dart
+```dart compile=price-message
 final schema = Ack.double()
     .constrain(IsPositiveConstraint(), message: 'Price must be greater than zero.');
 
 final result = schema.safeParse(-10.0);
 if (result.isFail) {
-  print(result.getError().message); // Price must be greater than zero.
+  print(result.getError().message); // Constraints not met: Price must be greater than zero.
 }
 ```
 
 ## Organizing reusable constraints
 
-Place frequently used constraints in utility files so they can be shared across schemas.
+Move `IsPositiveConstraint` into `validation/constraints.dart` to share it across schemas.
 
-```dart
-// file: validation/constraints.dart
-import 'package:ack/ack.dart';
-
-class IsPositiveConstraint extends Constraint<double> with Validator<double> {
-  // ...
-}
-
+```dart compile=custom-constraint-library
 // file: schemas/user_schema.dart
 import 'package:ack/ack.dart';
 import '../validation/constraints.dart';

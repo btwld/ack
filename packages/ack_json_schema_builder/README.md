@@ -11,7 +11,7 @@ and imports builder models via `.toAckSchema()`.
 
 ## Importing a schema
 
-```dart
+```dart compile=library
 import 'package:ack/ack.dart';
 import 'package:ack_json_schema_builder/ack_json_schema_builder.dart';
 import 'package:json_schema_builder/json_schema_builder.dart' as jsb;
@@ -61,7 +61,7 @@ dependencies:
 ### Compatibility
 
 Requires `ack: ^2.0.0-beta.2` and
-`json_schema_builder: >=0.1.3 <1.0.0` as peer dependencies. Report
+`json_schema_builder: ^0.1.3` as peer dependencies. Report
 [compatibility issues](https://github.com/btwld/ack/issues).
 
 ## Conversion Model
@@ -84,20 +84,16 @@ metadata, composition, and discriminated-union branches follow
 **Read this first** - json_schema_builder schema conversion has important
 constraints:
 
-### Custom Refinements Not Supported
+### Custom refinements
 
-Custom validation logic cannot be expressed in JSON Schema format.
+Conversion succeeds and omits custom refinements from the generated JSON
+Schema. Validate data with the original Ack schema when those rules matter.
 
-```dart
-// Cannot convert
+```dart compile=builder-data
 final schema = Ack.string().refine((s) => s.startsWith('ACK_'));
-
-// Validate with ACK schema instead
+final jsonSchema = schema.toJsonSchemaBuilder();
 final result = schema.safeParse(data);
 ```
-
-ACK still remains the authoritative runtime validator for refinements and
-other logic that JSON Schema cannot represent.
 
 ### Target Schema Support
 
@@ -108,19 +104,21 @@ schema into legacy Draft-7 `definitions`, call
 `schema.toJsonSchemaBuilderDraft7()`. If a downstream validator or consumer
 ignores a JSON Schema keyword, validate with ACK after parsing.
 
-```dart
+```dart compile=builder-library
 final schema = Ack.date().min(DateTime(2026));
 final jsonSchema = schema.toJsonSchemaBuilder(); // Includes format: date.
 ```
 
-`Ack.date()` uses local-midnight `DateTime` values at runtime. Use
-`DateTime.utc(...)` with `Ack.datetime()`, whose runtime invariant is UTC.
+`Ack.date()` uses the local value returned by `DateTime(year, month, day)`.
+That value can be later than midnight on a day with a time zone transition.
+Use `DateTime.utc(...)` with `Ack.datetime()`, which requires UTC.
 
 ## Usage
 
-```dart
+```dart compile=builder-validate
 import 'package:ack/ack.dart';
 import 'package:ack_json_schema_builder/ack_json_schema_builder.dart';
+import 'package:json_schema_builder/json_schema_builder.dart';
 
 // 1. Define schema
 final userSchema = Ack.object({
@@ -161,7 +159,8 @@ if (errors.isEmpty) {
 
 | ACK Constraint | json_schema_builder | Notes |
 |----------------|---------------------|-------|
-| `.minLength()` / `.maxLength()` | `minLength` / `maxLength` | String and array support |
+| `.minLength()` / `.maxLength()` | `minLength` / `maxLength` | Strings |
+| `.minItems()` / `.maxItems()` | `minItems` / `maxItems` | Arrays |
 | `.min()` / `.max()` | `minimum` / `maximum` | Numeric bounds |
 | `.email()` / `.uuid()` / `.uri()` | `format` | Format hints |
 | `.optional()` | Excluded from `required` | Optional fields |

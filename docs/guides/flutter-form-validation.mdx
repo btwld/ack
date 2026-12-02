@@ -20,9 +20,10 @@ flutter pub add ack:^2.0.0-beta.3
 
 Ack works with Flutter form APIs by running `safeParse` inside
 `TextFormField.validator` and returning a `String?` error message
-(`null` when valid).
+(`null` when valid). For example, an invalid email can produce a message that
+starts with `Constraints not met: Invalid email format`.
 
-```dart
+```dart compile=sign-up
 import 'package:ack/ack.dart';
 import 'package:flutter/material.dart';
 
@@ -77,7 +78,7 @@ class _SignUpFormState extends State<SignUpForm> {
               final result = _usernameSchema.safeParse(value);
               // Return the error message if validation fails
               // See: [Error Handling](../core-concepts/error-handling.mdx)
-              return result.isFail ? result.getError().toString() : null;
+              return result.isFail ? result.getError().message : null;
             },
             autovalidateMode: AutovalidateMode.onUserInteraction,
           ),
@@ -90,7 +91,7 @@ class _SignUpFormState extends State<SignUpForm> {
             keyboardType: TextInputType.emailAddress,
             validator: (value) {
               final result = _emailSchema.safeParse(value);
-              return result.isFail ? result.getError().toString() : null;
+              return result.isFail ? result.getError().message : null;
             },
             autovalidateMode: AutovalidateMode.onUserInteraction,
           ),
@@ -103,7 +104,7 @@ class _SignUpFormState extends State<SignUpForm> {
             obscureText: true,
             validator: (value) {
               final result = _passwordSchema.safeParse(value);
-              return result.isFail ? result.getError().toString() : null;
+              return result.isFail ? result.getError().message : null;
             },
             autovalidateMode: AutovalidateMode.onUserInteraction,
           ),
@@ -146,13 +147,13 @@ class _SignUpFormState extends State<SignUpForm> {
 }
 ```
 
-Key steps: define an `AckSchema` per field; in `TextFormField.validator`, call `schema.safeParse(value)` and return `result.getError().toString()` on failure; trigger full-form validation via `_formKey.currentState!.validate()`; set `autovalidateMode: AutovalidateMode.onUserInteraction` for real-time feedback. Pass `message:` inside the schema definition for [custom error messages](../core-concepts/error-handling.mdx#custom-error-messages).
+Key steps: define an `AckSchema` per field; in `TextFormField.validator`, call `schema.safeParse(value)` and return `result.getError().message` on failure; trigger full-form validation via `_formKey.currentState!.validate()`; set `autovalidateMode: AutovalidateMode.onUserInteraction` for real-time feedback. Pass `message:` inside the schema definition for [custom error messages](../core-concepts/error-handling.mdx#custom-error-messages).
 
 ## Real-time validation with `TextField`
 
 Without a `Form` widget, listen to controller changes and update the error state directly.
 
-```dart
+```dart compile=library
 import 'package:ack/ack.dart';
 import 'package:flutter/material.dart';
 
@@ -187,7 +188,7 @@ class _RealtimeValidationFieldState extends State<RealtimeValidationField> {
       final result = _emailSchema.safeParse(text);
       // Update the error state variable, triggering a rebuild
       setState(() {
-        _emailErrorText = result.isFail ? result.getError().toString() : null;
+        _emailErrorText = result.isFail ? result.getError().message : null;
       });
     } else {
       // Clear error if field becomes empty
@@ -228,9 +229,9 @@ Key steps: hold a state variable for the error message; add a listener to `TextE
 
 Instead of validating field by field, validate the complete data structure on submission using [`Ack.object`](../core-concepts/schemas.mdx#object).
 
-```dart
+```dart compile=form-submission
 // Define a schema for the whole form data
-final _formSchema = Ack.object({
+late final _formSchema = Ack.object({
   'username': _usernameSchema, // Reuse field schemas
   'email': _emailSchema,
   'password': _passwordSchema,
@@ -258,7 +259,7 @@ void _submitForm() {
     // Submit formData
   } else {
     final error = result.getError();
-    print('Form submission error: $error');
+    print(error); // One path: message line per failure
     // You might need to map the error path back to specific fields
     // to display errors if not using TextFormField validators.
   }

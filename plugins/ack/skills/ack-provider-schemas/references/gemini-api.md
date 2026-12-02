@@ -60,7 +60,7 @@ for (final part in (body['candidates'] as List).first['content']['parts'] as Lis
 }
 ```
 
-After a successful parse, `dueDate` is a local-midnight `DateTime` (not UTC), or absent if Gemini omitted the key.
+After a successful parse, `dueDate` is the local value of `DateTime(year, month, day)`, or absent if Gemini omitted the key. On days when the local clock skips midnight, the constructor may return a later time.
 
 ## Keywords Gemini ignores
 

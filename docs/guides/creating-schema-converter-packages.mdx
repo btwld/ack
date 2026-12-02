@@ -27,7 +27,7 @@ codec, default, and discriminator handling in Ack's export layer.
 
 If the target accepts Ack's rendered JSON Schema, the conversion can be small:
 
-```dart
+```dart compile=target-extension
 import 'package:ack/ack.dart';
 
 extension TargetJsonSchemaExtension on AckSchema {
@@ -84,7 +84,8 @@ The model describes boundary values. A DateTime codec exports its string wire
 shape; runtime constraints are projected only when their meaning survives that
 mapping. One-way transforms do not give an adapter a reverse conversion.
 
-Inspect `warnings` on model nodes, including nested nodes. For example, a default
+Inspect `model.allWarnings` for warning codes, messages, and JSON Pointer
+locations, including in nested nodes and lazy definitions. For example, a default
 that cannot be exported safely produces a warning. Runtime refinements are not
 represented in the exported schema; a refinement on `Ack.string()` is omitted
 without emitting a warning. Decide which warnings the adapter can return to
@@ -113,7 +114,7 @@ renderer so definitions and resource identities remain intact.
 Use meaningful assertions against real Ack schemas. For the JSON-map extension
 above, a small fixture can verify required keys, constraints, and codec boundaries:
 
-```dart
+```dart compile=target-test
 import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 

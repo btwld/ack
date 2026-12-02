@@ -1,5 +1,9 @@
 ## Unreleased
 
+* Document the stable URI, list, string length, date codec, constraint error,
+  and JSON Schema export behavior in the guides and agent skills.
+* List the MCP adapter among the related packages.
+
 ### Breaking
 
 * **Breaking:** The public `AckRawSchemaModel` constructor no longer accepts
@@ -135,6 +139,23 @@
   `xn--` labels is built in.
 
 ### Fixed
+
+* Document the 1.x migration for boundary schemas, final types, defaults,
+  and the new Dart and Flutter SDK floors.
+
+* Show the root schema error name and JSON Pointer in the error-handling guide.
+
+* Compile public Dart examples and correct nullable result access.
+* Check every public Dart fence and correct examples for optional fields, JSON
+  encoding, custom constraints, nested models, and Flutter form submission.
+
+* Show the actual JSON Schema export and explain unknown keyword handling.
+
+* Use a validation error’s message as Flutter form error text.
+
+* Show field-level validation output in the quickstart and package example.
+
+* Document that a non-UTC datetime fails with `SchemaValidationError`.
 
 * Collect nested JSON Schema export warnings with JSON Pointers through
   `AckSchemaModel.allWarnings`, including warnings from nullable branches and

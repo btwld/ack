@@ -56,6 +56,10 @@
 
 ### Changed
 
+* Clarify that generated string length rules count Unicode code points.
+* Correct the import prefix in the nested schema-first model example.
+* Document the generator installation command for Ack projects.
+
 * Use the canonical Ack list constraint names in generator fixtures.
 * Expand support to Analyzer 14.x and build 5.x. The generator can resolve
   with Freezed 4.0.3 and build_runner 2.17.1.

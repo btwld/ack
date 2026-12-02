@@ -14,7 +14,7 @@ Validating incoming JSON data involves two steps:
 1.  **Decode JSON:** Use `dart:convert` to parse the JSON string into a Dart object (usually `Map<String, dynamic>` or `List`).
 2.  **Validate:** Pass the decoded object to your [Ack schema](./schemas.mdx)'s `safeParse()` method.
 
-```dart
+```dart compile=serialization
 import 'dart:convert';
 import 'package:ack/ack.dart';
 
@@ -41,7 +41,7 @@ void processApiResponse(String jsonString) {
 
   if (result.isOk) {
     // Structure and types are valid.
-    final validDataMap = result.getOrThrow();
+    final validDataMap = result.getOrThrow()!;
     print('Valid JSON received: $validDataMap');
 
     // Pass the validated map to your own model layer,
@@ -65,11 +65,11 @@ processApiResponse('not valid json'); // Decoding error
 
 After successful validation, `result.getOrThrow()` returns a `Map<String, Object?>` whose structure and types match your schema. You can work with it directly, pass it into your own model class, or parse it into a generated immutable model:
 
-```dart
+```dart compile=serialized-map
 final result = userSchema.safeParse(jsonData);
 
 if (result.isOk) {
-  final validData = result.getOrThrow();
+  final validData = result.getOrThrow()!;
 
   // Option 1: Work directly with the validated Map
   final name = validData['name'] as String;
@@ -88,14 +88,14 @@ if (result.isOk) {
 
 Once a schema is annotated with `@Schemable()` (see [Model Code Generation](./typesafe-schemas.mdx) for setup), parse JSON into a generated immutable model. Public `fromJson` / `toJson` cross the source Ack schema and map the validated runtime value directly onto stored fields.
 
-```dart
+```dart compile=serialized-model
 import 'dart:convert';
 
 final jsonData = jsonDecode('{"name": "Alice", "email": "alice@example.com"}');
 final result = User.safeParse(jsonData);
 
 if (result.isOk) {
-  final user = result.getOrThrow();
+  final user = result.getOrThrow()!;
   print(user.name);  // typed String
   print(user.email); // typed String?
 }
@@ -106,7 +106,9 @@ if (result.isOk) {
 For schemas whose runtime values are already JSON-native (`String`, `num`,
 `bool`, `List`, `Map`, and `null`), pass the validated value to `jsonEncode`:
 
-```dart
+```dart compile=serialized-map
+import 'dart:convert';
+
 final result = userSchema.safeParse({
   'name': 'Alice',
   'age': 30,
@@ -124,7 +126,9 @@ When a schema decodes boundary values into richer Dart types, encode through
 the schema before calling `jsonEncode`. This applies each codec in the nested
 structure and restores the JSON-safe boundary shape:
 
-```dart
+```dart compile=body
+import 'dart:convert';
+
 final eventSchema = Ack.object({
   'name': Ack.string(),
   'startsAt': Ack.datetime(),

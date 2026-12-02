@@ -22,25 +22,25 @@ and a base letter followed by a combining mark counts as two.
 
 ### `minLength(int min)`
 Requires at least `min` characters.
-```dart
+```dart compile=expressions
 Ack.string().minLength(5)
 ```
 
 ### `maxLength(int max)`
 Requires at most `max` characters.
-```dart
+```dart compile=expressions
 Ack.string().maxLength(100)
 ```
 
 ### `length(int n)`
 Requires exactly `n` characters.
-```dart
+```dart compile=expressions
 Ack.string().length(10)
 ```
 
 ### `notEmpty()`
 Requires a non-empty string. Equivalent to `minLength(1)`.
-```dart
+```dart compile=expressions
 Ack.string().notEmpty()
 ```
 
@@ -49,7 +49,7 @@ Requires the string to match a regular expression `pattern`.
 
 Patterns are **not** automatically anchored. The pattern matches if found anywhere in the string. To require a full-string match, add anchors: `^...$`
 
-```dart
+```dart compile=expressions
 // Simple alphanumeric pattern (full-string match with anchors)
 Ack.string().matches(r'^[a-zA-Z0-9]+$')
 
@@ -64,20 +64,20 @@ Ack.string().matches(r'[0-9]+')  // Matches "abc123xyz" ⚠️
 ### `contains(String substring, {String? example, String? message})`
 Requires a literal substring. Use `matches` for regular expressions.
 
-```dart
+```dart compile=expressions
 Ack.string().contains('.') // Matches "a.b"
 Ack.string().matches(r'[A-Z]') // Matches "Password"
 ```
 
 ### `email()`
 Requires a valid email address format.
-```dart
+```dart compile=expressions
 Ack.string().email()
 ```
 
 ### `date()`
 Requires a valid date string in `YYYY-MM-DD` format.
-```dart
+```dart compile=expressions
 Ack.string().date()
 ```
 
@@ -86,14 +86,15 @@ Requires a valid ISO 8601 date-time string with a timezone. Announced RFC 3339
 leap seconds are accepted and preserved because this schema returns the input
 `String`. The `Ack.datetime()` codec rejects leap seconds because Dart's
 `DateTime` cannot represent them without normalization.
-```dart
+```dart compile=expressions
 Ack.string().datetime()
 ```
 
 ### `time()`
 Requires a 24-hour time string in `HH:MM:SS` format with no offset or
 fractional seconds. JSON Schema export uses a `pattern` for this same rule.
-```dart
+The constraint key is `string_time`.
+```dart compile=expressions
 Ack.string().time()
 ```
 
@@ -101,25 +102,25 @@ Ack.string().time()
 Requires a valid absolute URI with a scheme and host. This is the network-URI
 subset Ack accepts, rather than every relative or non-host URI permitted by RFC
 3986.
-```dart
+```dart compile=expressions
 Ack.string().uri()
 ```
 
 ### `uuid()`
 Requires a valid UUID per RFC 4122.
-```dart
+```dart compile=expressions
 Ack.string().uuid()
 ```
 
 ### `ipv4()`
 Requires a valid IPv4 address.
-```dart
+```dart compile=expressions
 Ack.string().ipv4()
 ```
 
 ### `ipv6()`
 Requires a valid IPv6 address.
-```dart
+```dart compile=expressions
 Ack.string().ipv6()
 ```
 
@@ -127,31 +128,31 @@ Ack.string().ipv6()
 
 ### `Ack.enumString(List<String> allowedValues)`
 An `Ack` factory (not a fluent method) that creates a `StringSchema` accepting only values in `allowedValues`. Use for ad-hoc string lists; prefer `Ack.enumValues(MyEnum.values)` when a Dart enum exists.
-```dart
+```dart compile=expressions
 Ack.enumString(['active', 'inactive', 'pending'])
 ```
 
 ### `Ack.literal(String value)`
 An `Ack` factory (not a fluent method) that creates a `StringSchema` requiring an exact string match.
-```dart
+```dart compile=expressions
 Ack.literal('admin')
 ```
 
 ### `startsWith(String prefix)`
 Requires the string to start with `prefix`.
-```dart
+```dart compile=expressions
 Ack.string().startsWith('https://')
 ```
 
 ### `endsWith(String suffix)`
 Requires the string to end with `suffix`.
-```dart
+```dart compile=expressions
 Ack.string().endsWith('.dart')
 ```
 
 ### `ip({int? version})`
 Requires a valid IP address. Set `version` to `4` or `6` to restrict the version.
-```dart
+```dart compile=expressions
 Ack.string().ip()           // Any IP (v4 or v6)
 Ack.string().ip(version: 4) // IPv4 only
 Ack.string().ip(version: 6) // IPv6 only
@@ -169,21 +170,21 @@ applies to the trimmed text. Keep the native schema for that validation.
 
 ### `trim()`
 Removes leading and trailing whitespace on parse and encode.
-```dart
+```dart compile=expressions
 Ack.string().trim().minLength(2)
 // "  hello  " → "hello"
 ```
 
 ### `toLowerCase()`
 Converts the string to lowercase on parse and encode.
-```dart
+```dart compile=expressions
 Ack.string().toLowerCase()
 // "HELLO" → "hello"
 ```
 
 ### `toUpperCase()`
 Converts the string to uppercase on parse and encode.
-```dart
+```dart compile=expressions
 Ack.string().toUpperCase()
 // "hello" → "HELLO"
 ```
@@ -194,7 +195,7 @@ Apply these to [`Ack.integer()`](./schemas.mdx#number), [`Ack.double()`](./schem
 
 ### `min(num limit)`
 Requires a value `>= limit` (inclusive).
-```dart
+```dart compile=expressions
 Ack.integer().min(0) // >= 0
 Ack.double().min(0.0) // >= 0.0
 Ack.number().min(0) // >= 0
@@ -202,7 +203,7 @@ Ack.number().min(0) // >= 0
 
 ### `max(num limit)`
 Requires a value `<= limit` (inclusive).
-```dart
+```dart compile=expressions
 Ack.integer().max(100) // <= 100
 Ack.double().max(100.0) // <= 100.0
 Ack.number().max(100) // <= 100
@@ -210,7 +211,7 @@ Ack.number().max(100) // <= 100
 
 ### `greaterThan(num limit)`
 Requires a value strictly `> limit` (exclusive).
-```dart
+```dart compile=expressions
 Ack.integer().greaterThan(0) // > 0
 Ack.double().greaterThan(0.0) // > 0.0
 Ack.number().greaterThan(0) // > 0
@@ -218,7 +219,7 @@ Ack.number().greaterThan(0) // > 0
 
 ### `lessThan(num limit)`
 Requires a value strictly `< limit` (exclusive).
-```dart
+```dart compile=expressions
 Ack.integer().lessThan(100) // < 100
 Ack.double().lessThan(100.0) // < 100.0
 Ack.number().lessThan(100) // < 100
@@ -226,7 +227,7 @@ Ack.number().lessThan(100) // < 100
 
 ### `multipleOf(num factor)`
 Requires a value that is a multiple of `factor`. The check uses exact arithmetic on the decimal representation. Round accumulated floating-point sums or validate integer units such as cents.
-```dart
+```dart compile=expressions
 Ack.integer().multipleOf(5) // Must be divisible by 5
 Ack.double().multipleOf(0.5) // Use factors that avoid floating point rounding issues
 Ack.number().multipleOf(0.5)
@@ -234,7 +235,7 @@ Ack.number().multipleOf(0.5)
 
 ### `positive()`
 Requires a value greater than 0.
-```dart
+```dart compile=expressions
 Ack.integer().positive() // > 0
 Ack.double().positive() // > 0.0
 Ack.number().positive() // > 0
@@ -242,7 +243,7 @@ Ack.number().positive() // > 0
 
 ### `negative()`
 Requires a value less than 0.
-```dart
+```dart compile=expressions
 Ack.integer().negative() // < 0
 Ack.double().negative() // < 0.0
 Ack.number().negative() // < 0
@@ -250,15 +251,16 @@ Ack.number().negative() // < 0
 
 ### `safe()` (integer only)
 Requires an integer within JavaScript's safe range (`-2^53+1` to `2^53-1`).
-```dart
+The constraint key is `number_safe_integer`.
+```dart compile=expressions
 Ack.integer().safe()
 ```
 
 ### `finite()`
 Requires a finite number (rejects `infinity` and `NaN`). `Ack.double()` and
 `Ack.number()` enforce this by default; `finite()` is available for
-explicitness and API symmetry.
-```dart
+explicitness and API symmetry. The constraint key is `number_finite`.
+```dart compile=expressions
 Ack.double().finite()
 Ack.number().finite()
 ```
@@ -269,31 +271,32 @@ Apply these to [`Ack.list()`](./schemas.mdx#list) schemas.
 
 ### `minItems(int min)`
 Requires at least `min` items.
-```dart
+```dart compile=expressions
 Ack.list(Ack.string()).minItems(1)
 ```
 
 ### `maxItems(int max)`
 Requires at most `max` items.
-```dart
+```dart compile=expressions
 Ack.list(Ack.integer()).maxItems(10)
 ```
 
 ### `length(int count)`
 Requires exactly `count` items.
-```dart
+```dart compile=expressions
 Ack.list(Ack.boolean()).length(5)
 ```
 
 ### `notEmpty()`
 Requires a non-empty list. Equivalent to `minItems(1)`.
-```dart
+```dart compile=expressions
 Ack.list(Ack.object({})).notEmpty()
 ```
 
 ### `unique()`
 Requires all items to be unique. Uses deep structural equality, so nested maps and lists are compared by value.
-```dart
+The constraint key is `list_unique_items`.
+```dart compile=expressions
 Ack.list(Ack.string()).unique()
 ```
 
@@ -312,7 +315,7 @@ rather than being silently coerced.
 | `Ack.number()`  | finite `num`                                    | original `int` or `double`           |
 | `Ack.boolean()` | `bool`                                          | unchanged `bool`                     |
 
-```dart
+```dart compile=body
 final stringSchema = Ack.string();
 stringSchema.safeParse('hello');  // ✅ OK
 stringSchema.safeParse(123);      // ❌ FAIL: TypeMismatchError
@@ -343,7 +346,7 @@ when the boundary value is not already a `num` (for example, a numeric string).
 Primitive type checking still lets unions distinguish the string `"42"` from
 the numeric value `42` without configuration:
 
-```dart
+```dart compile=body
 final stringOrNumber = Ack.anyOf([
   Ack.string(),
   Ack.integer(),
@@ -357,7 +360,7 @@ stringOrNumber.safeParse(42);    // ✅ Matches integer branch
 
 When your boundary payload uses a different shape than your runtime model (for example, ISO strings → `DateTime`, or `"true"`/`"false"` → `bool`), express the conversion explicitly with [`transform`](./schemas.mdx#transformations) or a `codec`:
 
-```dart
+```dart compile=body
 // Boundary "true"/"false" string → runtime bool
 final boolFromString = Ack.enumString(['true', 'false'])
   .transform((s) => s == 'true');
@@ -373,7 +376,7 @@ Use `schema.codec<R>(decode: ..., encode: ...)` when you also need a reversible 
 
 You can chain multiple constraints. Ack evaluates them in the order you apply them.
 
-```dart
+```dart compile=body
 final usernameSchema = Ack.string()
   .minLength(3)           // First: check min length
   .maxLength(20)          // Second: check max length

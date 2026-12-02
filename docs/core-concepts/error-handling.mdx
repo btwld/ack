@@ -18,7 +18,7 @@ When validation fails, you want to know what went wrong and where. `safeParse()`
 - `result.map((value) => ...)`: Transforms the success value and leaves failures untouched.
 - `result.ifOk((value) { ... })` / `result.ifFail((error) { ... })`: Runs a side effect for just one case.
 
-```dart
+```dart compile=body
 import 'package:ack/ack.dart';
 
 final schema = Ack.string().minLength(5);
@@ -60,7 +60,7 @@ the error structure and represents unsupported diagnostic values as strings.
 A `SchemaContext.operation` is either `SchemaOperation.parse` or
 `SchemaOperation.encode`. Both values are available from `package:ack/ack.dart`.
 
-```dart
+```dart compile=body
 final userSchema = Ack.object({
   'name': Ack.string(),
   'age': Ack.integer().min(18),
@@ -100,7 +100,7 @@ Each `SchemaError` subtype carries specific information about why validation fai
 
 Raised when the input type doesn't match the expected schema type.
 
-```dart
+```dart compile=body
 final schema = Ack.string();
 final result = schema.safeParse(42); // Number instead of string
 
@@ -116,7 +116,7 @@ if (result.isFail) {
 
 Raised when the value violates one or more validation constraints (such as `minLength`, `min`, or `email`).
 
-```dart
+```dart compile=body
 final schema = Ack.string().minLength(5).email();
 final result = schema.safeParse('abc');
 
@@ -136,7 +136,7 @@ if (result.isFail) {
 
 Raised when validation fails within nested objects or lists. Contains a list of child errors.
 
-```dart
+```dart compile=body
 final schema = Ack.object({
   'name': Ack.string().minLength(2),
   'age': Ack.integer().min(0),
@@ -163,7 +163,7 @@ if (result.isFail) {
 
 Raised when custom validation logic added via `.refine()` fails.
 
-```dart
+```dart compile=body
 final schema = Ack.integer().refine(
   (value) => value % 2 == 0,
   message: 'Must be an even number',
@@ -183,7 +183,7 @@ Raised when a `.transform()` callback throws an exception.
 
 Callbacks receive the non-null validated runtime value; null handling belongs to the surrounding `nullable`/`withDefault` configuration. `SchemaTransformError` fires when the callback itself throws — for example, when the input passes validation but the conversion fails:
 
-```dart
+```dart compile=body
 final schema = Ack.string().transform((value) {
   final parsed = int.tryParse(value);
   if (parsed == null) throw FormatException('Not numeric: $value');
@@ -201,7 +201,10 @@ if (result.isFail) {
 
 ### `SchemaEncodeError`
 
-Raised when `encode()` or `safeEncode()` can't turn a runtime value back into its boundary form — for example, encoding a one-way `transform`, or a value that breaks a codec's invariant (such as a non-UTC `DateTime` for `Ack.datetime()`). Its `kind` field says which case occurred.
+Raised when an encoder cannot turn a runtime value into its boundary form,
+such as encoding through a one-way `transform`. Its `kind` identifies the
+failure. A codec runtime validation rule produces `SchemaValidationError`.
+For example, `Ack.datetime()` rejects a non-UTC `DateTime` with that type.
 
 ### Working with error types
 
@@ -209,7 +212,7 @@ Switch exhaustively on `SchemaError` by covering the error types below.
 When listing the public concrete `AckSchema` types in a switch, include a
 fallback branch for other implementations, including imported schemas.
 
-```dart
+```dart compile=error-data
 final result = schema.safeParse(data);
 
 if (result.isFail) {
@@ -236,12 +239,12 @@ if (result.isFail) {
 
 In a `TextFormField` validator, return the error string directly:
 
-```dart
+```dart compile=field-validator
 // Inside TextFormField validator
 validator: (value) {
   final result = someSchema.safeParse(value);
   if (result.isFail) {
-    return result.getError().toString();
+    return result.getError().message;
   }
   return null;
 }
@@ -253,7 +256,7 @@ validator: (value) {
 
 Built-in constraints ship with default messages. For a custom message, pass `message:` to `.refine()`, or attach a constraint with `.constrain(..., message: ...)` — see [Custom Validation](../guides/custom-validation.mdx).
 
-```dart
+```dart compile=body
 final schema = Ack.string().refine(
   (value) => value.startsWith('ACK_'),
   message: 'Value must start with ACK_',

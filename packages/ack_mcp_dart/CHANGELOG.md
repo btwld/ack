@@ -1,8 +1,17 @@
 ## Unreleased
 
+### Breaking
+
 * **Breaking:** Read the original parsing exception through
   `SchemaError.cause` in custom invalid-argument handlers. The built-in
   codec message no longer includes exception details.
+
+### Changed
+
+* Add the MCP topic to the pub.dev package metadata.
+
+* Identify discriminated tool roots as `anyOf` and document output schemas
+  registered directly with `mcp_dart`.
 
 ## 2.0.0-beta.3
 

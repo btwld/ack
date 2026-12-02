@@ -44,7 +44,7 @@ The generator rejects:
 
 Recursion uses named `Ack.lazy('Node', () => nodeSchema)`.
 
-Check the union's export: each branch exports its own `const` discriminator (for example, `{"method": {"const": "card"}}`), and `Ack.datetime()` exports `format: date-time`. The `.min(DateTime)` bound is absent from the export. Use the [warning walk](../../using-ack/references/json-schema.md#export) to find `datetime_constraint_not_draft7` on the reachable field node, and put the bound in `.describe(...)`. For rules inside lazy targets, inspect the exported shape and test the runtime rule separately; the walk cannot reach their warnings.
+Check the union's export: each branch exports its own `const` discriminator (for example, `{"method": {"const": "card"}}`), and `Ack.datetime()` exports `format: date-time`. The `.min(DateTime)` bound is absent from the export. Use `Payment.schema.toSchemaModel().allWarnings` to find `datetime_constraint_not_draft7` and its JSON Pointer path. Put the bound in `.describe(...)` so it appears in the export. The same getter includes warnings for rules inside lazy targets.
 
 ## Models from `.schema.json` (opt-in builder)
 

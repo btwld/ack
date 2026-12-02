@@ -30,7 +30,7 @@ This guide summarizes **what exists in Ack today**, **what changed in 1.7 and 2.
 Ack 2.0 uses top-level rule annotations. `Is…` names what a value is; `Has…` names a bound or property it
 has:
 
-```dart
+```dart compile=migration-account
 @Schemable()
 final class const Account({
   @HasMinLength(2) required final String name,
@@ -55,8 +55,8 @@ working.
 ### Dart 3.13 and primary constructors
 
 2.0.0-beta.3 requires Dart `>=3.13.0`, and Flutter `>=3.47.0` (the first
-release that bundles Dart 3.13.0). Apps on Flutter 3.41 to 3.46 must upgrade
-Flutter to use Ack 2.0. Class-first examples now use Dart 3.13 primary
+release that bundles Dart 3.13.0). Ack 1.7.1 supported Dart 3.9 and
+Flutter 3.35. Upgrade to the new floors before moving to Ack 2.0. Class-first examples now use Dart 3.13 primary
 constructors, with the rule annotations and `@AckKey` on the declaring
 parameters, as in the `Account` example above. A classic constructor with
 annotated fields still works and generates identical code, so existing models
@@ -111,6 +111,7 @@ Ack is organized into five coordinated packages that share one version number an
 | **Sealed `SchemaError` & `AckSchema` hierarchies + decoder `Error` propagation** | `2.0.0` | `SchemaError` and `AckSchema` are `sealed class`es. `CodecSchema` rethrows programmer `Error`s (`TypeError`, `StateError`) on `parse`/`safeParse` and catches only `Exception`s as `SchemaTransformError`. | Enables exhaustive `switch (error)` pattern matching without a wildcard branch, and prevents programming bugs inside `decode` callbacks from being masked as user input errors. |
 | **JSON Schema Draft 2020-12 default + `.schema.json` codegen** | `2.0.0` | `Ack.fromJsonSchema()` supports the full required Draft 2020-12 keyword suite (`$dynamicRef`, `unevaluatedProperties`, `prefixItems`, `minContains`/`maxContains`, `dependentSchemas`, `patternProperties`, and all 19 formats when `assertFormats: true`). `toJsonSchema()` preserves 2020-12 resources by default (`toJsonSchemaDraft7()` lowers to Draft-7). | Enables lossless round-tripping of modern protocol schemas (MCP, A2UI v0.9, OpenAPI 3.1) and compile-time Dart codegen from `.schema.json` files. |
 | **ECMA-262 Unicode mode (`u`) for imported `pattern`** | `1.7.0` | Imported JSON Schema `pattern` expressions compile with ECMA-262 Unicode semantics. | Required by the JSON Schema specification so `.` matches full Unicode code points (including emoji) and `\p{...}` property escapes work identically to Ajv. |
+| **NFKC normalization for international formats** | `2.0.0` | Imported JSON Schema checks for international hostnames and email addresses validate labels as supplied by default. | To restore the earlier behavior, import `nfkc` from `package:unorm_dart` and pass `unicodeNormalizer: nfkc` to `Ack.fromJsonSchema()`. |
 
 ---
 
@@ -123,6 +124,7 @@ Ack is organized into five coordinated packages that share one version number an
 | `ack_annotations` package in `pubspec.yaml` | `1.7.0` | Remove `ack_annotations`; `ack` includes all annotations. |
 | `import 'package:ack_annotations/ack_annotations.dart';` | `1.7.0` | `import 'package:ack/ack.dart';` |
 | `import 'package:ack_annotations/format_annotations.dart';` | `1.7.0` | `import 'package:ack/ack.dart';` (use the rule annotations) |
+| `import 'package:ack/ack_generator_support.dart';` | `2.0.0` | Use the public APIs in `package:ack/ack.dart` and regenerate model parts. |
 | `import 'package:ack/format_annotations.dart';` | `2.0.0` | `import 'package:ack/ack.dart';` (use `@IsDateTime()`, `@IsUri()`, `@IsIp()`, `@IsIp(version: 4)`, `@IsIp(version: 6)`) |
 | `json_serializable` & `json_annotation` for `@Schemable()` models | `2.0.0` | Remove unless used by other non-Ack classes; `ack_generator` emits `toJson` / `fromJson` directly. |
 
@@ -187,6 +189,9 @@ annotations from `package:ack/ack.dart`. Code that reads a rule’s former
 | `part 'model.ack.dart';` + `part 'model.ack.g.dart';` | `2.0.0` | Single `part 'model.g.dart';` |
 | `ack_generator\|ack_models` & `ack_generator\|ack_model_json` in `build.yaml` | `2.0.0` | `ack_generator:ack_generator` (plus optional `ack_generator:ack_json_schema` for `.schema.json` files) |
 | `@AckType()` `*Type` extension type, `.args`, `ModelType.parse(...)` | `2.0.0` | Generated `Model` class with typed fields, `Model.parse(...)`, `Model.safeParse(...)`, `Model.fromJson(...)`, `model.toJson()` |
+| `Ack.preserveBoundary` over other value shapes, or `BoundarySchema<T>` | `2.0.0` | Use `Ack.preserveBoundary` with a JSON object schema. Use the nongeneric `BoundarySchema` type. |
+| Subclasses of `Ok`, `Fail`, `AckException`, `ConstraintError`, or `DurationConstraint` | `2.0.0` | These classes are `final`. Compose them or use their public constructors and factories. |
+| Implicit defaults for a present null object field | `2.0.0` | Defaults fill omitted keys. Declare `.nullable().withDefault(value)` to accept an explicit null and apply the default on parse. Object encoding uses the default for missing or null defaulted fields. |
 | `Ack.enumCodec(MyEnum.values)` | `2.0.0` | `Ack.enumValues(MyEnum.values)` |
 | Draft-7 `dependencies` passed to `Ack.fromJsonSchema` | `2.0.0` | Convert the resource to Draft 2020-12. Use `dependentRequired` for property lists and `dependentSchemas` for schema dependencies. |
 | Lowering an imported Draft 2020-12 schema that contains `dependencies` to Draft-7 | `2.0.0` | Use `toJsonSchema()` to preserve the original document, or remove the ignored `dependencies` keyword before calling `toJsonSchemaDraft7()`. |
@@ -198,7 +203,7 @@ annotations from `package:ack/ack.dart`. Code that reads a rule’s former
 | Code matching a renamed built-in constraint key | `2.0.0` | `string.startsWith` → `string_starts_with`, `string.endsWith` → `string_ends_with`, `string.ip` → `string_ip`, `list.unique` → `list_unique_items`, `number.isFinite` → `number_finite`, `integer.isSafe` → `number_safe_integer`, `string_format_time` → `string_time`. |
 | `AckRule` from `package:ack/annotations.dart` | `2.0.0` | Use the concrete rule annotation type for rule-specific data, or `Object` for a mixed list. |
 | `implements SchemaContext` | `2.0.0` | Read the context from `SchemaError.context`. `SchemaContext` is a `base` class, so external subclasses require a `base`, `final`, or `sealed` modifier. |
-| `SchemaContext.transparent` | `2.0.0` | Ack creates transparent contexts while validating wrapper schemas. Read the resulting context through `SchemaError.context`. |
+| `SchemaContext.transparent` | `2.0.0` | Ack uses the internal `createTransparentChild` and `isTransparent` helpers for wrapper contexts. Read the resulting context through `SchemaError.context`. |
 | `AckSchemaModel.finishTypeJson` or `AckSchemaModel.finishCompositionJson` | `2.0.0` | Render the public model with `toJsonSchema()` and apply any custom JSON Schema keywords to the resulting map. |
 | UTF-16 code-unit counts in string `minLength`, `maxLength`, and `length` | `2.0.0` | Adjust limits to count Unicode code points. Use a custom refinement based on `String.length` if a protocol measures UTF-16 code units. |
 | JSON Schema `format: time` from `Ack.string().time()` | `2.0.0` | Read the exported `pattern`. To require RFC 3339 time with an offset, import a schema with `format: time` and pass `assertFormats: true`. |
@@ -233,6 +238,8 @@ annotations from `package:ack/ack.dart`. Code that reads a rule’s former
 
 ### Class-First Model Migration
 
+**Compile check skipped:** This historical example requires Ack 1.6 and its retired generator.
+
 ```dart
 // ❌ BEFORE (Ack 1.6)
 import 'package:ack/ack.dart';
@@ -257,7 +264,7 @@ final class Account with _$AccountAck {
 }
 ```
 
-```dart
+```dart compile=model
 // ✅ AFTER (Ack 2.0)
 import 'package:ack/ack.dart';
 
@@ -278,6 +285,8 @@ final class const Account({
 
 ### Schema-First Model Migration
 
+**Compile check skipped:** This historical example requires Ack 1.6 and its retired generator.
+
 ```dart
 // ❌ BEFORE (Ack 1.6, @AckInfer)
 import 'package:ack/ack.dart';
@@ -293,7 +302,7 @@ final userSchema = Ack.object({
 });
 ```
 
-```dart
+```dart compile=model
 // ✅ AFTER (Ack 2.0)
 import 'package:ack/ack.dart';
 
