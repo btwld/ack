@@ -19,6 +19,20 @@ runtime type returned by factories such as `Ack.string()` and `Ack.object()`.
 
 > **Upgrading from Ack 1.x?** See the [What's New & Migration Guide](../getting-started/migration-guide.mdx) for a complete table of changes, removed 1.x annotations, and drop-in 2.0 substitutions.
 
+## Where to find the rules
+
+| Question | Section |
+| --- | --- |
+| Which direction should I use? | [Which direction should you choose?](#which-direction-should-you-choose) |
+| How does a JSON key become a Dart field name? | [Naming and reserved names](#naming-and-reserved-names) |
+| How do I rename keys on the wire? | [JSON key names](#json-key-names) |
+| What makes a field required, optional, nullable or defaulted? | [Presence comes from the constructor](#presence-comes-from-the-constructor) |
+| Which annotations add constraints? | [Rule annotations](#rule-annotations) |
+| How do unions and discriminators work? | [Schema-first unions](#schema-first-unions) and [Class-first unions](#class-first-unions) |
+| How does a type own its schema (`static schema`)? | [Custom schemas and types that own their schema](#custom-schemas-and-types-that-own-their-schema) |
+| How do I write a codec? | [Custom codecs](./codecs.mdx#custom-codecs) |
+| How do I keep or capture unknown keys? | [Additional properties](#additional-properties) |
+
 ## Install the generator
 
 ```bash
@@ -84,13 +98,19 @@ print(account.toJson()); // validated snake_case JSON
 ```
 
 The schema-first and class-first declarations may live in the same library.
-Ordinary `@JsonSerializable()` classes keep their separate `.g.dart` file,
-but do not put `@Schemable()` and `@JsonSerializable()` on the same class.
 
-`name` applies only to a top-level schema. `schemaName`, `description`,
-`caseStyle`, the discriminator options, `unknownProperties`, and
-`captureField` apply only to a class. Generation fails when an option is set
-for the other target.
+Each `@Schemable()` option applies to one target. Generation fails when you set
+an option for the other target.
+
+| Option | Schema-first (top-level schema) | Class-first (class) |
+| --- | --- | --- |
+| `name` | Yes | No |
+| `schemaName` | No | Yes |
+| `description` | No | Yes |
+| `caseStyle` | No | Yes |
+| `discriminatorKey`, `discriminatorValue` | No | Yes |
+| `unknownProperties`, `captureField` | No | Yes |
+| `schemas` | No | Yes (also on a `library;` directive) |
 
 ## Schema-first: `@Schemable()` on a top-level schema
 
@@ -138,32 +158,6 @@ Generation also rejects nullable roots, `Ack.any()` and `Ack.map()` roots,
 `Ack.anyOf()`, bare `Ack.instance<T>()`, anonymous inline object fields,
 unresolved dynamic schema factories, and cross-library union branches.
 
-Schema-first JSON keys keep their spelling on the wire. Fields, discriminator
-getters, and inline JSON Schema model name segments use the same word boundaries.
-The generator splits at punctuation, spaces, and other characters outside
-ASCII letters and digits. It also starts a word at an uppercase letter after
-a lowercase letter or digit, as in `ipv4Address` and `sha256Hash`, and before
-a capitalized word following an acronym, as in `HTTPServer` and `URLIsValid`.
-A plural acronym such as `URLs` stays together.
-
-Each word is lowercased, then capitalized where required by the target name.
-Fields and discriminator getters leave the first word lowercase. Type name
-segments capitalize it too. For example, `UserID`, `userID`, and `user_id`
-all become `userId` as a field and `UserId` as a type name segment. `URLs`
-becomes `urls` or `Urls`, and `address_2` becomes `address2` or `Address2`.
-Generation rejects keys containing non-ASCII letters, such as `café` and
-`já_ok`, as well as empty names, field names that start with a digit, Dart
-reserved words, and keys that produce the same Dart member. Use a class-first
-model with `@AckKey` to keep a key and choose its Dart field name.
-
-Field and discriminator names also cannot shadow identifiers used by the
-generated class. This includes `bool`, `double`, `dynamic`, `int`, `num`,
-`override`, `identical`, `deepEquals`, `deepHashCode`,
-`deepUnmodifiableCopy`, and `deepUnmodifiableJsonMap`. Generation also checks
-the schema declaration name, the Ack import prefix, and names and import
-prefixes used in field types. Use a class-first model with `@AckKey` to keep
-the wire key and choose a different Dart field name.
-
 ### Schema-first unions
 
 Each branch must be a named `@Schemable()` object schema in the same library:
@@ -183,6 +177,41 @@ final petSchema = Ack.discriminated(
 ```
 
 This generates a sealed `Pet` base plus `Cat` and `Dog` branches.
+
+### Naming and reserved names
+
+Schema-first JSON keys keep their spelling on the wire. Fields, discriminator
+getters, and inline JSON Schema model name segments use the same word boundaries.
+The generator splits at punctuation, spaces, and other characters outside
+ASCII letters and digits. It also starts a word at an uppercase letter after
+a lowercase letter or digit, as in `ipv4Address` and `sha256Hash`, and before
+a capitalized word following an acronym, as in `HTTPServer` and `URLIsValid`.
+A plural acronym such as `URLs` stays together.
+
+Each word is lowercased, then capitalized where required by the target name.
+Fields and discriminator getters leave the first word lowercase. Type name
+segments capitalize it too.
+
+| JSON key | Dart field | Type name segment |
+| --- | --- | --- |
+| `UserID`, `userID`, `user_id` | `userId` | `UserId` |
+| `URLs` | `urls` | `Urls` |
+| `address_2` | `address2` | `Address2` |
+| `café`, `já_ok` | Rejected: non-ASCII letters | Rejected |
+
+Generation also rejects empty names, field names that start with a digit, Dart
+reserved words, and keys that produce the same Dart member. For any rejected
+key, use a class-first model with `@AckKey` to keep the wire key and choose
+the Dart field name.
+
+Schema-first keys that shadow a name the generated code references are
+rejected. Field and discriminator names also cannot shadow identifiers used by
+the generated class. This includes `bool`, `double`, `dynamic`, `int`, `num`,
+`override`, `identical`, `deepEquals`, `deepHashCode`,
+`deepUnmodifiableCopy`, and `deepUnmodifiableJsonMap`. Generation also checks
+the schema declaration name, the Ack import prefix, and names and import
+prefixes used in field types. The workaround is the same: use a class-first
+model with `@AckKey`.
 
 ## Class-first: `@Schemable()` on a class
 
@@ -247,19 +276,9 @@ Both lines are optional: if omitted, `ProfileSchema` still provides every static
 entry point and nested `@Schemable()` models still compose automatically.
 Generation rejects a `schema` static whose type produces another class.
 
-If a framework specifically requires a factory constructor for `fromJson`, use:
-
-```dart compile=profile-factory
-factory Profile.fromJson(Map<String, dynamic> json) =>
-    ProfileSchema.fromJson(json);
-```
-
-An explicit function-field type is also valid but normally unnecessary:
-
-```dart compile=profile-typed-member
-static final Profile Function(Map<String, dynamic>) fromJson =
-    ProfileSchema.fromJson;
-```
+If a framework requires a factory constructor for `fromJson`, write
+`factory Profile.fromJson(Map<String, dynamic> json) => ProfileSchema.fromJson(json);`
+instead of the static field.
 
 Use `@Schemable(description: ...)` and a single-line `@description` tag in a
 `///` or `/** */` doc comment on classes, fields, or constructor parameters to
@@ -327,14 +346,13 @@ final class Profile with _$ProfileAck {
 | Optional `T?` | `<schema>.optional().nullable()` | May be omitted | Omitted when null |
 | Constructor default, such as `this.tools = const []` | `<schema>.withDefault(const [])` | A missing key uses the default; JSON `null` requires `T?` | A null stored value encodes as the default |
 
-In 2.0.0-beta.2, a constructor default fills an omitted key. A present JSON
-`null` is rejected for `T`, including defaulted fields. Declare `T?` to accept
-it, or use the existing `@IsNotNull()` to reject it on a nullable field.
-With `String? label` and `this.label = 'fallback'`, missing input and JSON
-`null` both parse as `'fallback'`. A directly constructed `label: null` now
-encodes as `'fallback'` too. With `this.label = null`, missing input and JSON
-`null` parse as null and the encoded object keeps the key with a null value.
-These changes are breaking relative to beta.1.
+A constructor default fills an omitted key. A present JSON `null` is rejected
+for `T`, including defaulted fields. Declare `T?` to accept it, or use
+`@IsNotNull()` to reject it on a nullable field. With `String? label` and
+`this.label = 'fallback'`, missing input and JSON `null` both parse as
+`'fallback'`. A directly constructed `label: null` encodes as `'fallback'` too.
+With `this.label = null`, missing input and JSON `null` parse as null and the
+encoded object keeps the key with a null value.
 
 Presence and nullability rules also apply to fields backed by registered or
 type-owned custom schemas. A custom schema's own default does not become a
@@ -373,9 +391,12 @@ and `{"label": null}` fails. Encoding omits a null Dart value. Here
 `@IsOptional()` only restates what the constructor already infers;
 `@IsNotNull()` is the annotation that changes null acceptance.
 
+### Inferred field types
+
 The generator infers `String`, `bool`, numeric types, `DateTime`, `Uri`,
-`Duration`, enums, nested lists, and sets. Sets use a list codec. Open JSON
-values use the Dart types you already write:
+`Duration`, enums, nested lists, and sets. A generated `Set<T>` field rejects
+duplicate JSON values and exports `uniqueItems: true`. Open JSON values use the
+Dart types you already write:
 
 | Dart field | Inferred schema |
 | --- | --- |
@@ -412,6 +433,8 @@ Map values may be `null` only when the value type is nullable. `List<Object?>`
 stays rejected because `Ack.list` has no nullable-item contract. Parsed
 `Object` values are recursively unmodifiable, like other stored collections.
 
+### Rule annotations
+
 Rule annotations follow the field type. `Is…` names what the value is, and
 `Has…` names a bound or property it has:
 
@@ -421,12 +444,13 @@ Rule annotations follow the field type. `Is…` names what the value is, and
 - string formats: `@IsUri`, `@IsUuid`, `@IsDate`, `@IsDateTime`, `@IsIp` (`version: 4` or `6` for one family);
 - lists and sets: `@IsNotEmpty`, `@HasMinItems`, `@HasMaxItems`, `@HasUniqueItems`.
 
-
 `@HasMatch` is the annotation form of `Ack.string().matches(...)`. Like
 `matches()`, it is not anchored: the pattern may match anywhere in the string,
 so use `^...$` for a full-string match. Numeric
 constraint values must be finite. On a `Set<Set<T>>` field the collection
 constraints apply to the outer set.
+
+### JSON key names
 
 Use `caseStyle` for model-wide JSON names. Supported values are `none`,
 `snake`, `kebab`, `pascal`, and `screamingSnake`. Use
@@ -448,8 +472,9 @@ its schema in the following priority order:
    `AckSchema<Boundary, T>` variable, getter, or zero-argument function in the
    current library.
 
-A type you own can declare its schema once, as a static member named
-`schema`. Any field of that type then resolves to it with no annotation on
+To write the codec for such a type, see
+[Custom codecs](./codecs.mdx#custom-codecs). A type you own can declare its
+schema once, as a static member named `schema`. Any field of that type then resolves to it with no annotation on
 the field, also as a `List` or `Set` item and as a `Map` value:
 
 ```dart compile=section
@@ -579,21 +604,29 @@ The generated parse and encode helpers, including `toJson()` and
 Nested class-first fields also use that schema. The declaration must be a
 non-nullable `AckSchema` with the model as its runtime type and a boundary
 type assignable to `Map<String, Object?>`.
-Use `ModelSchema.schema` as the raw generated schema when declaring
-`Model.schema` with refinements.
+A class with a refinement has two schemas:
+
+- `XSchema.schema` (and `wireSchema`) is the generated schema without the
+  class's own refinement. A class-owned schema starts from it, for example
+  `static final schema = RangeSchema.schema.refine(...)`.
+- `X.schema` is the full schema. `XSchema.parse`, `safeParse`, `fromJson`,
+  `encode`, and `safeEncode` use it when the class declares one, so they apply
+  the refinement. To compose the model into another schema with its refinement,
+  use `X.schema`.
+
+A class-owned `schema` must not call the facade's own `parse`, `safeParse`, or
+`encode`, for example in a codec callback. That recurses forever. Build it from
+`XSchema.schema` instead. `XSchema.toJsonSchema()` and `toSchemaModel()`
+describe `XSchema.schema`, so refinements never export. A sealed-union base or branch may declare
+`static schema` only as a direct alias of its generated facade's schema (see
+[Class-first unions](#class-first-unions)).
 
 ### Class-first unions
 
-The sealed base and its branches may expose a static `schema` only as a
-read-only alias of their generated facade's `schema`, such as
-`static final schema = PetSchema.schema;`. Apply custom validation to the
-union schema where you use it, or use a non-union model for a class-owned
-schema with refinements.
-
-Every branch inherits the sealed base’s `caseStyle` by default, including
-branches with `@Schemable(discriminatorValue: ...)`. Set a branch’s own
-`caseStyle` to override the base. Use `AckCaseStyle.none` to preserve the
-branch’s Dart field names.
+A union base or branch may declare `static schema` only as a direct alias of
+its generated facade's schema, such as `static final schema = PetSchema.schema;`.
+Apply custom validation to the union schema where you use it, or use a
+non-union model for a class-owned schema with refinements.
 
 Annotate a sealed base with a discriminator key. Concrete branches in the same
 library are included automatically, and inherited constructor fields may use
@@ -616,10 +649,18 @@ final class const Dog({required super.id, required final String breed})
 The base and every concrete branch receive facades (`PetSchema`, `CatSchema`,
 and `DogSchema`), including branches without their own `@Schemable` annotation.
 
-Without an explicit `discriminatorValue`, the wire value is the verbatim class
-name (`Dog` above). Set explicit values when the wire format must remain stable
-through class renames. Class-first `anyOf` and value roots are not supported;
-use schema-first generation for those shapes.
+Set explicit `discriminatorValue` values when the wire format must remain stable
+through class renames. Defaults for the union options:
+
+| Option | Default |
+| --- | --- |
+| `discriminatorKey` | None. Set it on the sealed base. |
+| `discriminatorValue` | The verbatim class name (`Dog` above). |
+| `caseStyle` on a branch | The sealed base's `caseStyle`, including branches with `discriminatorValue`. Set the branch's own `caseStyle` to override it; `AckCaseStyle.none` keeps the branch's Dart field names. |
+| `caseStyle` elsewhere | `AckCaseStyle.none` |
+
+Class-first `anyOf` and value roots are not supported; use schema-first
+generation for those shapes.
 
 ### Additional properties
 
@@ -705,19 +746,6 @@ declare the same model name. Deferred imports are unsupported.
 Automatic recursive class-first schemas are not yet defined. For self or
 mutually recursive contracts, use schema-first named `Ack.lazy` schemas.
 
-### Using Ack models inside json_serializable classes
-
-When a `@JsonSerializable()` class holds an Ack model, specify the converters
-on that field. For an Ack class with an `AccountSchema` facade, use
-
-```dart compile=json-key-field
-@JsonKey(fromJson: AccountSchema.fromJson, toJson: AccountSchema.encode)
-final Account account;
-```
-
-Use `JsonKey` from `package:json_annotation/json_annotation.dart` on the
-container field.
-
 ## Which direction should you choose?
 
 Put `@Schemable()` on a top-level schema when you want to design the boundary
@@ -748,12 +776,20 @@ targets:
 4. Put `@Schemable()` on a top-level schema or on a class.
 5. Run `dart run build_runner build`.
 
-## Migrating from 1.x
+## Interop
 
-- Remove `ack_annotations`, `json_serializable`, and `json_annotation` from `pubspec.yaml` (unless used by non-Ack classes), and import `package:ack/ack.dart`.
-- Replace `part '<file>.ack.dart';` + `part '<file>.ack.g.dart';` with a single `part '<file>.g.dart';`.
-- Replace `@AckType()`, `@AckInfer()`, and `@AckModel()` with `@Schemable()`.
-- Replace top-level presence and constraint annotations (`@Optional`, `@Required`, `@NotNull`, `@Min`, `@Max`, `@MinLength`, `@Matches`, `@Email`, `@DateTime`, etc.) with the rule annotations (`@IsOptional`, `@IsRequired`, `@IsNotNull`, `@HasMin`, `@HasMax`, `@HasMinLength`, `@HasMatch`, `@IsEmail`, `@IsDateTime`, etc.).
-- Replace `@JsonKey(name: '...')` on `@Schemable` fields with `@AckKey('...')`.
+Ordinary `@JsonSerializable()` classes keep their separate `.g.dart` file. Do
+not put `@Schemable()` and `@JsonSerializable()` on the same class.
 
-See the [What's New & Migration Guide](../getting-started/migration-guide.mdx) for the complete substitution tables and side-by-side before/after examples.
+### `json_serializable`
+
+When a `@JsonSerializable()` class holds an Ack model, specify the converters
+on that field. For an Ack class with an `AccountSchema` facade, use
+
+```dart compile=json-key-field
+@JsonKey(fromJson: AccountSchema.fromJson, toJson: AccountSchema.encode)
+final Account account;
+```
+
+Use `JsonKey` from `package:json_annotation/json_annotation.dart` on the
+container field.
