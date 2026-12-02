@@ -4,87 +4,50 @@
 [![CI](https://github.com/btwld/ack/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/btwld/ack/actions/workflows/ci.yml?query=branch%3Amain)
 [![Documentation](https://img.shields.io/badge/docs-documentation-blue)](https://concepta.dev/ack)
 
-Ack is a schema validation library for Dart and Flutter that helps you validate data with a simple, fluent API. Ack is short for "acknowledge".
+Ack is a schema validation library for Dart and Flutter. Ack is short for "acknowledge".
 
-## Why Use Ack?
-
-- **Simplify Validation**: Easily handle complex data validation logic
-- **Validate external payloads**: Guard API and user inputs by validating required fields, types, and constraints at boundaries
-- **Single Source of Truth**: Define data structures and rules in one place
-- **Reduce Boilerplate**: Minimize repetitive code for validation and JSON conversion
-- **Type Safety**: Generate immutable models from schemas, or derive validated
-  schemas from hand-written classes
-
-## Quick Start
+## Install
 
 ```bash
 dart pub add ack:^2.0.0-beta.3
 ```
 
+## Example
+
 ```dart compile=body
 import 'package:ack/ack.dart';
 
-// Define a schema for a user object
 final userSchema = Ack.object({
   'name': Ack.string().minLength(2).maxLength(50),
-  'email': Ack.string().email(),
-  'age': Ack.integer().min(0).max(120).optional(),
+  'age': Ack.integer().min(0).max(120),
+  'email': Ack.string().email().nullable(),
 });
 
-// Validate data against the schema
 final result = userSchema.safeParse({
-  'name': 'John Doe',
-  'email': 'john@example.com',
-  'age': 30,
+  'name': 'Ada',
+  'age': 36,
+  'email': 'ada@example.com',
 });
 
 if (result.isOk) {
-  final validData = result.getOrThrow();
-  print('Valid user: $validData');
+  print('Welcome, ${result.getOrThrow()!['name']}');
 } else {
-  print(result.getError()); // One path: message line per failure
+  print(result.getError()); // one path: message line per failure
 }
 ```
 
-Use `.optional()` when a field may be omitted entirely. Chain `.nullable()` if a present field may hold `null`, or combine both for an optional-and-nullable value.
+## Learn more
 
-## Import JSON Schema
-
-Import a decoded draft 2020-12 schema without re-declaring it in Dart:
-
-```dart compile=body
-import 'package:ack/ack.dart';
-
-final AckSchema<Object, Object> schema = Ack.fromJsonSchema({
-  'type': 'object',
-  'properties': {'name': {'type': 'string'}},
-  'required': ['name'],
-});
-final value = schema.parse({'name': 'Ada'});
-final jsonSchema = schema.toJsonSchema();
-```
-
-The source document is a decoded map or boolean, not a JSON string.
-`Ack.fromJsonSchema()` returns an executable validator and rejects unsupported
-semantics with `JsonSchemaImportException`; its immutable diagnostics identify
-the source keyword and location. Supply reference bundles with `documents` and
-`baseUri`; no references are fetched automatically. See
-[`example/json_schema_import.dart`](example/json_schema_import.dart).
-
-Exports preserve supported validation behavior, not textual document identity.
-Full A2UI coverage is not supported. MCP registration compatibility remains
-separate. See the
-[JSON Schema guide](https://concepta.dev/documentation/ack/guides/json-schema-integration)
-for the supported subset, recursive bundles, and round-trip guarantees.
-
-## Documentation
-
+- [Quickstart](https://concepta.dev/documentation/ack/getting-started/quickstart-tutorial)
+- [Model code generation](https://concepta.dev/documentation/ack/core-concepts/typesafe-schemas)
+- [JSON Schema import and export](https://concepta.dev/documentation/ack/guides/json-schema-integration)
+- [Migration guide](https://concepta.dev/documentation/ack/getting-started/migration-guide)
 - [Full documentation](https://concepta.dev/ack)
 - [AI agent index (llms.txt)](https://concepta.dev/documentation/ack/reference/llms-txt)
 
 ## Related Packages
 
 - [ack_generator](https://pub.dev/packages/ack_generator) — Generates models from `@Schemable()` schemas and schemas from `@Schemable()` classes
-- [ack_firebase_ai](https://pub.dev/packages/ack_firebase_ai) — Firebase AI (Gemini) schema converter
+- [ack_firebase_ai](https://pub.dev/packages/ack_firebase_ai) — Firebase AI (Gemini) adapter
 - [ack_json_schema_builder](https://pub.dev/packages/ack_json_schema_builder) — bidirectional JSON Schema bridge
 - [ack_mcp_dart](https://pub.dev/packages/ack_mcp_dart) — MCP tool schemas and typed argument validation

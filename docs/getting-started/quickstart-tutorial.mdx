@@ -2,11 +2,7 @@
 title: Quickstart Tutorial
 ---
 
-This tutorial validates a Dart map — the kind you get from `jsonDecode()` of an API response or a form submission — and handles every outcome.
-
-## Prerequisites
-
-[Install Ack](./installation.mdx) in your Dart or Flutter project.
+This tutorial validates a Dart map — the kind you get from `jsonDecode()` of an API response or a form submission — and handles every outcome. [Install Ack](./installation.mdx) in your Dart or Flutter project first.
 
 ## 1. Define a schema
 
@@ -27,8 +23,7 @@ See [Schema Types](../core-concepts/schemas.mdx) and [Validation Rules](../core-
 
 Call `safeParse()` with the data you received — for example
 `jsonDecode(response.body)`. It returns a `SchemaResult`, so expected validation
-failures stay in normal control flow instead of throwing. For callback,
-transform, and codec failure semantics, see [Error Handling](../core-concepts/error-handling.mdx).
+failures stay in normal control flow instead of throwing.
 
 ```dart compile=quickstart-parse
 final result = userSchema.safeParse({'name': 'Alice', 'age': 30});
@@ -45,33 +40,45 @@ Prefer exceptions? Use `parse()` instead — it returns the value or throws `Ack
 
 ## 3. Handle every outcome
 
-A schema accepts valid data and rejects each way it can be wrong. This runnable example checks four inputs:
+A schema accepts valid data and rejects each way it can be wrong. Run the same `safeParse()` call on four inputs:
 
-```dart
+| Input | Outcome |
+| --- | --- |
+| `{'name': 'Alice', 'age': 30}` | OK |
+| `{'name': 'Bob'}` | OK: `age` is optional |
+| `{'name': 'X', 'age': 25}` | Fails: `name` is shorter than 2 characters |
+| `{'age': 40}` | Fails: `name` is missing |
+
+Each failure prints one `path: message` line. See [Error Handling](../core-concepts/error-handling.mdx) to read and display errors.
+
+## 4. Generate a typed model (optional)
+
+To get typed fields instead of map access, add `ack_generator` and `build_runner` ([Installation](./installation.mdx#optional-code-generator)). Put `@Schemable()` on a top-level schema and add the generated part:
+
+```dart compile=model
 import 'package:ack/ack.dart';
 
+part 'user.g.dart';
+
+@Schemable()
+final userSchema = Ack.object({
+  'name': Ack.string().minLength(2),
+  'email': Ack.string().email(),
+});
+
 void main() {
-  final userSchema = Ack.object({
-    'name': Ack.string().minLength(2),
-    'age': Ack.integer().min(0).optional(),
-  });
-
-  checkResult(userSchema.safeParse({'name': 'Alice', 'age': 30})); // OK
-  checkResult(userSchema.safeParse({'name': 'Bob'}));              // OK: age omitted
-  checkResult(userSchema.safeParse({'name': 'X', 'age': 25}));     // name too short
-  checkResult(userSchema.safeParse({'age': 40}));                  // name missing
-}
-
-void checkResult(SchemaResult result) {
-  if (result.isOk) {
-    print('OK:     ${result.getOrThrow()}');
-  } else {
-    print(result.getError()); // one path: message line per failure
-  }
+  final user = User.parse({'name': 'Ada', 'email': 'ada@example.com'});
+  print(user.name); // typed String
 }
 ```
 
-See [Error Handling](../core-concepts/error-handling.mdx) to read and display errors.
+Run the generator:
+
+```bash
+dart run build_runner build
+```
+
+See [Model Code Generation](../core-concepts/typesafe-schemas.mdx) for details, including class-first models.
 
 ## Next steps
 
@@ -79,3 +86,5 @@ See [Error Handling](../core-concepts/error-handling.mdx) to read and display er
 - [Validation Rules](../core-concepts/validation.mdx) — built-in constraints
 - [Custom Validation](../guides/custom-validation.mdx) — add your own logic
 - [JSON Serialization](../core-concepts/json-serialization.mdx) — parse and encode JSON
+- [Flutter Form Validation](../guides/flutter-form-validation.mdx) — show field errors in a form
+- [Codecs](../core-concepts/codecs.mdx) — parse dates, URIs, and durations

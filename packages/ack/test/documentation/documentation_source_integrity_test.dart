@@ -22,7 +22,10 @@ void main() {
         expect(validation, contains(".matches(r'^[a-z0-9_]+\$')"));
         expect(schemas, contains(".matches(r'^[a-zA-Z0-9_]+\$')"));
         expect(schemas, contains(".matches(r'^\\d{5}\$')"));
-        expect(schemas, contains(".matches(r'^\\d{4}-\\d{2}-\\d{2}\$')"));
+        expect(
+          _readFromRepo('docs/guides/custom-validation.mdx'),
+          contains(".matches(r'^\\d{4}-\\d{2}-\\d{2}\$')"),
+        );
       },
     );
 
@@ -127,15 +130,18 @@ void main() {
       expect(quickstart, contains('[Error Handling]'));
     });
 
-    test('configuration documents the main schema-level choices', () {
+    test('configuration links each schema-level choice to its home', () {
       final configuration = _readFromRepo(
         'docs/core-concepts/configuration.mdx',
       );
 
-      expect(configuration, contains('### Optional and nullable values'));
-      expect(configuration, contains('### Default values'));
-      expect(configuration, contains('### Schema metadata'));
-      expect(configuration, contains('message:'));
+      expect(configuration, contains('no global configuration object'));
+      expect(configuration, contains('./schemas.mdx#optional-vs-nullable'));
+      expect(configuration, contains('./schemas.mdx#defaults'));
+      expect(
+        configuration,
+        contains('custom-validation.mdx#overriding-error-messages'),
+      );
     });
 
     test('API page distinguishes quick reference from exhaustive API docs', () {

@@ -6,17 +6,19 @@ When validation fails, you want to know what went wrong and where. `safeParse()`
 
 ## The `SchemaResult` object
 
-`safeParse()` returns a `SchemaResult<T>`. Its value is nullable — a nullable schema can succeed with `null`.
+`safeParse()` returns a `SchemaResult<T>`. Its value is nullable, because a nullable schema can succeed with `null`.
 
-- `result.isOk`: `true` if validation succeeded.
-- `result.isFail`: `true` if validation failed.
-- `result.getOrThrow()`: Returns the validated value, or throws `AckException` on failure.
-- `result.getOrNull()`: Returns the validated value, or `null` on failure.
-- `result.getError()`: Returns the `SchemaError` on failure, or throws `StateError` if called on a success.
-- `result.getOrElse(() => defaultValue)`: Returns the validated value on success, or calls the fallback on failure.
-- `result.match(onOk: (value) => ..., onFail: (error) => ...)`: Collapses both cases into a single value.
-- `result.map((value) => ...)`: Transforms the success value and leaves failures untouched.
-- `result.ifOk((value) { ... })` / `result.ifFail((error) { ... })`: Runs a side effect for just one case.
+| Method | On success | On failure |
+| --- | --- | --- |
+| `isOk` | `true` | `false` |
+| `isFail` | `false` | `true` |
+| `getOrThrow()` | Returns the value | Throws `AckException` |
+| `getOrNull()` | Returns the value | Returns `null` |
+| `getOrElse(() => fallback)` | Returns the value | Calls the fallback and returns its result |
+| `getError()` | Throws `StateError` | Returns the `SchemaError` |
+| `match(onOk: ..., onFail: ...)` | Calls `onOk` with the value | Calls `onFail` with the error |
+| `map((value) => ...)` | Returns a result holding the transformed value | Returns the failure unchanged |
+| `ifOk((value) { ... })` / `ifFail((error) { ... })` | `ifOk` runs the side effect | `ifFail` runs the side effect |
 
 ```dart compile=body
 import 'package:ack/ack.dart';
@@ -43,22 +45,23 @@ if (result.isFail) {
 
 ## Understanding `SchemaError`
 
-`SchemaError` contains details about the validation failure. Its
-`toString()` prints one `path: message` line per failure. A root error starts
-with `#:`. When a callback throws, the line includes `(callback threw)`.
-Built-in messages omit raw input and callback exception text, which makes
-`toString()` safe to display to end users. For diagnostic logs, use
-`SchemaError.toMap()` or `AckException.toJson()`. Both include the input value
-and the cause's text (or `null` when there is no cause). `toJson()` preserves
-the error structure and represents unsupported diagnostic values as strings.
+A `SchemaError` describes one validation failure. Read its members to find what failed and where.
 
-- `error.name`: The context name at the failure point. For a root error, this defaults to `schemaTypeName` (for example, `object` or `array`). Pass `debugName` to choose the root name.
-- `error.value`: The value that failed validation.
-- `error.schema`: The schema being validated against.
-- `error.path`: The RFC 6901 JSON Pointer path to the failure (for example, `#/address/city`).
+| Member | Meaning |
+| --- | --- |
+| `message` | The failure message. |
+| `path` | The RFC 6901 JSON Pointer to the failure. The root is `#`. A nested path looks like `#/address/city`. |
+| `name` | The context name at the failure point. For a root error, it defaults to the schema type name (for example `object` or `array`). Pass `debugName` to choose the root name. |
+| `value` | The input value that failed validation. |
+| `schema` | The schema that rejected the value. |
+| `context` | The `SchemaContext` of the failure. Its `operation` is `SchemaOperation.parse` or `SchemaOperation.encode`. |
+| `cause` | The exception a callback threw, or `null`. |
+| `stackTrace` | The stack trace of that exception, or `null`. |
+| `toString()` | One `path: message` line per failure. Safe to show to users: it omits input values and callback exception text. A callback failure adds `(callback threw)`. |
+| `toErrorString()` | A single `message at path: path` string. |
+| `toMap()` | A map for logs. It includes `value` and `cause` text. |
 
-A `SchemaContext.operation` is either `SchemaOperation.parse` or
-`SchemaOperation.encode`. Both values are available from `package:ack/ack.dart`.
+`AckException.toJson()` returns the same data as pretty-printed JSON, and keeps the error structure. It represents unsupported diagnostic values as strings. Use `toMap()` and `toJson()` for diagnostic logs, never for end-user text.
 
 ```dart compile=body
 final userSchema = Ack.object({
@@ -82,15 +85,13 @@ final result = userSchema.safeParse(invalidData);
 if (result.isFail) {
   final error = result.getError();
   print('Error Name: ${error.name}');         // object
-  print('Error Path: ${error.path}');         // # for the outer error
-  print('Failed Value: ${error.value}');      // Example: the invalid data
-  print(error); // #/age and #/address/city each appear on their own line.
-
-  // Note: The exact error structure (especially for nested errors) can vary.
-  // Sometimes the top-level error might be SchemaNestedError,
-  // and you might need to inspect its nested errors.
+  print('Error Path: ${error.path}');         // #
+  print('Failed Value: ${error.value}');      // the whole invalid map
+  print(error); // one line per failure: #/age: ... and #/address/city: ...
 }
 ```
+
+When an object fails on more than one property, `getError()` returns a `SchemaNestedError`. Walk its `errors` to reach each failure. Each child has its own `path`. See [`SchemaNestedError`](#schemanestederror).
 
 ## Error types
 
@@ -208,9 +209,7 @@ For example, `Ack.datetime()` rejects a non-UTC `DateTime` with that type.
 
 ### Working with error types
 
-Switch exhaustively on `SchemaError` by covering the error types below.
-When listing the public concrete `AckSchema` types in a switch, include a
-fallback branch for other implementations, including imported schemas.
+Switch exhaustively on `SchemaError` by covering the error types above.
 
 ```dart compile=error-data
 final result = schema.safeParse(data);
@@ -235,38 +234,9 @@ if (result.isFail) {
 }
 ```
 
-## Displaying errors in UI (Flutter example)
+## Showing errors in a UI
 
-In a `TextFormField` validator, return the error string directly:
-
-```dart compile=field-validator
-// Inside TextFormField validator
-validator: (value) {
-  final result = someSchema.safeParse(value);
-  if (result.isFail) {
-    return result.getError().message;
-  }
-  return null;
-}
-```
-
-*See the [Form Validation Guide](../guides/flutter-form-validation.mdx) for details.*
-
-## Custom error messages
-
-Built-in constraints ship with default messages. For a custom message, pass `message:` to `.refine()`, or attach a constraint with `.constrain(..., message: ...)` — see [Custom Validation](../guides/custom-validation.mdx).
-
-```dart compile=body
-final schema = Ack.string().refine(
-  (value) => value.startsWith('ACK_'),
-  message: 'Value must start with ACK_',
-);
-
-final result = schema.safeParse('nope');
-if (result.isFail) {
-  print(result.getError().message); // Value must start with ACK_
-}
-```
+To show errors in Flutter form fields, see the [Flutter form validation guide](../guides/flutter-form-validation.mdx). To change a message, see [Overriding error messages](../guides/custom-validation.mdx#overriding-error-messages).
 
 ## Next steps
 

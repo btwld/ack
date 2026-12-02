@@ -4,15 +4,13 @@ title: Validation Rules
 
 Constraints turn "a string" into "an email between 2 and 50 characters." Chain them onto any schema — each comes with a sensible default error message, and you can supply your own (see [Custom Validation](../guides/custom-validation.mdx)).
 
-## Common constraints
+## `nullable()` and `optional()`
 
-### `nullable()` and `optional()`
+`.nullable()` lets a present field hold `null`. `.optional()` lets a field be omitted. They are not constraints. See [Optional vs nullable](./schemas.mdx#optional-vs-nullable).
 
-`.nullable()` lets a present field hold `null`; `.optional()` lets it be omitted. These are field-presence modifiers rather than constraints — see [Optional vs nullable](./schemas.mdx#optional-vs-nullable).
+## Custom constraints
 
-### `constrain(Constraint<T> constraint, {String? message})`
-
-Applies a custom `Constraint<T>` that also implements `Validator<T>`. See the [Custom Validation](../guides/custom-validation.mdx) guide.
+Use `constrain(Constraint<T> constraint, {String? message})` to apply a custom `Constraint<T>` that also implements `Validator<T>`. See [Creating a value constraint](../guides/custom-validation.mdx#creating-a-value-constraint).
 
 ## String constraints
 
@@ -69,75 +67,6 @@ Ack.string().contains('.') // Matches "a.b"
 Ack.string().matches(r'[A-Z]') // Matches "Password"
 ```
 
-### `email()`
-Requires a valid email address format.
-```dart compile=expressions
-Ack.string().email()
-```
-
-### `date()`
-Requires a valid date string in `YYYY-MM-DD` format.
-```dart compile=expressions
-Ack.string().date()
-```
-
-### `datetime()`
-Requires a valid ISO 8601 date-time string with a timezone. Announced RFC 3339
-leap seconds are accepted and preserved because this schema returns the input
-`String`. The `Ack.datetime()` codec rejects leap seconds because Dart's
-`DateTime` cannot represent them without normalization.
-```dart compile=expressions
-Ack.string().datetime()
-```
-
-### `time()`
-Requires a 24-hour time string in `HH:MM:SS` format with no offset or
-fractional seconds. JSON Schema export uses a `pattern` for this same rule.
-The constraint key is `string_time`.
-```dart compile=expressions
-Ack.string().time()
-```
-
-### `uri()`
-Requires a valid absolute URI with a scheme and host. This is the network-URI
-subset Ack accepts, rather than every relative or non-host URI permitted by RFC
-3986.
-```dart compile=expressions
-Ack.string().uri()
-```
-
-### `uuid()`
-Requires a valid UUID per RFC 4122.
-```dart compile=expressions
-Ack.string().uuid()
-```
-
-### `ipv4()`
-Requires a valid IPv4 address.
-```dart compile=expressions
-Ack.string().ipv4()
-```
-
-### `ipv6()`
-Requires a valid IPv6 address.
-```dart compile=expressions
-Ack.string().ipv6()
-```
-
-
-
-### `Ack.enumString(List<String> allowedValues)`
-An `Ack` factory (not a fluent method) that creates a `StringSchema` accepting only values in `allowedValues`. Use for ad-hoc string lists; prefer `Ack.enumValues(MyEnum.values)` when a Dart enum exists.
-```dart compile=expressions
-Ack.enumString(['active', 'inactive', 'pending'])
-```
-
-### `Ack.literal(String value)`
-An `Ack` factory (not a fluent method) that creates a `StringSchema` requiring an exact string match.
-```dart compile=expressions
-Ack.literal('admin')
-```
-
 ### `startsWith(String prefix)`
 Requires the string to start with `prefix`.
 ```dart compile=expressions
@@ -150,7 +79,66 @@ Requires the string to end with `suffix`.
 Ack.string().endsWith('.dart')
 ```
 
-### `ip({int? version})`
+### String formats
+
+These constraints check the format of the string.
+
+#### `email()`
+Requires a valid email address format.
+```dart compile=expressions
+Ack.string().email()
+```
+
+#### `date()`
+Requires a valid date string in `YYYY-MM-DD` format.
+```dart compile=expressions
+Ack.string().date()
+```
+
+#### `datetime()`
+Requires a valid ISO 8601 date-time string with a timezone. Announced RFC 3339
+leap seconds are accepted and preserved because this schema returns the input
+`String`. The `Ack.datetime()` codec rejects leap seconds because Dart's
+`DateTime` cannot represent them without normalization.
+```dart compile=expressions
+Ack.string().datetime()
+```
+
+#### `time()`
+Requires a 24-hour time string in `HH:MM:SS` format with no offset or
+fractional seconds. JSON Schema export uses a `pattern` for this same rule.
+The constraint key is `string_time`.
+```dart compile=expressions
+Ack.string().time()
+```
+
+#### `uri()`
+Requires a valid absolute URI with a scheme and host. This is the network-URI
+subset Ack accepts, rather than every relative or non-host URI permitted by RFC
+3986.
+```dart compile=expressions
+Ack.string().uri()
+```
+
+#### `uuid()`
+Requires a valid UUID per RFC 4122.
+```dart compile=expressions
+Ack.string().uuid()
+```
+
+#### `ipv4()`
+Requires a valid IPv4 address.
+```dart compile=expressions
+Ack.string().ipv4()
+```
+
+#### `ipv6()`
+Requires a valid IPv6 address.
+```dart compile=expressions
+Ack.string().ipv6()
+```
+
+#### `ip({int? version})`
 Requires a valid IP address. Set `version` to `4` or `6` to restrict the version.
 ```dart compile=expressions
 Ack.string().ip()           // Any IP (v4 or v6)
@@ -158,15 +146,16 @@ Ack.string().ip(version: 4) // IPv4 only
 Ack.string().ip(version: 6) // IPv6 only
 ```
 
+For `Ack.enumString` and `Ack.literal`, see [String](./schemas.mdx#string).
+
 ## String normalizers
 
 These methods live directly on `StringSchema` and normalize the string in
 declaration order alongside constraints during both `parse` and `encode`.
 Because they return `StringSchema`, you can continue chaining string
-constraints (`Ack.string().trim().minLength(2)`), use them inside `@Schemable()`
-models, and export the string type. The export of
-`Ack.string().trim().minLength(2)` is `{ "type": "string" }` because the minimum
-applies to the trimmed text. Keep the native schema for that validation.
+constraints (`Ack.string().trim().minLength(2)`) and use them inside `@Schemable()`
+models. JSON Schema export omits constraints that apply to trimmed text; see
+[JSON Schema integration](../guides/json-schema-integration.mdx).
 
 ### `trim()`
 Removes leading and trailing whitespace on parse and encode.
@@ -358,35 +347,18 @@ stringOrNumber.safeParse(42);    // ✅ Matches integer branch
 
 ### Converting boundary types
 
-When your boundary payload uses a different shape than your runtime model (for example, ISO strings → `DateTime`, or `"true"`/`"false"` → `bool`), express the conversion explicitly with [`transform`](./schemas.mdx#transformations) or a `codec`:
-
-```dart compile=body
-// Boundary "true"/"false" string → runtime bool
-final boolFromString = Ack.enumString(['true', 'false'])
-  .transform((s) => s == 'true');
-
-boolFromString.safeParse('true');   // ✅ runtime value: true
-boolFromString.safeParse('false');  // ✅ runtime value: false
-boolFromString.safeParse(true);     // ❌ FAIL: string schema rejects bool
-```
-
-Use `schema.codec<R>(decode: ..., encode: ...)` when you also need a reversible encode path back to the boundary type.
+When your boundary payload uses a different shape than your runtime model (for example, ISO strings to `DateTime`, or `"true"`/`"false"` to `bool`), convert explicitly. Use [`transform`](../guides/custom-validation.mdx#transforming-values-with-transform) for one-way conversion, or a [codec](./codecs.mdx) when you also need a reversible encode path.
 
 ## Combining constraints
 
-You can chain multiple constraints. Ack evaluates them in the order you apply them.
+Constraints run in the order you apply them. Here `trim()` runs first, so the length checks count the trimmed text.
 
 ```dart compile=body
 final usernameSchema = Ack.string()
-  .minLength(3)           // First: check min length
-  .maxLength(20)          // Second: check max length
-  .matches(r'^[a-z0-9_]+$') // Third: require only lowercase letters, digits, or underscores
-  .notEmpty();            // Redundant if minLength(>0) is used, but illustrates chaining
-
-final quantitySchema = Ack.integer()
-  .min(1)         // Must be at least 1
-  .max(100)       // Must be at most 100
-  .multipleOf(1); // Must be an integer (redundant for Ack.integer)
+  .trim()
+  .minLength(3)
+  .maxLength(20)
+  .matches(r'^[a-z0-9_]+$');
 ```
 
 ## Next steps
