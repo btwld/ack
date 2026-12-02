@@ -71,6 +71,11 @@
 
 ### Fixed
 
+* Generated `toJsonSchema()` and `toSchemaModel()` on a class-first facade
+  export the class-owned `schema`, the same schema `parse` and `encode` use.
+  A `.describe(...)` or an exportable constraint on that schema now appears in
+  the export.
+
 * Report a build error when `normalize_unicode: true` is enabled and
   `unorm_dart` is missing from the package resolution.
 

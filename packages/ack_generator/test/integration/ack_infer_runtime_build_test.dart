@@ -257,6 +257,16 @@ final class RefinedWindow with _$RefinedWindowAck {
 }
 
 @Schemable()
+final class DescribedWindow with _$DescribedWindowAck {
+  const DescribedWindow({required this.start, required this.end});
+  final int start;
+  final int end;
+  static final schema = DescribedWindowSchema.schema
+      .refine((window) => window.start <= window.end)
+      .describe('A time window');
+}
+
+@Schemable()
 final class RefinedBooking with _$RefinedBookingAck {
   const RefinedBooking({required this.window});
   final RefinedWindow window;
@@ -656,6 +666,12 @@ void main() {
     expect(RefinedWindowSchema.safeEncode(window).isFail, isTrue);
     expect(RefinedWindowSchema.safeParse(json).isFail, isTrue);
     expect(RefinedBookingSchema.safeParse({'window': json}).isFail, isTrue);
+  });
+
+  test('facade exports describe the class-owned schema', () {
+    expect(DescribedWindowSchema.toJsonSchema()['description'], 'A time window');
+    expect(DescribedWindowSchema.toSchemaModel().description, 'A time window');
+    expect(DescribedWindowSchema.schema.description, isNull);
   });
 
   test('union branches inherit the base style and honor explicit overrides', () {
