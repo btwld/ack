@@ -60,7 +60,15 @@
 * Expand support to Analyzer 14.x and build 5.x. The generator can resolve
   with Freezed 4.0.3 and build_runner 2.17.1.
 
+### Added
+
+* Support `normalize_unicode: true` for international hostname and email
+  format assertions in generated JSON Schema models.
+
 ### Fixed
+
+* Report a build error when `normalize_unicode: true` is enabled and
+  `unorm_dart` is missing from the package resolution.
 
 * Keep generated class-first runtime locals from capturing identifiers used
   by constructor defaults.

@@ -25,7 +25,7 @@ final class ListSchema<ItemBoundary extends Object, ItemRuntime extends Object>
       throw ArgumentError.value(
         itemSchema,
         'itemSchema',
-        'Ack.list(...) does not support nullable item schemas yet.',
+        'Ack.list does not support nullable item schemas. Use itemSchema.nullable(value: false) to reject null items.',
       );
     }
   }

@@ -163,8 +163,9 @@ These methods live directly on `StringSchema` and normalize the string in
 declaration order alongside constraints during both `parse` and `encode`.
 Because they return `StringSchema`, you can continue chaining string
 constraints (`Ack.string().trim().minLength(2)`), use them inside `@Schemable()`
-models, and export them to JSON Schema as `type: 'string'` without
-`'x-transformed': true`.
+models, and export the string type. The export of
+`Ack.string().trim().minLength(2)` is `{ "type": "string" }` because the minimum
+applies to the trimmed text. Keep the native schema for that validation.
 
 ### `trim()`
 Removes leading and trailing whitespace on parse and encode.

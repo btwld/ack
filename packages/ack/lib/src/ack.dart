@@ -15,6 +15,14 @@ final class Ack {
   /// a supplied dialect requiring the format-assertion vocabulary also enables
   /// them. Unknown asserted formats are rejected when compiling.
   /// Unsupported semantics throw [JsonSchemaImportException].
+  /// A document without `$schema` is read as Draft 2020-12, which ignores
+  /// `dependencies`.
+  ///
+  /// Import schema documents from sources you trust. Compilation and
+  /// validation costs depend on the shape of the schema. A `$dynamicRef`
+  /// cycle or a schema nested several thousand levels deep can throw
+  /// [StackOverflowError] during import
+  /// ([tracked for 2.0.x in #279](https://github.com/btwld/ack/issues/279)).
   ///
   /// [unicodeNormalizer] supplies Unicode NFKC normalization for the
   /// international hostname checks used by `hostname`, `idn-hostname`,
@@ -26,8 +34,10 @@ final class Ack {
   /// can pass. Without one, an `xn--` A-label whose decoded label is not
   /// normalized can also pass; other ASCII hostnames and email addresses do
   /// not need it. Pass a function such as `nfkc` from `package:unorm_dart`
-  /// for full IDNA normalization. The normalizer is not part of the exported
-  /// JSON Schema.
+  /// to map compatibility forms such as full-width letters. Ack lowercases
+  /// ASCII letters only. After normalization, non-ASCII uppercase letters
+  /// disallowed by IDNA2008 are rejected. Exported JSON Schema omits the
+  /// normalizer.
   static AckSchema<Object, Object> fromJsonSchema(
     Object document, {
     Uri? baseUri,

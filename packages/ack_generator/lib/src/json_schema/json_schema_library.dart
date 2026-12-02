@@ -32,6 +32,7 @@ final class AckJsonSchemaLibraryOptions {
     this.unknownProperties = AckUnknownPropertiesMode.schema,
     this.documentPaths = const {},
     this.assertFormats = false,
+    this.normalizeUnicode = false,
     this.modelMode = AckJsonSchemaModelMode.auto,
   });
 
@@ -43,12 +44,14 @@ final class AckJsonSchemaLibraryOptions {
       'unknown_properties',
       'documents',
       'assert_formats',
+      'normalize_unicode',
       'model_mode',
     });
     if (unknown.isNotEmpty) {
       throw ArgumentError(
         'Unknown ack_json_schema options: ${unknown.join(', ')}. '
-        'Supported: unknown_properties, documents, assert_formats, model_mode.',
+        'Supported: unknown_properties, documents, assert_formats, '
+        'normalize_unicode, model_mode.',
       );
     }
     final mode = config['unknown_properties'] ?? 'schema';
@@ -70,8 +73,17 @@ final class AckJsonSchemaLibraryOptions {
         'Must be a boolean.',
       );
     }
+    final normalizeUnicode = config['normalize_unicode'] ?? false;
+    if (normalizeUnicode is! bool) {
+      throw ArgumentError.value(
+        normalizeUnicode,
+        'normalize_unicode',
+        'Must be a boolean.',
+      );
+    }
     return AckJsonSchemaLibraryOptions(
       assertFormats: assertFormats,
+      normalizeUnicode: normalizeUnicode,
       modelMode: switch (config['model_mode'] ?? 'auto') {
         'auto' => AckJsonSchemaModelMode.auto,
         'validated' => AckJsonSchemaModelMode.validated,
@@ -106,6 +118,9 @@ final class AckJsonSchemaLibraryOptions {
 
   /// Whether to assert known formats even under the standard 2020-12 dialect.
   final bool assertFormats;
+
+  /// Whether generated value models use NFKC for international hostname labels.
+  final bool normalizeUnicode;
 
   /// Mode for generated models (`auto` retains typed models where possible;
   /// `validated` uses exact source-schema value wrappers for every model).
@@ -198,6 +213,7 @@ AckJsonSchemaLibrary generateAckSchemaLibrary({
             documentUri: documentUri,
             documents: fallbackDocuments,
             assertFormats: options.assertFormats,
+            normalizeUnicode: options.normalizeUnicode,
             widened: fallback.widened,
             propertyNameDiagnostics: propertyNameDiagnostics,
           ),

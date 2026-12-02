@@ -147,7 +147,7 @@ void main() {
       test('generates correct schema for any version', () {
         final schema = const StringIpConstraint().toJsonSchema();
         expect(schema, {
-          'oneOf': [
+          'anyOf': [
             {'format': 'ipv4'},
             {'format': 'ipv6'},
           ],

@@ -45,6 +45,7 @@ targets:
         options:
           unknown_properties: schema
           assert_formats: false
+          normalize_unicode: false
           model_mode: auto # use validated for exact source-schema parity
           # Optional offline resources: retrieval URI -> package asset path.
           # documents:
@@ -77,6 +78,9 @@ length and item bounds are normalized to integers; bounds outside the Dart
 integer range use validated value models. `assert_formats: true` opts into
 format assertions under the standard dialect; unknown asserted formats and
 unresolved or malformed schemas fail the build with a JSON-pointer diagnostic.
+Set `normalize_unicode: true` and add `unorm_dart` to the consuming package's
+runtime dependencies to use NFKC for international hostname labels in generated
+format assertions. This also applies to the hostname part of email addresses.
 External resources are read only from the explicit `documents` mapping; the
 builder never fetches URLs. The complete required 2020-12 corpus generates
 offline with its supplied resources. Custom vocabulary support is limited to

@@ -34,6 +34,7 @@ final class _AckSchemaModelCommon {
     this.nullable = false,
     this.defaultValue,
     this.warnings = const [],
+    this.definitionWarnings = const [],
     this.extensions = const {},
   });
 
@@ -42,6 +43,7 @@ final class _AckSchemaModelCommon {
   final bool nullable;
   final Object? defaultValue;
   final List<AckSchemaModelWarning> warnings;
+  final List<AckSchemaModelWarning> definitionWarnings;
   final Map<String, Object?> extensions;
 
   _AckSchemaModelCommon copyWith({
@@ -50,6 +52,7 @@ final class _AckSchemaModelCommon {
     bool? nullable,
     Object? defaultValue = _unset,
     List<AckSchemaModelWarning>? warnings,
+    List<AckSchemaModelWarning>? definitionWarnings,
     Map<String, Object?>? extensions,
   }) {
     return _AckSchemaModelCommon(
@@ -62,6 +65,7 @@ final class _AckSchemaModelCommon {
           ? this.defaultValue
           : defaultValue,
       warnings: warnings ?? this.warnings,
+      definitionWarnings: definitionWarnings ?? this.definitionWarnings,
       extensions: extensions ?? this.extensions,
     );
   }
@@ -134,7 +138,7 @@ sealed class AckSchemaModel {
     this.defaultValue,
     this.warnings = const [],
     this.extensions = const {},
-  });
+  }) : _definitionWarnings = const [];
 
   AckSchemaModel._(_AckSchemaModelCommon common)
     : title = common.title,
@@ -142,14 +146,76 @@ sealed class AckSchemaModel {
       nullable = common.nullable,
       defaultValue = common.defaultValue,
       warnings = common.warnings,
+      _definitionWarnings = common.definitionWarnings,
       extensions = common.extensions;
 
   final String? title;
   final String? description;
   final bool nullable;
   final Object? defaultValue;
+
+  /// Warnings attached directly to this schema model. Use [allWarnings] to
+  /// include warnings from definitions and descendants.
   final List<AckSchemaModelWarning> warnings;
+  final List<AckSchemaModelWarning> _definitionWarnings;
   final Map<String, Object?> extensions;
+
+  /// Export warnings in order from this node, its definitions, and then its
+  /// descendants.
+  ///
+  /// A null [AckSchemaModelWarning.path] becomes the node's fragment JSON
+  /// Pointer, such as `#` or `#/anyOf/0/properties/a~1b`. Pointers use RFC
+  /// 6901 token escaping without percent-encoding. A path starting with `#`
+  /// is rebased to that node's location. Other paths pass through unchanged.
+  Iterable<AckSchemaModelWarning> get allWarnings => _warningsAt('#');
+
+  Iterable<AckSchemaModelWarning> _warningsAt(String path) sync* {
+    for (final warning in warnings.followedBy(_definitionWarnings)) {
+      final localPath = warning.path;
+      yield AckSchemaModelWarning(
+        code: warning.code,
+        message: warning.message,
+        context: warning.context,
+        path: localPath == null
+            ? path
+            : localPath.startsWith('#')
+            ? '$path${localPath.substring(1)}'
+            : localPath,
+      );
+    }
+    final wrapsNull = switch (this) {
+      _AckCompositionSchemaModel(:final schemas) => _wrapsNullableComposition(
+        schemas,
+      ),
+      _ => nullable,
+    };
+    final childPath = wrapsNull ? '$path/anyOf/0' : path;
+    switch (this) {
+      case AckObjectSchemaModel(:final properties, :final additionalProperties):
+        for (final entry
+            in properties?.entries ??
+                const <MapEntry<String, AckSchemaModel>>[]) {
+          final key = escapeJsonPointerToken(entry.key);
+          yield* entry.value._warningsAt('$childPath/properties/$key');
+        }
+        if (additionalProperties case AckAdditionalPropertiesSchema(
+          :final schema,
+        )) {
+          yield* schema._warningsAt('$childPath/additionalProperties');
+        }
+      case AckArraySchemaModel(:final items?):
+        yield* items._warningsAt('$childPath/items');
+      case _AckCompositionSchemaModel(
+        :final schemas,
+        :final _compositionKeyword,
+      ):
+        for (var i = 0; i < schemas.length; i++) {
+          yield* schemas[i]._warningsAt('$childPath/$_compositionKeyword/$i');
+        }
+      default:
+        break;
+    }
+  }
 
   _AckSchemaModelCommon get _common => _AckSchemaModelCommon(
     title: title,
@@ -157,6 +223,7 @@ sealed class AckSchemaModel {
     nullable: nullable,
     defaultValue: defaultValue,
     warnings: warnings,
+    definitionWarnings: _definitionWarnings,
     extensions: extensions,
   );
 
@@ -181,8 +248,35 @@ sealed class AckSchemaModel {
   AckSchemaModel withWarnings(List<AckSchemaModelWarning> warnings) =>
       _rebuildWithCommon(_common.copyWith(warnings: warnings));
 
+  /// Collects warnings from lazy targets before their models are discarded.
+  @internal
+  AckSchemaModel withDefinitionWarnings(Map<String, Object?> definitions) {
+    final definitionWarnings = [
+      for (final entry in definitions.entries)
+        if (entry.value case final AckSchemaModel model)
+          ...model._warningsAt(
+            '#/definitions/${escapeJsonPointerToken(entry.key)}',
+          ),
+    ];
+    if (definitionWarnings.isEmpty) return this;
+    return _rebuildWithCommon(
+      _common.copyWith(definitionWarnings: definitionWarnings),
+    );
+  }
+
   AckSchemaModel withExtensions(Map<String, Object?> extensions) =>
-      _rebuildWithCommon(_common.copyWith(extensions: extensions));
+      _rebuildWithCommon(
+        _common.copyWith(
+          extensions: extensions,
+          definitionWarnings:
+              identical(
+                extensions['definitions'],
+                this.extensions['definitions'],
+              )
+              ? null
+              : const [],
+        ),
+      );
 
   @internal
   AckSchemaModel withJsonSchemaKeywords(Map<String, Object?> keywords) {
@@ -234,6 +328,9 @@ sealed class AckSchemaModel {
     };
   }
 
+  bool _wrapsNullableComposition(List<AckSchemaModel> schemas) =>
+      nullable && !schemas.any((schema) => schema is AckNullSchemaModel);
+
   Map<String, Object?> _finishCompositionJson(
     String keyword,
     List<AckSchemaModel> schemas,
@@ -243,7 +340,7 @@ sealed class AckSchemaModel {
       if (keyword == 'allOf')
         if (extensions['allOf'] case final List<Object?> extra) ...extra,
     ];
-    if (nullable && !schemas.any((schema) => schema is AckNullSchemaModel)) {
+    if (_wrapsNullableComposition(schemas)) {
       // Match Zod v4's Draft-7 nullable-union shape: keep the composition as
       // one branch, then add null as the other branch. Flattening would validate
       // the same values but loses the distinction between nullability and the
@@ -280,7 +377,8 @@ sealed class AckSchemaModel {
     return runtimeType == other.runtimeType &&
         deepEq.equals(toJsonSchema(), other.toJsonSchema()) &&
         deepEq.equals(_metadataEquality, other._metadataEquality) &&
-        deepEq.equals(warnings, other.warnings);
+        deepEq.equals(warnings, other.warnings) &&
+        deepEq.equals(_definitionWarnings, other._definitionWarnings);
   }
 
   @override
@@ -291,6 +389,7 @@ sealed class AckSchemaModel {
       deepEq.hash(toJsonSchema()),
       deepEq.hash(_metadataEquality),
       deepEq.hash(warnings),
+      deepEq.hash(_definitionWarnings),
     );
   }
 }
@@ -298,15 +397,28 @@ sealed class AckSchemaModel {
 /// A precompiled JSON Schema resource whose 2020-12 keywords must remain
 /// attached to their original resource instead of being lowered to Draft 7.
 final class AckRawSchemaModel extends AckSchemaModel {
+  /// Creates a model from a raw JSON Schema.
+  ///
+  /// When nullable, the renderer relocates local references as the original
+  /// schema moves under `anyOf/0`. It treats nested maps as schemas, skipping
+  /// the values of `const`, `enum`, `examples`, and `default`.
   const AckRawSchemaModel({
     required this.schema,
-    this._indexedSchemas = const {},
     super.title,
     super.description,
     super.nullable,
     super.defaultValue,
     super.warnings,
     super.extensions,
+  }) : _indexedSchemas = const {};
+
+  /// Creates a model for a resource already indexed by the importer.
+  @internal
+  const AckRawSchemaModel.indexed({
+    required this.schema,
+    required this._indexedSchemas,
+    super.description,
+    super.nullable,
   });
 
   AckRawSchemaModel._(
@@ -331,7 +443,7 @@ final class AckRawSchemaModel extends AckSchemaModel {
     const resourceKeywords = {r'$schema', r'$id', r'$defs', 'definitions'};
     final relocated = _relocateRootPointers(
       body,
-      Uri.parse(body[r'$id'] as String),
+      Uri.parse(body[r'$id'] as String? ?? '').removeFragment(),
       resourceKeywords,
       _indexedSchemas,
     );
@@ -364,18 +476,39 @@ Map<String, Object?> _relocateRootPointers(
   Set<String> retainedKeywords,
   Set<Map<String, Object?>> indexedSchemas,
 ) {
+  const instanceKeywords = {'const', 'enum', 'examples', 'default'};
+  // The keys of these containers are schema names, including names that
+  // happen to match schema keywords.
+  const schemaMapKeywords = {
+    r'$defs',
+    'definitions',
+    'properties',
+    'patternProperties',
+    'dependentSchemas',
+    'dependencies',
+  };
   late Object? Function(Object?, Uri) visit;
 
-  Object? visitExtension(Object? value, Uri base) {
+  Object? visitNested(
+    Object? value,
+    Uri base, {
+    required bool inferSchemas,
+    bool schemaMap = false,
+  }) {
     if (value is Map<String, Object?>) {
-      if (indexedSchemas.contains(value)) return visit(value, base);
+      if ((inferSchemas && !schemaMap) || indexedSchemas.contains(value)) {
+        return visit(value, base);
+      }
       return {
         for (final entry in value.entries)
-          entry.key: visitExtension(entry.value, base),
+          entry.key: visitNested(entry.value, base, inferSchemas: inferSchemas),
       };
     }
     if (value is List) {
-      return [for (final item in value) visitExtension(item, base)];
+      return [
+        for (final item in value)
+          visitNested(item, base, inferSchemas: inferSchemas),
+      ];
     }
     return value;
   }
@@ -384,7 +517,7 @@ Map<String, Object?> _relocateRootPointers(
     if (value is! Map<String, Object?>) return value;
     final declaredId = value[r'$id'];
     var currentBase = base;
-    if (declaredId is String) {
+    if (!identical(value, source) && declaredId is String) {
       try {
         currentBase = base.resolve(declaredId).removeFragment();
       } on FormatException {
@@ -404,19 +537,21 @@ Map<String, Object?> _relocateRootPointers(
       }
       final fragment = resolved.fragment;
       if (resolved.removeFragment() != rootUri) continue;
-      if (fragment.isEmpty) {
-        rewritten[key] = rootUri.replace(fragment: '/anyOf/0').toString();
-        continue;
+      if (fragment.isNotEmpty) {
+        if (!fragment.startsWith('/')) continue;
+        final first = fragment.substring(1).split('/').first;
+        if (retainedKeywords.contains(first)) continue;
       }
-      if (!fragment.startsWith('/')) continue;
-      final first = fragment.substring(1).split('/').first;
-      if (retainedKeywords.contains(first)) continue;
-      rewritten[key] = rootUri
-          .replace(fragment: '/anyOf/0$fragment')
-          .toString();
+      final target = rootUri.isAbsolute ? rootUri : Uri.parse(reference);
+      rewritten[key] = target.replace(fragment: '/anyOf/0$fragment').toString();
     }
     for (final key in rewritten.keys.toList(growable: false)) {
-      rewritten[key] = visitExtension(rewritten[key], currentBase);
+      rewritten[key] = visitNested(
+        rewritten[key],
+        currentBase,
+        inferSchemas: indexedSchemas.isEmpty && !instanceKeywords.contains(key),
+        schemaMap: schemaMapKeywords.contains(key),
+      );
     }
     return rewritten;
   };

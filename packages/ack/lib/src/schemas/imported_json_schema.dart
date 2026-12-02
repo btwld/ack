@@ -101,7 +101,10 @@ final class ImportedJsonSchema extends AckSchema<Object, Object>
     visit(_root);
     return {
       for (final entry in names.entries)
-        entry.value: entry.key.renderDraft7((node) => refs[node]!),
+        entry.value: entry.key.renderDraft7(
+          (node) => refs[node]!,
+          rootDocumentUri: _root.documentUri,
+        ),
     };
   }
 

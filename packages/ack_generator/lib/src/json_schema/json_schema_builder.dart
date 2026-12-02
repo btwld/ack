@@ -53,6 +53,12 @@ final class AckJsonSchemaBuilder implements Builder {
       }
     }
     final packageConfig = await buildStep.packageConfig;
+    if (options.normalizeUnicode && packageConfig['unorm_dart'] == null) {
+      throw StateError(
+        'normalize_unicode: true requires unorm_dart for ${input.uri}. '
+        'Run `dart pub add unorm_dart` in ${input.package}.',
+      );
+    }
     final language = packageConfig[input.package]?.languageVersion;
     final library = generateAckSchemaLibrary(
       document: document,

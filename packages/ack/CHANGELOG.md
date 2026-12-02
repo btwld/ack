@@ -2,6 +2,17 @@
 
 ### Breaking
 
+* **Breaking:** The public `AckRawSchemaModel` constructor no longer accepts
+  the importer’s internal schema index.
+
+* **Breaking:** Imported `email` and `idn-email` format assertions now
+  reject malformed quoting in the local part.
+
+* **Breaking:** Draft-7 import rejects `dependencies` with
+  `unsupported_keyword` instead of silently ignoring the assertion.
+  Draft-7 lowering also rejects `dependencies` in imported 2020-12 schemas
+  and reports the keyword's JSON Pointer.
+
 * **Breaking:** `Schemable.caseStyle` is now an `AckCaseStyle?`. An omitted
   style is null. Use `AckCaseStyle.none` for an explicit override.
 
@@ -92,10 +103,23 @@
   pass. This includes `xn--` A-labels in plain `hostname` and `email` values.
   Other ASCII hostnames and email addresses are not affected.
 
+* **Breaking:** International hostname and email domain assertions lowercase
+  ASCII letters only. After optional NFKC normalization, non-ASCII uppercase
+  letters disallowed by IDNA2008 are rejected on every platform. IDNA-valid
+  Cherokee letters remain valid.
+
 * **Breaking:** An object field with `withDefault` before a transform or
   codec is omitted from the exported JSON Schema `required` list.
 
 ### Changed
+
+* Document trusted sources and validator reuse for JSON Schema imports, the
+  default Draft 2020-12 dialect, and when imports can overflow the stack.
+
+* Document the ordering, escaping, and rebasing of schema-model warning paths.
+
+* Clarify that NFKC maps compatibility forms and IDNA case mapping only
+  lowercases ASCII letters.
 
 * Support `AckSchema.forGeneratedField<B, R>` as a generated-code entry point
   returning `AckSchema<B, R>`.
@@ -111,6 +135,27 @@
   `xn--` labels is built in.
 
 ### Fixed
+
+* Collect nested JSON Schema export warnings with JSON Pointers through
+  `AckSchemaModel.allWarnings`, including warnings from nullable branches and
+  lazy definitions.
+* Export nullable raw schema models without a resource ID, and clarify why
+  an imported nullable item schema cannot be passed to `Ack.list`.
+* Rewrite local references in nullable raw schema models created with the public
+  constructor, including recursive references and resource IDs ending in `#`.
+
+* Accept year `0000` in imported `date` assertions, matching `date-time`.
+
+* Preserve format annotations when lowering an imported schema to Draft-7.
+  An asserted format reports its keyword and JSON Pointer.
+* Include the retrieval URI in Draft-7 lowering errors for external documents
+  and report unsupported property conversions with a single error prefix.
+
+* Export `Ack.string().ip()` with `anyOf` so valid IPv4 and IPv6 addresses
+  pass when `format` is an annotation.
+
+* Reject hostname labels over 63 Unicode code points before Punycode
+  conversion in hostname and email format assertions.
 
 * Clarify that exhaustive switches are supported for `SchemaError`. A switch
   over the public `AckSchema` types needs a fallback branch.
@@ -172,6 +217,11 @@
 * Keep an empty-string member key in error paths as the JSON Pointer `#/`.
   Wrapper contexts such as anyOf, lazy, boundary, and discriminated objects
   still add no path segment.
+
+### Internal
+
+* Add the `@internal` constructor `AckRawSchemaModel.indexed` for resources
+  already indexed by the JSON Schema importer.
 
 ## 2.0.0-beta.3
 
