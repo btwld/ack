@@ -95,8 +95,9 @@ void main() {
       final serializedConfig = jsonEncode(docsConfig);
 
       expect(
-        File('../../docs/guides/schema-converter-quickstart.mdx').existsSync(),
-        isTrue,
+        _readFromRepo('docs/guides/schema-converter-quickstart.mdx'),
+        contains('](./creating-schema-converter-packages.mdx)'),
+        reason: 'the quickstart page points to the full guide',
       );
       expect(
         File('../../docs/guides/creating-schema-converter-packages.mdx')
@@ -144,6 +145,8 @@ void main() {
         configuration,
         contains('custom-validation.mdx#overriding-error-messages'),
       );
+      expect(configuration, contains('.describe()'));
+      expect(configuration, contains('json-schema-integration.mdx'));
     });
 
     test('API page distinguishes quick reference from exhaustive API docs', () {

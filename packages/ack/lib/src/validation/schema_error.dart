@@ -9,11 +9,13 @@ import '../schemas/schema.dart';
 /// A failed [SchemaResult] carries one [SchemaError]; [AckException] carries a
 /// list of them. Match on the subclass to react to a specific kind of failure.
 ///
-/// [toString] is safe to show to users and to write to logs. It prints one
-/// `path: message` line per failure, starts root-level lines with `#: `, and
-/// omits the input value and the text of any exception thrown by a callback.
-/// Use [toMap] when you need the value and the [cause], for example in
-/// diagnostic logs that you control.
+/// [toString] prints one `path: message` line per failure and starts
+/// root-level lines with `#: `. Ack never adds the input value or the text of
+/// an exception thrown by a callback. Messages you write, such as a custom
+/// `buildMessage` or `message:`, and paths built from input keys can still
+/// contain input, so review them before you show errors to users. Use [toMap]
+/// when you need the value and the [cause], for example in diagnostic logs
+/// that you control.
 @immutable
 sealed class SchemaError {
   /// A human-readable description of the failure.
@@ -200,7 +202,8 @@ final class TypeMismatchError extends SchemaError {
 }
 
 /// The value has the right type but breaks one or more constraints, such as
-/// `minLength` or `min`.
+/// `minLength`, `min`, an enum's allowed values, or a discriminated union's
+/// known labels.
 final class SchemaConstraintsError extends SchemaError {
   /// The violated constraints, one entry per failed rule.
   final List<ConstraintError> constraints;
@@ -268,9 +271,8 @@ final class SchemaNestedError extends SchemaError {
 
 /// A value fails a rule that is not a type or constraint check.
 ///
-/// Examples are a failed `refine`, a value outside an enum, a missing
-/// discriminator branch, or a schema imported with `Ack.fromJsonSchema`
-/// rejecting a keyword.
+/// Examples are a failed `refine` and a schema imported with
+/// `Ack.fromJsonSchema` rejecting a keyword.
 @immutable
 base class SchemaValidationError extends SchemaError {
   SchemaValidationError({
@@ -281,10 +283,12 @@ base class SchemaValidationError extends SchemaError {
   }) : super(message);
 }
 
-/// A `transform`, codec decoder or `parseAs` mapper threw while converting an
-/// already validated value.
+/// A `transform`, codec decoder or `parseAs` mapper threw an [Exception]
+/// while converting an already validated value.
 ///
-/// The exception is available as [cause].
+/// The exception is available as [cause]. A Dart [Error] thrown by the
+/// callback is a programming failure and propagates instead. An exception from
+/// a codec's encoder becomes a [SchemaEncodeError].
 final class SchemaTransformError extends SchemaError {
   const SchemaTransformError({
     required String message,

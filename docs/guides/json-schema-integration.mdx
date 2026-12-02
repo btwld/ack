@@ -266,6 +266,15 @@ print(person.toJson()); // {'name': 'Ada', 'age': 36}
 - For programmatic code generation outside `build_runner`, call
   `generateAckSchemaLibrary()` from `package:ack_generator/ack_generator.dart`.
 
+Named `$defs` entries produce models. A schema with root assertions also
+produces `Root`, or `DocumentRoot` when `$defs/Root` already uses that name.
+A file whose models are all validated value models has no `part` directive and
+no `.g.dart` file. `Model.parse(value)` returns a wrapper whose immutable
+`value` is the validated JSON value, and `encode`, `safeEncode`, and `toJson()`
+validate it again on output. Value models have no typed fields or typed
+`copyWith`. The [`ack_generator` README](https://pub.dev/packages/ack_generator)
+lists every builder option.
+
 ### Validation errors
 
 When a value fails a keyword of an imported schema, the error is a
@@ -491,9 +500,12 @@ that need a different shape implement their own rendering.
 
 **Limitations:**
 
--   **Custom Constraints:** [`Constraint<T>` + `Validator<T>`](./custom-validation.mdx)
-    instances added via `.constrain()` are **not** translated to JSON Schema
-    because there is no standard way to represent arbitrary logic.
+-   **Custom Constraints:** a [`Constraint<T>` + `Validator<T>`](./custom-validation.mdx)
+    added with `.constrain()` exports nothing unless it also mixes in
+    `JsonSchemaSpec`. With the mixin, its `toJsonSchema()` keywords export when
+    the constraint applies to the wire value; after a normalizer such as
+    `.trim()` or inside a codec, the constraint checks the converted value, so
+    Ack leaves it out of the export.
 -   **`additionalProperties`:** `Ack.object(..., additionalProperties: false)`
     becomes `additionalProperties: false`; `additionalProperties: true` is
     emitted as the boolean `true`.

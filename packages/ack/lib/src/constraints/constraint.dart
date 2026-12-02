@@ -83,9 +83,11 @@ final class ConstraintError {
 
 /// Mixin for constraints that can be converted to a JSON Schema representation.
 ///
-/// Mix it into a [Constraint] so that `toJsonSchema()` on the schema exports
-/// the rule. A constraint without it is enforced at runtime but missing from
-/// the exported JSON Schema.
+/// Mix it into a [Constraint] so that `toJsonSchema()` on the schema can
+/// export the rule. The keywords export when the constraint applies to the
+/// wire value; after a normalizer such as `trim()` or inside a codec, the
+/// constraint checks a converted value and is left out of the export. A
+/// constraint without this mixin is enforced at runtime only.
 mixin JsonSchemaSpec<T> on Constraint<T> {
   /// Converts this constraint to its JSON Schema representation.
   ///

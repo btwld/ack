@@ -47,6 +47,12 @@ import 'package:pub_semver/pub_semver.dart';''',
     stem: 'schema_first_pet',
   ),
   'profile': SnippetWrapper.library(generated: true, stem: 'profile'),
+  'profile-factory': SnippetWrapper.library(
+    generated: true,
+    stem: 'profile_factory',
+    before: '@Schemable()\nfinal class const Profile({required final String displayName}) with _\$ProfileAck {',
+    after: '}',
+  ),
   'profile-static-members': SnippetWrapper.library(
     generated: true,
     stem: 'profile_static_members',

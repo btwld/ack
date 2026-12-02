@@ -93,7 +93,7 @@ if (result.isFail) {
 }
 ```
 
-`.refine()` accepts the same `message:` parameter, and a refine failure prints its message without the prefix. Most built-in constraints, such as `.matches()`, also accept `message:`.
+`.refine()` accepts the same `message:` parameter, and a refine failure prints its message without the prefix. Among the built-in string constraints, `.matches()` and `.contains()` accept `message:`; the others use their standard messages.
 
 To reuse a constraint across schemas, put it in a shared library and import it.
 
@@ -104,7 +104,7 @@ To reuse a constraint across schemas, put it in a shared library and import it.
 | A rule that built-in constraints already express | Chain the [built-in constraints](../core-concepts/validation.mdx) | `SchemaConstraintsError` |
 | A reusable check on one value | `constrain` with a `Constraint` | `SchemaConstraintsError` |
 | A rule across fields, or a one-off check | `refine` | `SchemaValidationError` |
-| A value conversion | `transform` (one-way) or a [codec](../core-concepts/codecs.mdx) (reversible) | `SchemaTransformError` when the callback throws |
+| A value conversion | `transform` (one-way) or a [codec](../core-concepts/codecs.mdx) (reversible) | `SchemaTransformError` when a transform or decoder throws an `Exception`; `SchemaEncodeError` when an encoder throws one. A Dart `Error` propagates. |
 
 Checks against external services add latency. Run them outside the schema when you can.
 

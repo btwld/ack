@@ -445,8 +445,9 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   /// Validates [value] and returns the mapped [TOut] in a [SchemaResult],
   /// without throwing for invalid input.
   ///
-  /// A throwing [map] callback becomes a [SchemaTransformError]. Use [parseAs]
-  /// to throw an [AckException] instead.
+  /// A [map] callback that throws an [Exception] becomes a
+  /// [SchemaTransformError]; an [Error] propagates. Use [parseAs] to throw an
+  /// [AckException] for invalid input instead.
   SchemaResult<TOut> safeParseAs<TOut extends Object>(
     Object? value,
     TOut? Function(Runtime? validated) map, {

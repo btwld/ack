@@ -153,9 +153,17 @@ Fields may use `Ack.any()` for JSON-safe `Object` values and `Ack.map(...)` for
 string-keyed `Map<String, T>` values. `Ack.any().nullable()` infers `Object?`,
 and `Ack.map(Ack.any().nullable())` infers `Map<String, Object?>`.
 
+An `Ack.anyOf(...)` field whose branches are all native JSON (strings, numbers,
+booleans, `Ack.any()`, inline objects, and lists, maps, or unions of those)
+becomes an `Object` field, also as a list item or map value. A branch must not
+decode its value: `Ack.datetime()`, `Ack.enumValues(...)`, `.codec(...)`,
+`Ack.instance<T>()`, model schemas, and nullable branches are rejected. Mark the
+union itself `.nullable()` instead, and use `Ack.discriminated(...)` for a union
+of models.
+
 One-way transforms cannot back a generated model because there is no encoder.
-Generation also rejects nullable roots, `Ack.any()` and `Ack.map()` roots,
-`Ack.anyOf()`, bare `Ack.instance<T>()`, anonymous inline object fields,
+Generation also rejects nullable roots, `Ack.any()`, `Ack.map()`, and
+`Ack.anyOf()` roots, bare `Ack.instance<T>()`, anonymous inline object fields,
 unresolved dynamic schema factories, and cross-library union branches.
 
 ### Schema-first unions
@@ -276,9 +284,13 @@ Both lines are optional: if omitted, `ProfileSchema` still provides every static
 entry point and nested `@Schemable()` models still compose automatically.
 Generation rejects a `schema` static whose type produces another class.
 
-If a framework requires a factory constructor for `fromJson`, write
-`factory Profile.fromJson(Map<String, dynamic> json) => ProfileSchema.fromJson(json);`
-instead of the static field.
+If a framework requires a factory constructor for `fromJson`, use one instead
+of the static field:
+
+```dart compile=profile-factory
+factory Profile.fromJson(Map<String, dynamic> json) =>
+    ProfileSchema.fromJson(json);
+```
 
 Use `@Schemable(description: ...)` and a single-line `@description` tag in a
 `///` or `/** */` doc comment on classes, fields, or constructor parameters to
@@ -666,8 +678,9 @@ through class renames. Defaults for the union options:
 | `caseStyle` on a branch | The sealed base's `caseStyle`, including branches with `discriminatorValue`. Set the branch's own `caseStyle` to override it; `AckCaseStyle.none` keeps the branch's Dart field names. |
 | `caseStyle` elsewhere | `AckCaseStyle.none` |
 
-Class-first `anyOf` and value roots are not supported; use schema-first
-generation for those shapes.
+A class-first model cannot be an `anyOf` union or a value root. Use a sealed
+class for a union of models, an `Object` field for any JSON value, or a
+schema-first model with an `Ack.anyOf(...)` field of native JSON branches.
 
 ### Additional properties
 

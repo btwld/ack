@@ -164,6 +164,9 @@ late final _formSchema = Ack.object({
   message: 'Passwords do not match',
 );
 
+/// The form-level message to show near the submit button, or `null`.
+String? _formError;
+
 void _submitForm() {
   final formData = {
     'username': _usernameController.text,
@@ -173,19 +176,28 @@ void _submitForm() {
   };
 
   final result = _formSchema.safeParse(formData);
+  final error = result.isFail ? result.getError() : null;
+  setState(() {
+    _formError = error is SchemaValidationError ? error.message : null;
+  });
 
   if (result.isOk) {
     // Send formData to your server.
-  } else {
-    final error = result.getError();
-    // error.path locates the failing field.
   }
 }
 ```
 
-The error from a failed `safeParse` has a `path` that names the failing field.
+The two kinds of failure arrive differently:
+
+- A failed `refine`, such as mismatched passwords, is a `SchemaValidationError`
+  at the root path `#`. Show its message at form level, for example in a `Text`
+  widget that reads `_formError`.
+- Field failures arrive as a `SchemaNestedError` at `#`; each child error has the
+  field's path, such as `#/email`. The field validators from step 3 already show
+  those messages.
+
 See [Understanding SchemaError](../core-concepts/error-handling.mdx#understanding-schemaerror)
-for the error text and members.
+for the error members.
 
 ## Optional: validate a `TextField` without a `Form`
 

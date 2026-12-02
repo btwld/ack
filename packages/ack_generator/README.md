@@ -75,7 +75,8 @@ facade, and the model JSON methods share one Ack codec boundary.
 - Schema-first field names are lowerCamelCase: `UserID` becomes `userId`, `URLs`
   becomes `urls`, and `address_2` becomes `address2`. Wire keys keep their
   original spelling.
-- Generation rejects non-ASCII keys and keys that collide after naming. Use a
+- Generation rejects keys that contain non-ASCII letters (punctuation such as
+  `—` only separates words) and keys that collide after naming. Use a
   class-first model with `@AckKey` for those keys.
 - Union branches inherit the base `caseStyle`.
 - A sealed-union base or branch may declare `static schema` only as a direct

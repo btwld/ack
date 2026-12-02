@@ -39,8 +39,9 @@ Base class of all schemas. `Boundary` is the wire type and `Runtime` is the pars
 
 ### Properties
 
-- `isNullable`: Whether the schema accepts `null`.
-- `isOptional`: Whether an object field may be omitted.
+- `isNullable`: Whether `nullable()` was set on this schema. To ask whether the schema accepts `null`, use `acceptsNull`.
+- `acceptsNull`: Whether the schema accepts `null`. It is also true for a union with a nullable branch.
+- `isOptional`: Whether `optional()` was set on this schema. An object field with a default can also be omitted; see [Defaults](../core-concepts/schemas.mdx#defaults).
 - `description`: The text set by `describe`.
 - `constraints`: The unmodifiable list of attached constraints.
 - `refinements`: The unmodifiable list of attached refinements.

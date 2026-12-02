@@ -57,7 +57,7 @@ A `SchemaError` describes one validation failure. Read its members to find what 
 | `context` | The `SchemaContext` of the failure. Its `operation` is `SchemaOperation.parse` or `SchemaOperation.encode`. |
 | `cause` | The exception a callback threw, or `null`. |
 | `stackTrace` | The stack trace of that exception, or `null`. |
-| `toString()` | One `path: message` line per failure. Safe to show to users: it omits input values and callback exception text. A callback failure adds `(callback threw)`. |
+| `toString()` | One `path: message` line per failure. Ack never adds input values or callback exception text; a callback failure adds `(callback threw)`. Messages you write and paths built from input keys can still contain input, so review them before you show errors to users. |
 | `toErrorString()` | A single `message at path: path` string. |
 | `toMap()` | A map for logs. It includes `value` and `cause` text. |
 
