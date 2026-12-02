@@ -168,6 +168,9 @@ late final _formSchema = Ack.object({
 String? _formError;
 
 void _submitForm() {
+  // Show every field's error, including fields the user has not touched.
+  final fieldsValid = _formKey.currentState!.validate();
+
   final formData = {
     'username': _usernameController.text,
     'email': _emailController.text,
@@ -181,7 +184,7 @@ void _submitForm() {
     _formError = error is SchemaValidationError ? error.message : null;
   });
 
-  if (result.isOk) {
+  if (fieldsValid && result.isOk) {
     // Send formData to your server.
   }
 }
