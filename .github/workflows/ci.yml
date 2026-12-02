@@ -65,6 +65,7 @@ jobs:
               # JSON Schema suites run separately below.
               test/json_schema_*) continue ;;
               # These suites read local files or run a Dart subprocess.
+              test/naming_conventions_test.dart|\
               test/runtime_dependencies_test.dart|\
               test/schemas/local_date_timezone_test.dart|\
               test/schemas/object_presence_characterization_test.dart|\

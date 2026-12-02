@@ -123,6 +123,21 @@ objects become schema failures, so `safeParse` is not a blanket exception barrie
 Contracts: [codecs](docs/core-concepts/codecs.mdx) and
 [error handling](docs/core-concepts/error-handling.mdx).
 
+## Naming of identifiers and fields
+
+Date: 2026-12-02. Status: current. History: [#272](https://github.com/btwld/ack/pull/272).
+
+Identifier values use lowercase snake_case: built-in constraint keys such as
+`list_min_items` and diagnostic codes such as `unsupported_keyword`. Users log,
+search, and compare these values across languages, as with other libraries'
+error codes. Field names follow their host: Dart members and generated fields
+use lowerCamelCase, and serialized error maps use camelCase fields such as
+`constraintKey`, like the JSON Schema keywords Ack exports. Ack never renames
+wire keys; generated models map them to Dart names. A new snake_case key costs
+nothing, but renaming a key breaks users who match on it.
+
+Contract: [naming test](packages/ack/test/naming_conventions_test.dart).
+
 ## Detached validating wire views
 
 Date: 2026-10-27. Status: current. History: [#246](https://github.com/btwld/ack/pull/246).
