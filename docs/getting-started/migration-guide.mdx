@@ -15,7 +15,7 @@ This guide lists what changed in Ack 2.0 and 1.7, and the replacement for every 
 - Schema-first models get lowerCamelCase Dart field names from JSON keys. Wire keys keep their original spelling.
 - Annotated union branches inherit the base `caseStyle`.
 - Generated `Set<T>` fields reject duplicate JSON values and export `uniqueItems: true`.
-- `SchemaError.toString()` prints one `path: message` line per failure and omits input values and callback exception text.
+- `SchemaError.toString()` prints one `path: message` line per failure. Ack no longer adds input values or callback exception text; messages you write can still contain input.
 - The `Is…`/`Has…` rule annotations replace the beta rule namespace. `ack_generator` supports Analyzer 13.3 to 14.x.
 
 ## From Ack 1.x

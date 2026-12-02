@@ -8,7 +8,8 @@ import 'schema_error.dart';
 /// It wraps the [SchemaError]s that describe the failure. Use `safeParse()`
 /// to get a result instead of an exception.
 ///
-/// [toString] omits input values. [toMap] and [toJson] include them, for logs.
+/// [toString] adds no input values of its own, although custom messages can
+/// contain input. [toMap] and [toJson] include the values, for logs.
 @immutable
 final class AckException implements Exception {
   /// The validation failures, at least one.

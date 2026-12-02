@@ -243,9 +243,10 @@ validators assert international hostname and email formats. Add `unorm_dart`
 to the consuming package's runtime `dependencies` with
 `dart pub add unorm_dart` before building.
 
-`ack_generator:ack_json_schema` emits `<name>.schema.dart` (declaring
-`part '<name>.schema.g.dart';`), which `ack_generator:ack_generator` compiles
-in the same `dart run build_runner build` pass:
+`ack_generator:ack_json_schema` emits `<name>.schema.dart`. When the file has
+typed models, it declares `part '<name>.schema.g.dart';`, which
+`ack_generator:ack_generator` compiles in the same `dart run build_runner build`
+pass:
 
 ```dart compile=person-schema
 import 'person.schema.dart';
@@ -503,9 +504,10 @@ that need a different shape implement their own rendering.
 -   **Custom Constraints:** a [`Constraint<T>` + `Validator<T>`](./custom-validation.mdx)
     added with `.constrain()` exports nothing unless it also mixes in
     `JsonSchemaSpec`. With the mixin, its `toJsonSchema()` keywords export when
-    the constraint applies to the wire value; after a normalizer such as
-    `.trim()` or inside a codec, the constraint checks the converted value, so
-    Ack leaves it out of the export.
+    the constraint applies to the wire value. A constraint added after a
+    normalizer such as `.trim()`, or on a codec's runtime side (after
+    `.codec(...)`), checks a converted value, so Ack leaves it out of the
+    export.
 -   **`additionalProperties`:** `Ack.object(..., additionalProperties: false)`
     becomes `additionalProperties: false`; `additionalProperties: true` is
     emitted as the boolean `true`.

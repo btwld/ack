@@ -64,6 +64,6 @@ For the 2.0 beta namespace, use the [validation annotation table](https://concep
 
 - `copyWith(field: null)` now **clears** a nullable field. Omitting the argument keeps the value. Code that relied on "null means keep" needs rewriting.
 - `withDefault` fills only an omitted key. A present `null` fails unless the field is `.nullable().withDefault(v)`.
-- `SchemaError.toString()` prints one `path: message` line per failure (root lines start with `#: `) and omits input values and callback exception text. Read `value`, `cause` or `toMap()` for those details; tests that match old message text need updating.
+- `SchemaError.toString()` prints one `path: message` line per failure (root lines start with `#: `). Ack no longer adds input values or callback exception text, but custom messages can still contain input. Read `value`, `cause` or `toMap()` for those details; tests that match old message text need updating.
 - `Ack.fromJsonSchema` no longer asserts `format` by default; pass `assertFormats: true`.
 - `toJsonSchema()` keeps imported 2020-12 documents; call `toJsonSchemaDraft7()` when a consumer needs Draft-7.

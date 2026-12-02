@@ -77,7 +77,7 @@ boolFromString.safeParse('false');  // ✅ runtime value: false
 boolFromString.safeParse(true);     // ❌ FAIL: string schema rejects bool
 ```
 
-If the callback throws, the result is a `SchemaTransformError`.
+If the callback throws an `Exception`, the result is a `SchemaTransformError`. A Dart `Error`, such as a `StateError`, is a programming failure and propagates.
 
 ## Overriding error messages
 

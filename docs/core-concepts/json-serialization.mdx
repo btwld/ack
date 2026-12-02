@@ -48,7 +48,7 @@ A successful result is a `Map<String, Object?>` that matches the schema. To get 
 
 ## Encoding validated data
 
-If the schema has no codec or transform, its runtime value is also its wire value, so you can pass the validated value to `jsonEncode`:
+If the schema converts nothing (no codec, `transform`, or `Ack.enumValues`), its runtime value is also its wire value, so you can pass the validated value to `jsonEncode`:
 
 ```dart compile=serialized-map
 import 'dart:convert';

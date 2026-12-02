@@ -9,7 +9,7 @@ from a Dart class, or start from a `.schema.json` document.
 | --- | --- | --- |
 | A top-level Ack schema (`final userSchema = ...`) | `@Schemable()` | Immutable `User` class, `User.schema`, `parse`/`safeParse`, `fromJson`/`toJson`, `copyWith` in `<file>.g.dart` |
 | A Dart class or sealed union (`final class Account`) | `@Schemable()` | `_accountSchema` codec, `AccountSchema` facade, and `_$AccountAck` mixin in `<file>.g.dart` |
-| A JSON Schema asset (`lib/**/*.schema.json`) | `ack_generator:ack_json_schema` in `build.yaml` | `<name>.schema.dart` + `<name>.schema.g.dart` with typed `@Schemable()` models or validated value models |
+| A JSON Schema asset (`lib/**/*.schema.json`) | `ack_generator:ack_json_schema` in `build.yaml` | `<name>.schema.dart` with typed `@Schemable()` models (plus `<name>.schema.g.dart`) or validated value models (no part file) |
 
 `@Schemable()`, `@AckKey`, and the `Is…`/`Has…` rule annotations (such as
 `@IsRequired()` and `@HasMinLength(2)`) all come from `package:ack/ack.dart`

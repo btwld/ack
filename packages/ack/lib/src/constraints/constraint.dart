@@ -85,9 +85,9 @@ final class ConstraintError {
 ///
 /// Mix it into a [Constraint] so that `toJsonSchema()` on the schema can
 /// export the rule. The keywords export when the constraint applies to the
-/// wire value; after a normalizer such as `trim()` or inside a codec, the
-/// constraint checks a converted value and is left out of the export. A
-/// constraint without this mixin is enforced at runtime only.
+/// wire value. A constraint added after a normalizer such as `trim()`, or on
+/// a codec's runtime side, checks a converted value and is left out of the
+/// export. A constraint without this mixin is enforced at runtime only.
 mixin JsonSchemaSpec<T> on Constraint<T> {
   /// Converts this constraint to its JSON Schema representation.
   ///

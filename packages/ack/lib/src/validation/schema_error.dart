@@ -73,10 +73,11 @@ sealed class SchemaError {
     };
   }
 
-  /// Returns a single `path: message` line without the input value.
+  /// Returns a single `path: message` line.
   ///
-  /// The line ends with `(callback threw)` when [cause] is set; the exception
-  /// text stays out of the output.
+  /// Ack adds no input value of its own; a custom [message] can still contain
+  /// input. The line ends with `(callback threw)` when [cause] is set; the
+  /// exception text stays out of the output.
   @override
   String toString() {
     final detail = cause == null ? '' : ' (callback threw)';

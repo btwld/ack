@@ -3,6 +3,7 @@ library;
 
 import 'dart:io';
 
+import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
 /// Pins the naming rule in ARCHITECTURE.md: identifier values are
@@ -17,7 +18,7 @@ void main() {
   test('built-in constraint keys are snake_case', () {
     final keys = _identifierValues(
       sources,
-      argument: 'constraintKey',
+      name: 'constraintKey',
       // Forwards another constraint's key, which this test checks at its source.
       forwards: {'inner.constraintKey'},
     );
@@ -30,16 +31,12 @@ void main() {
 
   test('diagnostic codes are snake_case', () {
     final codes = {
-      ..._identifierValues(
-        sources,
-        argument: 'code',
-        forwards: {'code', 'warning.code', 'warningCode'},
-      ),
-      ..._identifierValues(
-        sources,
-        argument: 'warningCode',
-        forwards: {'warningCode'},
-      ),
+      for (final name in ['code', 'warningCode'])
+        ..._identifierValues(
+          sources,
+          name: name,
+          forwards: {'code', 'warning.code', 'warningCode'},
+        ),
     };
 
     expect(
@@ -52,29 +49,62 @@ void main() {
     }
   });
 
-  test('serialized error fields are camelCase', () {
-    const errorFiles = [
-      'lib/src/constraints/constraint.dart',
-      'lib/src/validation/ack_exception.dart',
-      'lib/src/validation/schema_error.dart',
-      'lib/src/json_schema/json_schema_import_error.dart',
-      'lib/src/schema_model/ack_schema_model_warning.dart',
+  test('emitted errors use camelCase fields and snake_case identifiers', () {
+    final maps = <Map<String, Object?>>[
+      Ack.string().safeParse(1).getError().toMap(),
+      Ack.string().minLength(5).safeParse('a').getError().toMap(),
+      Ack.object({'a': Ack.string()}).safeParse({'a': 1}).getError().toMap(),
+      Ack.string().refine((_) => false).safeParse('a').getError().toMap(),
+      Ack.string()
+          .transform<int>((_) => throw const FormatException('bad'))
+          .safeParse('a')
+          .getError()
+          .toMap(),
+      Ack.object({'a': Ack.string()})
+          .safeEncode({'a': 'x', 'b': 1})
+          .getError()
+          .toMap(),
+      Ack.fromJsonSchema({
+        'enum': ['x'],
+      }).safeParse('y').getError().toMap(),
+      for (final warning in Ack.object({
+        'x': Ack.any(),
+      }).toSchemaModel().allWarnings)
+        warning.toJson(),
     ];
+    try {
+      Ack.string().parse(1);
+    } on AckException catch (exception) {
+      maps.add(exception.toMap());
+    }
+
     final fields = <String>{};
-    for (final path in errorFiles) {
-      final source = sources[path];
-      expect(source, isNotNull, reason: '$path moved; update this test');
-      // A map key opens an entry: after `{`, `,` or a collection `if (...)`.
-      for (final match in RegExp(
-        r'''(?:[{,]|\bif \([^)]*\))\s*(['"])([^'"]+)\1\s*:''',
-      ).allMatches(source!)) {
-        fields.add(match.group(2)!);
+    final identifiers = <String>{};
+    void walk(Object? value) {
+      if (value is Map) {
+        for (final MapEntry(:key, value: child) in value.entries) {
+          fields.add('$key');
+          if ((key == 'constraintKey' || key == 'code') && child is String) {
+            identifiers.add(child);
+          }
+          walk(child);
+        }
+      } else if (value is Iterable) {
+        value.forEach(walk);
       }
     }
 
+    maps.forEach(walk);
+
     expect(
       fields,
-      containsAll(['constraintKey', 'propertyKey', 'validationError']),
+      containsAll([
+        'constraintKey',
+        'propertyKey',
+        'validationError',
+        'keywordLocation',
+      ]),
+      reason: 'a sample error stopped producing an expected field',
     );
     for (final field in fields) {
       expect(
@@ -83,50 +113,83 @@ void main() {
         reason: field,
       );
     }
+    expect(
+      identifiers,
+      containsAll(['string_min_length', 'ack_any_json_boundary']),
+    );
+    for (final identifier in identifiers) {
+      expect(_isSnakeCase(identifier), isTrue, reason: identifier);
+    }
+
+    try {
+      Ack.fromJsonSchema({
+        r'$schema': 'http://json-schema.org/draft-07/schema#',
+        'dependencies': {
+          'a': ['b'],
+        },
+      });
+      fail('expected the Draft-7 dependencies import to fail');
+    } on JsonSchemaImportException catch (exception) {
+      for (final diagnostic in exception.diagnostics) {
+        expect(_isSnakeCase(diagnostic.code), isTrue, reason: diagnostic.code);
+      }
+    }
   });
 }
 
-/// The identifier values passed as [argument] in [sources], keyed to a path.
+/// The identifier values given to [name] in [sources], keyed to a path.
 ///
-/// Every occurrence must hold string literals or one of the [forwards]
-/// expressions. Anything else fails, so a computed value cannot slip past.
+/// Checks named arguments (`name: value`) and parameter defaults
+/// (`name = value`). A value must be string literals joined only by a ternary
+/// or null check, or one of the [forwards]. Anything else fails, so a computed
+/// or transformed value cannot slip past.
 Map<String, String> _identifierValues(
   Map<String, String> sources, {
-  required String argument,
+  required String name,
   required Set<String> forwards,
 }) {
   final values = <String, String>{};
+  final literal = RegExp(r'''(['"])((?:(?!\1).)*)\1''');
   for (final MapEntry(key: path, value: source) in sources.entries) {
-    for (final match in RegExp('\\b$argument:\\s').allMatches(source)) {
+    for (final match in RegExp(
+      '\\b$name(?::\\s|\\s*=(?![=>])\\s*)',
+    ).allMatches(source)) {
       if (_insideString(source, match.start)) continue;
-      // The value ends at the next named argument or closing parenthesis;
-      // a ternary may hold several literals.
+      // The value ends at the next named argument, the end of the argument
+      // list or statement, or the end of a parameter default.
       final rest = source.substring(match.end);
-      final end = rest.indexOf(RegExp(r'\b\w+:\s|\)\s*[;,]'));
-      final expression = (end < 0 ? rest : rest.substring(0, end)).trim();
+      final end = rest.indexOf(RegExp(r'\b\w+:\s|\)\s*[;,{]|;|,\s*\n|\}'));
+      final expression = (end < 0 ? rest : rest.substring(0, end))
+          .trim()
+          .replaceAll(RegExp(r',$'), '')
+          .trim();
       final literals = [
-        for (final literal in RegExp(
-          r'''(['"])((?:(?!\1).)*)\1''',
-        ).allMatches(expression))
-          literal.group(2)!,
+        for (final found in literal.allMatches(expression)) found.group(2)!,
       ];
-      final bare = expression.replaceAll(RegExp(r',$'), '').trim();
       if (literals.isEmpty) {
         expect(
           forwards,
-          contains(bare),
-          reason: 'unrecognized $argument value `$bare` in $path',
+          contains(expression),
+          reason: 'unrecognized $name value `$expression` in $path',
         );
+        continue;
       }
-      for (final literal in literals) {
-        values[literal] = path;
+      // Only a condition may surround the literals.
+      final glue = expression.replaceAll(literal, '');
+      expect(
+        RegExp(r'^[\w\s?:!=]*$').hasMatch(glue),
+        isTrue,
+        reason: 'computed $name value `$expression` in $path',
+      );
+      for (final value in literals) {
+        values[value] = path;
       }
     }
   }
   return values;
 }
 
-/// [source] with `//` comments removed, keeping string contents intact.
+/// [source] with `//` comment lines removed, keeping string contents intact.
 String _withoutComments(String source) => source
     .split('\n')
     .map((line) => line.trimLeft().startsWith('//') ? '' : line)
