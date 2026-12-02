@@ -26,6 +26,13 @@ void main() {
     expect(keys.length, greaterThan(35), reason: 'the scan found too few keys');
     for (final MapEntry(key: key, value: path) in keys.entries) {
       expect(_isSnakeCase(key), isTrue, reason: '$key in $path');
+      if (key.contains(r'$')) {
+        expect(
+          _interpolatedKeys,
+          contains(key),
+          reason: 'unexpected interpolated key $key in $path',
+        );
+      }
     }
   });
 
@@ -53,6 +60,7 @@ void main() {
     final maps = <Map<String, Object?>>[
       Ack.string().safeParse(1).getError().toMap(),
       Ack.string().minLength(5).safeParse('a').getError().toMap(),
+      Ack.enumString(['open']).safeParse('opne').getError().toMap(),
       // A snake_case wire key stays in the payload, which the walk skips.
       Ack.object({'user_id': Ack.string()})
           .safeParse({'user_id': 1})
@@ -75,15 +83,26 @@ void main() {
         'x': Ack.any(),
       }).toSchemaModel().allWarnings)
         warning.toJson(),
-      for (final warning
-          in Ack.string().trim().minLength(4).toSchemaModel().allWarnings)
-        warning.toJson(),
     ];
     try {
       Ack.string().parse(1);
     } on AckException catch (exception) {
       maps.add(exception.toMap());
     }
+
+    final trimWarnings = Ack.string()
+        .trim()
+        .minLength(4)
+        .toSchemaModel()
+        .allWarnings
+        .map((warning) => warning.toJson())
+        .toList();
+    expect(
+      trimWarnings,
+      everyElement(contains('context')),
+      reason: 'a schema-model warning with context serializes `context`',
+    );
+    maps.addAll(trimWarnings);
 
     final fields = <String>{};
     final identifiers = <String>{};
@@ -146,6 +165,9 @@ void main() {
   });
 }
 
+/// The only constraint key built from a value: a user-named pattern.
+const _interpolatedKeys = {r'string_pattern_$patternName'};
+
 /// Serialized fields whose contents are user input, not Ack field names.
 const _payloadFields = {'value', 'inputValue', 'stringValue'};
 
@@ -171,10 +193,16 @@ Map<String, String> _identifierValues(
       // list or statement, or the end of a parameter default.
       final rest = source.substring(match.end);
       final end = rest.indexOf(RegExp(r'\b\w+:\s|\)\s*[;,{]|;|,\s*\n|\}'));
-      final expression = (end < 0 ? rest : rest.substring(0, end))
+      var expression = (end < 0 ? rest : rest.substring(0, end))
           .trim()
           .replaceAll(RegExp(r',$'), '')
           .trim();
+      // Drop closing parentheses that belong to the enclosing call.
+      while (expression.endsWith(')') &&
+          ')'.allMatches(expression).length >
+              '('.allMatches(expression).length) {
+        expression = expression.substring(0, expression.length - 1).trim();
+      }
       // Mask literals, then check the expression, or each result of a
       // ternary: every one must be a single literal or a listed forward.
       final found = <String>[];

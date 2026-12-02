@@ -48,7 +48,7 @@ A successful result is a `Map<String, Object?>` that matches the schema. To get 
 
 ## Encoding validated data
 
-If the validated value holds only JSON types (strings, numbers, booleans, `null`, and lists and string-keyed maps of those), you can pass it to `jsonEncode`. A codec, `transform`, `Ack.enumValues`, or `Ack.instance` can produce other Dart types; for those, encode through the schema as shown below.
+`jsonEncode` writes Dart values as they are. Pass it the validated value directly only when the schema has no codec, `transform`, `Ack.enumValues`, or `Ack.instance`: then the runtime value already has the wire shape.
 
 ```dart compile=serialized-map
 import 'dart:convert';
@@ -65,4 +65,4 @@ if (result.isOk) {
 }
 ```
 
-If a schema decodes boundary values into richer Dart types such as `DateTime`, call `schema.encode(value)` before `jsonEncode`. Use `safeEncode()` for a `SchemaResult` instead of an exception. See [Codecs](./codecs.mdx) for built-in codecs and custom bidirectional conversions.
+When the runtime type differs from the wire type, as with a codec, `Ack.datetime()`, or `Ack.enumValues`, call `schema.encode(value)` first so the schema restores the wire form, then pass the result to `jsonEncode`. A value can look JSON-safe and still have the wrong wire type: a string-to-int codec turns `"42"` into `42`. Use `safeEncode()` for a `SchemaResult` instead of an exception. A one-way `transform` and `Ack.instance` have no wire encoder; convert those values yourself, or use a codec instead. See [Codecs](./codecs.mdx) for built-in codecs and custom bidirectional conversions.
