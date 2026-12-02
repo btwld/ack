@@ -1,14 +1,12 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
-void main() {
-  final groups = jsonDecode(
-    File('test/fixtures/json_schema_import/draft2020-12.json')
-        .readAsStringSync(),
-  ) as List;
+import 'support/read_json_fixture.dart';
+
+Future<void> main() async {
+  final groups = (await readJsonFixture(
+    'test/fixtures/json_schema_import/draft2020-12.json',
+  )) as List;
 
   group('official draft 2020-12 supported subset', () {
     for (final group in groups.cast<Map<String, Object?>>()) {

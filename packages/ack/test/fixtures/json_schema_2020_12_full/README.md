@@ -1,7 +1,7 @@
 # Pinned JSON Schema Test Suite
 
-This directory vendors the **complete** `tests/draft2020-12/` tree and the
-suite's `remotes/` fixtures from
+This directory vendors all required `tests/draft2020-12/` fixtures, the
+optional format cases exercised by Ack, and the suite's `remotes/` fixtures from
 [JSON-Schema-Test-Suite](https://github.com/json-schema-org/JSON-Schema-Test-Suite)
 commit `80c87e8fca8b207a7a7ae944b875f0fcf889f46a` (MIT; see `LICENSE`).
 The GitHub archive SHA-256 is
@@ -14,6 +14,5 @@ for diff hygiene. They are intended for fully offline validation: URLs under
 subset in `../json_schema_import/` remains a separate regression corpus.
 
 Do not count the presence of these files as a conformance pass. The conformance
-tests exercise every required group, plus the optional format-assertion groups
-in their correct modes, without silent skips. Other optional groups are not
-claimed as complete.
+tests exercise every required group and the optional format-assertion groups
+in their respective modes.

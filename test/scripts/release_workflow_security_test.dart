@@ -86,6 +86,28 @@ void main() {
     });
   });
 
+  group('CI', () {
+    test('uses the required check name for the pinned Flutter lane', () {
+      final job = _jobs('.github/workflows/ci.yml')['test'] as Map;
+
+      expect(
+        job['name'],
+        startsWith(
+          "\${{ matrix.flutter-version == '' && 'Run tests for all packages' || ",
+        ),
+      );
+    });
+
+    test('does not rerun datetime validation with a time zone override', () {
+      final job = _jobs('.github/workflows/ci.yml')['test'] as Map;
+      final steps = (job['steps'] as List).cast<Map>();
+      final commands = steps.map((step) => step['run']).whereType<String>();
+      final rerun = RegExp(r'\bTZ=[^\n]*datetime_validation_test\.dart');
+
+      expect(commands, isNot(anyElement(matches(rerun))));
+    });
+  });
+
   group('the Flutter SDK', () {
     test('is installed only through the checksum-verified action', () {
       final sources = _automationSources()
@@ -124,6 +146,21 @@ void main() {
           reason: 'Flutter ${entry.key} needs the exact bundled Dart version',
         );
       }
+    });
+
+    test('CI tests the pinned Flutter SDK and uses manifest releases', () {
+      final job = _jobs('.github/workflows/ci.yml')['test'] as Map;
+      final strategy = job['strategy'] as Map;
+      final matrix = strategy['matrix'] as Map;
+      final lanes = (matrix['include'] as List).cast<Map>();
+      final versions = lanes.map((lane) => lane['flutter-version']);
+
+      // An empty version selects the repository default, which is tested below.
+      expect(versions, contains(''));
+      expect(
+        versions.where((version) => version != ''),
+        everyElement(isIn(_flutterReleases.keys)),
+      );
     });
 
     test('pins the repository default to an exact manifest entry', () {

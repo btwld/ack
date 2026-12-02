@@ -204,7 +204,8 @@ void main() {
             'number',
             input: AckModelAdapter<JsonMap, JsonMap, int>(
               schema: () => Ack.object({'value': Ack.string()}),
-              fromRuntime: (args) => int.parse(args['value'] as String),
+              fromRuntime: (args) =>
+                  throw FormatException('Invalid integer', args['value']),
               toRuntime: (value) => {'value': '$value'},
             ).modelSchema,
             onInvalidArguments: (error) {

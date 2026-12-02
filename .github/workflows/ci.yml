@@ -24,10 +24,18 @@ jobs:
     # That reference was mutable and its FVM step piped an unverified installer
     # into a shell, so every run could execute code that nobody reviewed here.
     # The checks now live in this repository and pin every dependency.
-    name: Run tests for all packages
+    name: ${{ matrix.flutter-version == '' && 'Run tests for all packages' || format('Run tests for all packages ({0})', matrix.sdk) }}
     if: "github.event_name != 'pull_request' || github.event.pull_request.draft == false"
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - sdk: pinned Flutter
+            flutter-version: ''
+          - sdk: Flutter 3.50.1
+            flutter-version: '3.50.1'
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -36,6 +44,8 @@ jobs:
 
       - name: Set up the pinned Flutter SDK
         uses: ./.github/actions/setup-flutter
+        with:
+          flutter-version: ${{ matrix.flutter-version }}
 
       - name: Resolve workspace dependencies
         run: dart pub get
@@ -46,22 +56,51 @@ jobs:
       - name: Analyze and test every package
         run: dart run melos run ci --no-select
 
-      - name: Test numeric parity and JSON Schema imports in Chrome
+      - name: Test Ack runtime in Chrome
         working-directory: packages/ack
         run: |
-          dart test --platform chrome \
-            test/schemas/numeric_platform_parity_test.dart \
-            test/schemas/duration_range_test.dart \
-            test/schemas/nullability_export_contract_test.dart \
-            test/schemas/extensions/numeric_extensions_test.dart \
-            test/schemas/extensions/list_schema_extensions_test.dart \
-            test/utils/collection_utils_test.dart \
-            test/json_schema_idna_decode_failure_test.dart \
-            test/json_schema_import_test.dart \
-            test/json_schema_bundled_dialect_test.dart \
-            test/json_schema_vocabulary_contract_test.dart \
-            test/json_schema_import_api_test.dart
+          tests=()
+          for path in test/*_test.dart test/*/*_test.dart test/schemas/extensions/*_test.dart; do
+            case "$path" in
+              # JSON Schema suites run separately below.
+              test/json_schema_*) continue ;;
+              # These suites read local files or run a Dart subprocess.
+              test/runtime_dependencies_test.dart|\
+              test/schemas/local_date_timezone_test.dart|\
+              test/schemas/object_presence_characterization_test.dart|\
+              test/documentation/core_concepts_json_serialization_examples_test.dart|\
+              test/documentation/documentation_source_integrity_test.dart|\
+              test/documentation/getting_started_installation_examples_test.dart|\
+              test/documentation/overview_doc_examples_test.dart) continue ;;
+            esac
+            tests+=("$path")
+          done
+          dart test --platform chrome "${tests[@]}"
 
-      - name: Test JSON Schema import bridge in Chrome
+      - name: Test JSON Schema imports, conformance, and formats in Chrome
+        working-directory: packages/ack
+        run: |
+          tests=()
+          for path in test/json_schema_*_test.dart; do
+            case "$path" in
+              # These suites use the file system or external validators.
+              test/json_schema_conformance_test.dart|\
+              test/json_schema_fixture_corpus_test.dart|\
+              test/json_schema_import_a2ui_test.dart|\
+              test/json_schema_import_public_api_test.dart) continue ;;
+            esac
+            tests+=("$path")
+          done
+          dart test --platform chrome "${tests[@]}"
+
+      - name: Test the JSON Schema builder adapter in Chrome
         working-directory: packages/ack_json_schema_builder
-        run: dart test --platform chrome test/from_json_schema_builder_test.dart
+        run: dart test --platform chrome test
+
+      - name: Test the MCP adapter in Chrome
+        working-directory: packages/ack_mcp_dart
+        run: dart test --platform chrome test
+
+      - name: Test generated models and codec examples in Chrome
+        working-directory: example
+        run: dart test --platform chrome test
