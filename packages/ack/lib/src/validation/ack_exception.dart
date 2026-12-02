@@ -3,17 +3,21 @@ import 'package:meta/meta.dart';
 import '../helpers.dart';
 import 'schema_error.dart';
 
-/// An exception thrown when schema validation fails using `parse()`.
+/// The exception thrown when `parse()` or `parseAs()` rejects a value.
 ///
-/// It wraps a [SchemaError] instance, providing detailed information
-/// about the validation failure.
+/// It wraps the [SchemaError]s that describe the failure. Use `safeParse()`
+/// to get a result instead of an exception.
+///
+/// [toString] omits input values. [toMap] and [toJson] include them, for logs.
 @immutable
 final class AckException implements Exception {
+  /// The validation failures, at least one.
   final List<SchemaError> errors;
 
+  /// Creates an exception for the given [errors].
   const AckException(this.errors);
 
-  /// Converts this exception (specifically its underlying error) to a map.
+  /// Converts the [errors] to a map for logs, including input values.
   Map<String, dynamic> toMap() {
     return {'validationError': errors.map((e) => e.toMap()).toList()};
   }
@@ -24,6 +28,8 @@ final class AckException implements Exception {
   /// cannot be encoded as JSON are represented as strings.
   String toJson() => prettyJson(toMap());
 
+  /// Returns the failure lines without input values: the single error's
+  /// line, or a list with one line per error.
   @override
   String toString() {
     if (errors.length == 1) {

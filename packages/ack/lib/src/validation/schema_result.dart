@@ -21,10 +21,10 @@ sealed class SchemaResult<T extends Object> {
     return Fail(error);
   }
 
-  /// Indicates whether this result is successful.
+  /// Whether this result is a success.
   bool get isOk => this is Ok<T>;
 
-  /// Indicates whether this result represents a failure.
+  /// Whether this result is a failure.
   bool get isFail => this is Fail<T>;
 
   /// Returns the [SchemaError] if this result is a failure.

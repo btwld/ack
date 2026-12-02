@@ -4,11 +4,30 @@ import '../constraints/constraint.dart';
 import '../context.dart';
 import '../schemas/schema.dart';
 
+/// A validation or encoding failure reported at one location in a value.
+///
+/// A failed [SchemaResult] carries one [SchemaError]; [AckException] carries a
+/// list of them. Match on the subclass to react to a specific kind of failure.
+///
+/// [toString] is safe to show to users and to write to logs. It prints one
+/// `path: message` line per failure, starts root-level lines with `#: `, and
+/// omits the input value and the text of any exception thrown by a callback.
+/// Use [toMap] when you need the value and the [cause], for example in
+/// diagnostic logs that you control.
 @immutable
 sealed class SchemaError {
+  /// A human-readable description of the failure.
   final String message;
+
+  /// The place in the input where the failure happened, including the schema,
+  /// the value and the path to it.
   final SchemaContext context;
+
+  /// The exception that triggered this failure, such as one thrown by a
+  /// `transform`, codec or encoder callback, or `null` when there is none.
   final Object? cause;
+
+  /// The stack trace of [cause], or `null` when there is none.
   final StackTrace? stackTrace;
 
   const SchemaError(
@@ -18,17 +37,29 @@ sealed class SchemaError {
     this.stackTrace,
   });
 
+  /// The name of the failing field or element, or the debug name at the root.
   String get name => context.name;
+
+  /// The schema that rejected the value.
   AnyAckSchema get schema => context.schema;
+
+  /// The input value that failed.
+  ///
+  /// It is omitted from [toString] because it can hold sensitive data.
   Object? get value => context.value;
+
+  /// The location of the failure, such as `#/user/email`.
   String get path => context.path;
 
-  /// Returns a human-readable error string with path information.
+  /// Returns the [message] followed by the failing [path].
   String toErrorString() {
     return '$message at path: $path';
   }
 
-  /// Serializes the error for diagnostics, including the input and cause.
+  /// Serializes the error for logs, including the input [value] and the
+  /// [cause].
+  ///
+  /// Do not send the result to users, because it can expose input data.
   Map<String, Object?> toMap() {
     return {
       'message': message,
@@ -40,6 +71,10 @@ sealed class SchemaError {
     };
   }
 
+  /// Returns a single `path: message` line without the input value.
+  ///
+  /// The line ends with `(callback threw)` when [cause] is set; the exception
+  /// text stays out of the output.
   @override
   String toString() {
     final detail = cause == null ? '' : ' (callback threw)';
@@ -125,6 +160,8 @@ SchemaError rebaseSchemaError(
   return rebase(error);
 }
 
+/// The value has the wrong JSON type, such as a number where a string is
+/// expected.
 @immutable
 final class TypeMismatchError extends SchemaError {
   final SchemaType _expectedJsonType;
@@ -141,7 +178,10 @@ final class TypeMismatchError extends SchemaError {
          context: context,
        );
 
+  /// The name of the type the schema expects.
   String get expectedType => _expectedJsonType.typeName;
+
+  /// The name of the type the input had.
   String get actualType => _actualJsonType.typeName;
 
   @override
@@ -159,7 +199,10 @@ final class TypeMismatchError extends SchemaError {
   }
 }
 
+/// The value has the right type but breaks one or more constraints, such as
+/// `minLength` or `min`.
 final class SchemaConstraintsError extends SchemaError {
+  /// The violated constraints, one entry per failed rule.
   final List<ConstraintError> constraints;
 
   SchemaConstraintsError({required this.constraints, required super.context})
@@ -167,6 +210,8 @@ final class SchemaConstraintsError extends SchemaError {
         'Constraints not met: ${constraints.map((c) => c.message).join(', ')}',
       );
 
+  /// Returns the first violation whose constraint is a [S], or `null` when
+  /// none matches.
   ConstraintError? getConstraint<S extends Constraint>() {
     for (final constraintError in constraints) {
       if (constraintError.constraint is S) {
@@ -186,8 +231,13 @@ final class SchemaConstraintsError extends SchemaError {
   }
 }
 
+/// A container schema, such as an object or list, groups the failures of its
+/// properties or items.
+///
+/// [toString] prints the leaf failures only, one line each.
 @immutable
 final class SchemaNestedError extends SchemaError {
+  /// The failures found inside the container.
   final List<SchemaError> errors;
 
   const SchemaNestedError({required this.errors, required super.context})
@@ -216,6 +266,11 @@ final class SchemaNestedError extends SchemaError {
   }
 }
 
+/// A value fails a rule that is not a type or constraint check.
+///
+/// Examples are a failed `refine`, a value outside an enum, a missing
+/// discriminator branch, or a schema imported with `Ack.fromJsonSchema`
+/// rejecting a keyword.
 @immutable
 base class SchemaValidationError extends SchemaError {
   SchemaValidationError({
@@ -226,6 +281,10 @@ base class SchemaValidationError extends SchemaError {
   }) : super(message);
 }
 
+/// A `transform`, codec decoder or `parseAs` mapper threw while converting an
+/// already validated value.
+///
+/// The exception is available as [cause].
 final class SchemaTransformError extends SchemaError {
   const SchemaTransformError({
     required String message,
@@ -237,18 +296,33 @@ final class SchemaTransformError extends SchemaError {
 
 /// Categorizes encode-side failures so callers can react programmatically.
 enum SchemaEncodeFailureKind {
+  /// `null` was encoded with a schema that does not accept `null`.
   nonNullable,
+
+  /// The runtime value does not have the type the schema encodes.
   typeMismatch,
+
+  /// The schema has a `transform` without an inverse, so it cannot encode.
   oneWayTransform,
+
+  /// A codec or encoder callback threw.
   encoderThrew,
+
+  /// An encoded object lacks a required property.
   missingRequiredProperty,
+
+  /// An encoded object has a property the schema does not allow.
   unexpectedProperty,
 }
 
 /// Errors raised during the encode path (Runtime → Boundary).
 @immutable
 final class SchemaEncodeError extends SchemaError {
+  /// The category of the encode failure.
   final SchemaEncodeFailureKind kind;
+
+  /// The property involved, set for [SchemaEncodeFailureKind.missingRequiredProperty]
+  /// and [SchemaEncodeFailureKind.unexpectedProperty]; otherwise `null`.
   final String? propertyKey;
 
   const SchemaEncodeError._({

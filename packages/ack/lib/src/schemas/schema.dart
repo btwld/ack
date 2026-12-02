@@ -340,13 +340,19 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
     List<Refinement<Runtime>>? refinements,
   });
 
-  /// Marks the schema as nullable.
+  /// Returns a copy that accepts `null` as a valid value.
+  ///
+  /// The key must still be present in an object. Use [optional] to allow the
+  /// key to be absent.
   AckSchema<Boundary, Runtime> nullable({bool value = true});
 
-  /// Marks the schema as optional so the field can be omitted from an object.
+  /// Returns a copy whose field may be absent from an object.
+  ///
+  /// Unlike [nullable], which accepts an explicit `null`, `optional` allows the
+  /// key to be missing.
   AckSchema<Boundary, Runtime> optional({bool value = true});
 
-  /// Sets the description for the schema.
+  /// Returns a copy with [description], which is exported to JSON Schema.
   AckSchema<Boundary, Runtime> describe(String description);
 
   /// Wraps this schema in a [DefaultSchema] that supplies [defaultValue] when
@@ -409,7 +415,10 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
     return result.getOrThrow();
   }
 
-  /// Parses and validates a value, then maps the validated value to [TOut].
+  /// Validates [value] and returns it mapped to [TOut], throwing an
+  /// [AckException] if validation fails.
+  ///
+  /// Use [safeParseAs] to get a [SchemaResult] instead of an exception.
   TOut parseAs<TOut extends Object>(
     Object? value,
     TOut Function(Runtime? validated) map, {
@@ -433,7 +442,11 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
     }
   }
 
-  /// Parses and validates a value, then maps the validated value to [TOut].
+  /// Validates [value] and returns the mapped [TOut] in a [SchemaResult],
+  /// without throwing for invalid input.
+  ///
+  /// A throwing [map] callback becomes a [SchemaTransformError]. Use [parseAs]
+  /// to throw an [AckException] instead.
   SchemaResult<TOut> safeParseAs<TOut extends Object>(
     Object? value,
     TOut? Function(Runtime? validated) map, {
