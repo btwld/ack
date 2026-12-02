@@ -394,11 +394,11 @@ abstract final class AccountSchema {
   }) => Account.schema.safeEncode(value, debugName: debugName);
 
   /// The JSON Schema that describes [Account].
-  static Map<String, Object?> toJsonSchema() => _accountSchema.toJsonSchema();
+  static Map<String, Object?> toJsonSchema() => Account.schema.toJsonSchema();
 
   /// The schema model that describes [Account].
   static AckSchemaModel toSchemaModel() =>
-      AckSchemaModelExtension(_accountSchema).toSchemaModel();
+      AckSchemaModelExtension(Account.schema).toSchemaModel();
 }
 
 Account _$AccountFromRuntime(Map<String, Object?> $ackValue) => Account(

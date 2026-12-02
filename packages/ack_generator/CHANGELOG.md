@@ -71,6 +71,15 @@
 
 ### Fixed
 
+* Generated `toJsonSchema()` and `toSchemaModel()` on a class-first facade
+  export the class-owned `schema`, the same schema `parse` and `encode` use.
+  A `.describe(...)` or an exportable constraint on that schema now appears in
+  the export. A class-owned `schema` initializer that reads the facade's
+  `toJsonSchema()` or `toSchemaModel()` now recurses; read
+  `XSchema.schema.toJsonSchema()` or `XSchema.schema.toSchemaModel()` there
+  instead. Keep a class-owned `schema` non-nullable: the facade's typed `parse`
+  never returns `null`.
+
 * Report a build error when `normalize_unicode: true` is enabled and
   `unorm_dart` is missing from the package resolution.
 
