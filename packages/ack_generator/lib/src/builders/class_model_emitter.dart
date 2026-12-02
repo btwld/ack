@@ -232,11 +232,11 @@ abstract final class ${metadata.facadeName} {
 
   /// The JSON Schema that describes [$className].
   static Map<String, Object?> toJsonSchema() =>
-      ${metadata.backingName}.toJsonSchema();
+      $validationSchema.toJsonSchema();
 
   /// The schema model that describes [$className].
   static ${_ack('AckSchemaModel')} toSchemaModel() =>
-      ${_ack('AckSchemaModelExtension')}(${metadata.backingName}).toSchemaModel();
+      ${_ack('AckSchemaModelExtension')}($validationSchema).toSchemaModel();
 }''';
   }
 
