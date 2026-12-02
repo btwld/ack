@@ -507,7 +507,8 @@ that need a different shape implement their own rendering.
     the constraint applies to the wire value. A constraint added after a
     normalizer such as `.trim()`, or on a codec's runtime side (after
     `.codec(...)`), checks a converted value, so Ack leaves it out of the
-    export.
+    export. A built-in codec can map some runtime rules to the wire:
+    `Ack.duration()` exports its bounds in milliseconds.
 -   **`additionalProperties`:** `Ack.object(..., additionalProperties: false)`
     becomes `additionalProperties: false`; `additionalProperties: true` is
     emitted as the boolean `true`.

@@ -29,8 +29,11 @@ final class AckException implements Exception {
   /// cannot be encoded as JSON are represented as strings.
   String toJson() => prettyJson(toMap());
 
-  /// Returns the failure lines without input values: the single error's
-  /// line, or a list with one line per error.
+  /// Returns the failure lines: the single error's line, or a list with one
+  /// line per error.
+  ///
+  /// Ack adds no input values of its own, but a path or a custom message can
+  /// contain input.
   @override
   String toString() {
     if (errors.length == 1) {

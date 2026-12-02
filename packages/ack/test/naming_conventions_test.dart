@@ -53,7 +53,11 @@ void main() {
     final maps = <Map<String, Object?>>[
       Ack.string().safeParse(1).getError().toMap(),
       Ack.string().minLength(5).safeParse('a').getError().toMap(),
-      Ack.object({'a': Ack.string()}).safeParse({'a': 1}).getError().toMap(),
+      // A snake_case wire key stays in the payload, which the walk skips.
+      Ack.object({'user_id': Ack.string()})
+          .safeParse({'user_id': 1})
+          .getError()
+          .toMap(),
       Ack.string().refine((_) => false).safeParse('a').getError().toMap(),
       Ack.string()
           .transform<int>((_) => throw const FormatException('bad'))
@@ -71,6 +75,9 @@ void main() {
         'x': Ack.any(),
       }).toSchemaModel().allWarnings)
         warning.toJson(),
+      for (final warning
+          in Ack.string().trim().minLength(4).toSchemaModel().allWarnings)
+        warning.toJson(),
     ];
     try {
       Ack.string().parse(1);
@@ -87,7 +94,8 @@ void main() {
           if ((key == 'constraintKey' || key == 'code') && child is String) {
             identifiers.add(child);
           }
-          walk(child);
+          // User input keeps its own spelling.
+          if (!_payloadFields.contains(key)) walk(child);
         }
       } else if (value is Iterable) {
         value.forEach(walk);
@@ -103,6 +111,7 @@ void main() {
         'propertyKey',
         'validationError',
         'keywordLocation',
+        'context',
       ]),
       reason: 'a sample error stopped producing an expected field',
     );
@@ -137,12 +146,15 @@ void main() {
   });
 }
 
+/// Serialized fields whose contents are user input, not Ack field names.
+const _payloadFields = {'value', 'inputValue', 'stringValue'};
+
 /// The identifier values given to [name] in [sources], keyed to a path.
 ///
 /// Checks named arguments (`name: value`) and parameter defaults
-/// (`name = value`). A value must be string literals joined only by a ternary
-/// or null check, or one of the [forwards]. Anything else fails, so a computed
-/// or transformed value cannot slip past.
+/// (`name = value`). A value must be one string literal, one of the
+/// [forwards], or a ternary whose results are each one of those. Anything
+/// else fails, so a computed or transformed value cannot slip past.
 Map<String, String> _identifierValues(
   Map<String, String> sources, {
   required String name,
@@ -163,26 +175,28 @@ Map<String, String> _identifierValues(
           .trim()
           .replaceAll(RegExp(r',$'), '')
           .trim();
-      final literals = [
-        for (final found in literal.allMatches(expression)) found.group(2)!,
-      ];
-      if (literals.isEmpty) {
-        expect(
-          forwards,
-          contains(expression),
-          reason: 'unrecognized $name value `$expression` in $path',
-        );
-        continue;
-      }
-      // Only a condition may surround the literals.
-      final glue = expression.replaceAll(literal, '');
-      expect(
-        RegExp(r'^[\w\s?:!=]*$').hasMatch(glue),
-        isTrue,
-        reason: 'computed $name value `$expression` in $path',
-      );
-      for (final value in literals) {
-        values[value] = path;
+      // Mask literals, then check the expression, or each result of a
+      // ternary: every one must be a single literal or a listed forward.
+      final found = <String>[];
+      final masked = expression.replaceAllMapped(literal, (match) {
+        found.add(match.group(2)!);
+        return '\u0000${found.length - 1}\u0000';
+      });
+      final question = masked.indexOf('?');
+      final results = question < 0
+          ? [masked]
+          : masked.substring(question + 1).split(':');
+      for (final result in results.map((result) => result.trim())) {
+        final placeholder = RegExp(r'^\u0000(\d+)\u0000$').firstMatch(result);
+        if (placeholder != null) {
+          values[found[int.parse(placeholder.group(1)!)]] = path;
+        } else {
+          expect(
+            forwards,
+            contains(result),
+            reason: 'unrecognized $name value `$expression` in $path',
+          );
+        }
       }
     }
   }

@@ -87,7 +87,9 @@ final class ConstraintError {
 /// export the rule. The keywords export when the constraint applies to the
 /// wire value. A constraint added after a normalizer such as `trim()`, or on
 /// a codec's runtime side, checks a converted value and is left out of the
-/// export. A constraint without this mixin is enforced at runtime only.
+/// export, unless the codec maps it to the wire, as `Ack.duration()` does with
+/// millisecond bounds. A constraint without this mixin is enforced at runtime
+/// only.
 mixin JsonSchemaSpec<T> on Constraint<T> {
   /// Converts this constraint to its JSON Schema representation.
   ///
