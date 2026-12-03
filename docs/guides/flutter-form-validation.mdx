@@ -1,27 +1,40 @@
 ---
-title: Form Validation in Flutter with Ack
+title: Flutter Form Validation
 ---
 
-This guide shows how to use Ack for validating forms in Flutter applications.
+Use Ack schemas as the validators of a Flutter `Form`. When you finish, each
+`TextFormField` shows the message of its Ack schema, and the submit button
+validates the whole form.
 
 ## Prerequisites
 
-- **Flutter basics**: Creating widgets, managing state, and using forms
-- **Ack fundamentals**: Creating schemas and validation (see [Quickstart Tutorial](/getting-started/quickstart-tutorial))
-- **Validation rules**: Built-in constraints (see [Validation Rules](/core-concepts/validation))
+- A Flutter project with Ack installed. See [Installation](../getting-started/installation.mdx).
+- Basic knowledge of Flutter forms and state.
+- The [Quickstart Tutorial](../getting-started/quickstart-tutorial.mdx) and [Validation Rules](../core-concepts/validation.mdx).
 
-Install Ack in your Flutter project:
+## 1. Define one schema per field
 
-```bash
-flutter pub add ack:^2.0.0-beta.3
-```
+Declare each schema as a field of your `State` class. Each schema lists the
+rules for one input. See [Schema Types](../core-concepts/schemas.mdx) for the
+types.
 
-## Basic form validation with `TextFormField`
+## 2. Turn a schema into a form validator
 
-Ack works with Flutter form APIs by running `safeParse` inside
-`TextFormField.validator` and returning a `String?` error message
-(`null` when valid). For example, an invalid email can produce a message that
-starts with `Constraints not met: Invalid email format`.
+`TextFormField.validator` returns `String?`: an error message, or `null` when the
+input is valid. Write one helper that runs `safeParse` and returns the message.
+For an invalid email, the message starts with
+`Constraints not met: Invalid email format`.
+
+## 3. Attach the helper to each field
+
+Pass `_validate(schema)` to each field. Set
+`autovalidateMode: AutovalidateMode.onUserInteraction` to validate while the user
+types. To change the text, pass `message:` to a constraint. See
+[Overriding error messages](./custom-validation.mdx#overriding-error-messages).
+
+## 4. Validate the form on submit
+
+Call `_formKey.currentState!.validate()`. It runs every field validator.
 
 ```dart compile=sign-up
 import 'package:ack/ack.dart';
@@ -35,82 +48,72 @@ class SignUpForm extends StatefulWidget {
 }
 
 class _SignUpFormState extends State<SignUpForm> {
-  // GlobalKey to manage Form state
   final _formKey = GlobalKey<FormState>();
-
-  // Controllers for input fields
   final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
 
-  // Define Ack schemas for validation rules
-  // See: [Schema Types](../core-concepts/schemas.mdx), [Validation Rules](../core-concepts/validation.mdx)
   final _usernameSchema = Ack.string()
-    .minLength(3)
-    .maxLength(20)
-    .matches(r'^[a-zA-Z0-9_]+$')
-    .notEmpty();
+      .minLength(3)
+      .maxLength(20)
+      .matches(r'^[a-zA-Z0-9_]+$');
 
-  final _emailSchema = Ack.string()
-    .email()
-    .notEmpty();
+  final _emailSchema = Ack.string().email();
 
   final _passwordSchema = Ack.string()
-    .minLength(8)
-    .matches(r'.*[A-Z].*')
-    .matches(r'.*[a-z].*')
-    .matches(r'.*[0-9].*')
-    .notEmpty();
+      .minLength(8)
+      .matches(r'.*[A-Z].*')
+      .matches(r'.*[a-z].*')
+      .matches(r'.*[0-9].*');
+
+  final _confirmPasswordSchema = Ack.string().notEmpty();
+
+  FormFieldValidator<String> _validate(AckSchema<String, String> schema) {
+    return (value) {
+      final result = schema.safeParse(value);
+      return result.isFail ? result.getError().message : null;
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     return Form(
-      key: _formKey, // Associate the key with the Form
+      key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Username Field
           TextFormField(
             controller: _usernameController,
             decoration: const InputDecoration(labelText: 'Username'),
-            // Use the schema's validate method in the validator
-            validator: (value) {
-              final result = _usernameSchema.safeParse(value);
-              // Return the error message if validation fails
-              // See: [Error Handling](../core-concepts/error-handling.mdx)
-              return result.isFail ? result.getError().message : null;
-            },
+            validator: _validate(_usernameSchema),
             autovalidateMode: AutovalidateMode.onUserInteraction,
           ),
           const SizedBox(height: 16),
-
-          // Email Field
           TextFormField(
             controller: _emailController,
             decoration: const InputDecoration(labelText: 'Email'),
             keyboardType: TextInputType.emailAddress,
-            validator: (value) {
-              final result = _emailSchema.safeParse(value);
-              return result.isFail ? result.getError().message : null;
-            },
+            validator: _validate(_emailSchema),
             autovalidateMode: AutovalidateMode.onUserInteraction,
           ),
           const SizedBox(height: 16),
-
-          // Password Field
           TextFormField(
             controller: _passwordController,
             decoration: const InputDecoration(labelText: 'Password'),
             obscureText: true,
-            validator: (value) {
-              final result = _passwordSchema.safeParse(value);
-              return result.isFail ? result.getError().message : null;
-            },
+            validator: _validate(_passwordSchema),
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+          ),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _confirmPasswordController,
+            decoration: const InputDecoration(labelText: 'Confirm password'),
+            obscureText: true,
+            validator: _validate(_confirmPasswordSchema),
             autovalidateMode: AutovalidateMode.onUserInteraction,
           ),
           const SizedBox(height: 24),
-
-          // Submit Button
           ElevatedButton(
             onPressed: _submitForm,
             child: const Text('Sign Up'),
@@ -121,37 +124,87 @@ class _SignUpFormState extends State<SignUpForm> {
   }
 
   void _submitForm() {
-    // Validate the entire form using the GlobalKey
     if (_formKey.currentState!.validate()) {
-      // If the form is valid, display a Snackbar or proceed.
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Processing Data')),
       );
-      print('Form is valid!');
-      print('Username: ${_usernameController.text}');
-      print('Email: ${_emailController.text}');
-      // Usually, you would send this data to a server
-    } else {
-      print('Form is invalid.');
     }
   }
 
   @override
   void dispose() {
-    // Dispose controllers when the widget is removed from the widget tree
     _usernameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 }
 ```
 
-Key steps: define an `AckSchema` per field; in `TextFormField.validator`, call `schema.safeParse(value)` and return `result.getError().message` on failure; trigger full-form validation via `_formKey.currentState!.validate()`; set `autovalidateMode: AutovalidateMode.onUserInteraction` for real-time feedback. Pass `message:` inside the schema definition for [custom error messages](../core-concepts/error-handling.mdx#custom-error-messages).
+The field schemas do not call `.notEmpty()` after `.minLength(...)` or
+`.email()`, because those rules already reject an empty string.
 
-## Real-time validation with `TextField`
+## 5. Check the password confirmation
 
-Without a `Form` widget, listen to controller changes and update the error state directly.
+A field validator sees one value, so it cannot compare two fields. To check that
+the passwords match, validate the whole form map with an object schema. This
+version replaces `_submitForm` in the example above and uses the
+`_confirmPasswordController` declared there. The cross-field rule uses `refine`.
+See [Cross-field rules with `.refine()`](./custom-validation.mdx#cross-field-rules-with-refine).
+
+```dart compile=form-submission
+late final _formSchema = Ack.object({
+  'username': _usernameSchema,
+  'email': _emailSchema,
+  'password': _passwordSchema,
+  'confirmPassword': Ack.string().notEmpty(),
+}).refine(
+  (data) => data['password'] == data['confirmPassword'],
+  message: 'Passwords do not match',
+);
+
+/// The form-level message to show near the submit button, or `null`.
+String? _formError;
+
+void _submitForm() {
+  // Show every field's error, including fields the user has not touched.
+  final fieldsValid = _formKey.currentState!.validate();
+
+  final formData = {
+    'username': _usernameController.text,
+    'email': _emailController.text,
+    'password': _passwordController.text,
+    'confirmPassword': _confirmPasswordController.text,
+  };
+
+  final result = _formSchema.safeParse(formData);
+  final error = result.isFail ? result.getError() : null;
+  setState(() {
+    _formError = error is SchemaValidationError ? error.message : null;
+  });
+
+  if (fieldsValid && result.isOk) {
+    // Send formData to your server.
+  }
+}
+```
+
+The two kinds of failure arrive differently:
+
+- A failed `refine`, such as mismatched passwords, is a `SchemaValidationError`
+  at the root path `#`. Show its message at form level, for example in a `Text`
+  widget that reads `_formError`.
+- Field failures arrive as a `SchemaNestedError` at `#`; each child error has the
+  field's path, such as `#/email`. The field validators from step 3 already show
+  those messages.
+
+See [Understanding SchemaError](../core-concepts/error-handling.mdx#understanding-schemaerror)
+for the error members.
+
+## Optional: validate a `TextField` without a `Form`
+
+Without a `Form` widget, listen to the controller and store the error in state.
 
 ```dart compile=library
 import 'package:ack/ack.dart';
@@ -166,36 +219,23 @@ class RealtimeValidationField extends StatefulWidget {
 
 class _RealtimeValidationFieldState extends State<RealtimeValidationField> {
   final _emailController = TextEditingController();
-  String? _emailErrorText; // State variable to hold the error message
-
-  // Define the schema
-  final _emailSchema = Ack.string()
-      .email()
-      .notEmpty();
+  final _emailSchema = Ack.string().email();
+  String? _emailErrorText;
 
   @override
   void initState() {
     super.initState();
-    // Add listener to validate on change
     _emailController.addListener(_validateEmail);
   }
 
   void _validateEmail() {
     final text = _emailController.text;
-    // Only validate if the field is not empty (or on first interaction)
-    // Adjust logic based on desired UX (e.g., validate after first blur)
-    if (text.isNotEmpty) {
-      final result = _emailSchema.safeParse(text);
-      // Update the error state variable, triggering a rebuild
-      setState(() {
-        _emailErrorText = result.isFail ? result.getError().message : null;
-      });
-    } else {
-      // Clear error if field becomes empty
-      setState(() {
-         _emailErrorText = null;
-      });
-    }
+    final result = _emailSchema.safeParse(text);
+    setState(() {
+      _emailErrorText = text.isNotEmpty && result.isFail
+          ? result.getError().message
+          : null;
+    });
   }
 
   @override
@@ -206,7 +246,6 @@ class _RealtimeValidationFieldState extends State<RealtimeValidationField> {
         controller: _emailController,
         decoration: InputDecoration(
           labelText: 'Email',
-          // Display the error text from the state variable
           errorText: _emailErrorText,
         ),
         keyboardType: TextInputType.emailAddress,
@@ -223,47 +262,6 @@ class _RealtimeValidationFieldState extends State<RealtimeValidationField> {
 }
 ```
 
-Key steps: hold a state variable for the error message; add a listener to `TextEditingController` in `initState`; call `schema.safeParse()` inside the listener and `setState` with the result; remove the listener in `dispose`.
+## Next step
 
-## Validating entire forms on submission
-
-Instead of validating field by field, validate the complete data structure on submission using [`Ack.object`](../core-concepts/schemas.mdx#object).
-
-```dart compile=form-submission
-// Define a schema for the whole form data
-late final _formSchema = Ack.object({
-  'username': _usernameSchema, // Reuse field schemas
-  'email': _emailSchema,
-  'password': _passwordSchema,
-  'confirmPassword': Ack.string()
-      .notEmpty(),
-}).refine(
-  (data) => data['password'] == data['confirmPassword'],
-  message: 'Passwords do not match',
-);
-
-void _submitForm() {
-  // Gather all form data into a map
-  final formData = {
-    'username': _usernameController.text,
-    'email': _emailController.text,
-    'password': _passwordController.text,
-    'confirmPassword': _confirmPasswordController.text, // Assume this controller exists
-  };
-
-  // Validate the entire map
-  final result = _formSchema.safeParse(formData);
-
-  if (result.isOk) {
-    print('Entire form data is valid!');
-    // Submit formData
-  } else {
-    final error = result.getError();
-    print(error); // One path: message line per failure
-    // You might need to map the error path back to specific fields
-    // to display errors if not using TextFormField validators.
-  }
-}
-```
-
-Key steps: build an [`Ack.object`](../core-concepts/schemas.mdx#object) schema that reuses your field schemas; add [`.refine()`](./custom-validation.mdx#cross-field-rules-with-refine) for cross-field rules; call `safeParse` on the full form map at submission. On failure, use [`error.path`](../core-concepts/error-handling.mdx#understanding-schemaerror) to map errors back to specific fields when not using `TextFormField`'s built-in display.
+Write your own rules in [Custom Validation](./custom-validation.mdx).

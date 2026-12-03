@@ -2,42 +2,21 @@
 title: Schemas
 ---
 
-A schema describes the shape your data should have. You build one with the `Ack` factory, then validate input against it. This page tours every schema type and how to compose them.
+A schema describes the shape your data should have. You build one with the `Ack` factory, then validate input against it. This page tours the schema types and how to compose them. For a first run, see the [Quickstart](../getting-started/quickstart-tutorial.mdx).
 
 ```dart compile=body
-import 'package:ack/ack.dart';
-
-// Define schema
 final userSchema = Ack.object({
   'name': Ack.string().minLength(2),
   'age': Ack.integer().min(0),
-  'email': Ack.string().email(),
 });
 
-// Validate data
-final result = userSchema.safeParse({
-  'name': 'John',
-  'age': 30,
-  'email': 'john@example.com',
-});
-
-if (result.isOk) {
-  final validData = result.getOrThrow()!;
-  print('Valid: ${validData['name']}');
-} else {
-  print('Error: ${result.getError()}');
-}
+final result = userSchema.safeParse({'name': 'John', 'age': 30});
+print(result.isOk); // true
 ```
 
-Parse and encode allow up to 100 nested collections along each path they
-traverse, including the outermost collection. A depth violation reports a
-`max_collection_depth` constraint failure at the offending path. Recursive
-`Ack.lazy` calls count toward the lazy schema's own `maxDepth` and restart
-the collection limit. A single recursive reference can traverse up to
-`maxDepth * 100` nested collections through its invocations. The Dart call
-stack can overflow before either configured limit is reached.
-
 ## Schema types
+
+The types below cover JSON values. Codec types (`date`, `datetime`, `duration`, `uri`) return Dart runtime values and live on the [Codecs](./codecs.mdx) page.
 
 ### String
 
@@ -66,12 +45,17 @@ enum Role { admin, user, guest }
 final roleSchema = Ack.enumValues(Role.values);
 ```
 
-> **`Ack.string().date()` vs `Ack.date()`:** `Ack.string().date()` checks the
-> format and keeps the value a `String`. [`Ack.date()`](./codecs.mdx) (a codec)
-> validates the same format but returns a `DateTime`. The same applies to
-> `Ack.string().datetime()` vs `Ack.datetime()`, except announced leap seconds:
-> the string schema preserves them, while the codec rejects them because Dart's
-> `DateTime` cannot represent `:60`.
+Use `Ack.string().date()` to keep a `String`. Use the [`Ack.date()` codec](./codecs.mdx) to get a `DateTime`.
+
+**Factories for fixed values.** `Ack.enumString` and `Ack.literal` are `Ack` factories, not fluent methods.
+
+- `Ack.enumString(List<String> allowedValues)` creates a `StringSchema` that accepts only values in `allowedValues`. Use it for ad-hoc string lists. Prefer `Ack.enumValues(MyEnum.values)` when a Dart enum exists.
+- `Ack.literal(String value)` creates a `StringSchema` that requires an exact string match.
+
+```dart compile=expressions
+Ack.enumString(['active', 'inactive', 'pending'])
+Ack.literal('admin')
+```
 
 ### Number
 
@@ -152,20 +136,7 @@ final userSchema = Ack.object({
 });
 ```
 
-**Working with validated data:**
-
-```dart compile=read-nested-object
-final result = userSchema.safeParse(data);
-
-if (result.isOk) {
-  final validData = result.getOrThrow()!;
-
-  // Type cast when accessing
-  final name = validData['name'] as String;
-  final address = validData['address'] as Map<String, Object?>;
-  final city = address['city'] as String;
-}
-```
+To read values from a validated object, see [JSON serialization](./json-serialization.mdx).
 
 ### Union types
 
@@ -218,6 +189,7 @@ referenced rather than inlined forever. `maxDepth` defaults to `100`, must be at
 least `1`, and returns a validation failure when parsing, runtime validation, or
 encoding exceeds the limit. Because the limit is runtime-only and cannot be
 represented by `$ref`, exported schema models warn that it was omitted.
+Each `Ack.lazy` call counts toward its own `maxDepth` and restarts the 100-collection limit. A single recursive reference can traverse up to `maxDepth * 100` nested collections. The Dart call stack can overflow before either limit is reached.
 
 ### Any
 
@@ -295,8 +267,13 @@ userSchema.safeParse({'name': 'John', 'bio': null});
 userSchema.safeParse({'name': 'John', 'bio': 'Developer'});
 ```
 
-**`.withDefault(value)`** — A missing field parses as `value`. A present `null`
-still fails unless the field is nullable:
+> **Distinguishing omitted vs. `null` in generated models (`JsonMaybe<T>`):** In raw map schemas (`Ack.object`), `map.containsKey('bio')` tells you whether `'bio'` was omitted or set to `null`. In class-first `@Schemable()` models, declare the field as `JsonMaybe<String>` (`JsonAbsent` when omitted, `JsonValue(null)` when explicitly `null`, `JsonValue('...')` when present) so `PATCH` requests round-trip both states accurately. See [Model Code Generation](./typesafe-schemas.mdx).
+
+## Defaults
+
+Use `.withDefault(value)` when a missing object field should receive a runtime value during parsing. A present `null` is a value, not a missing key. It fails unless the field is also nullable. `.nullable().withDefault(value)` parses a present `null` as the default. Parsing `null` with a `withDefault` schema directly returns the default.
+
+`withDefault` does not validate the default when you call it. Ack validates the default the first time it is used and caches the result. An invalid default fails validation at that point. A valid default with a JSON-safe encoded representation exports as the JSON Schema `default`.
 
 ```dart compile=body
 final userSchema = Ack.object({
@@ -310,16 +287,37 @@ userSchema.safeParse({'role': null}); // ❌ role is not nullable
 userSchema.encode({'role': null, 'theme': null}); // defaults: member and light
 ```
 
-In 2.0.0-beta.2, object encoding uses the default for both missing and null
-defaulted fields. Parsing a present null still requires a nullable property.
+```dart compile=settings
+final settingsSchema = Ack.object({
+  'theme': Ack.enumString(['light', 'dark']).withDefault('light'),
+  'pageSize': Ack.integer().min(1).max(100).withDefault(20),
+});
+```
 
-> **Distinguishing omitted vs. `null` in generated models (`JsonMaybe<T>`):** In raw map schemas (`Ack.object`), `map.containsKey('bio')` tells you whether `'bio'` was omitted or set to `null`. In class-first `@Schemable()` models, declare the field as `JsonMaybe<String>` (`JsonAbsent` when omitted, `JsonValue(null)` when explicitly `null`, `JsonValue('...')` when present) so `PATCH` requests round-trip both states accurately. See [Model Code Generation](./typesafe-schemas.mdx).
+```dart compile=use-settings
+settingsSchema.parse({});                  // {'theme': 'light', 'pageSize': 20}
+settingsSchema.safeParse({'theme': null}); // fails: theme is not nullable
+```
+
+Defaults change the parsed result. `.optional()` only changes whether an object field is required.
+
+During object encoding, both a missing defaulted field and a field holding `null` encode as the validated default, through the field's encoder. A nullable field without a default still encodes as `null`. For a non-nullable schema such as `Ack.string().withDefault('x')`:
+
+| Position | Parse `null` | Encode `null` |
+| --- | --- | --- |
+| Root | Returns `'x'` | Fails |
+| Object field | Fails. An omitted key returns `'x'`. | Encodes `'x'` |
+| `Ack.map` value | Returns `'x'` | Fails |
+
+A `transform()` or `codec()` applied after `withDefault()` receives that default as input. For example, an omitted object field declared as `Ack.string().withDefault('5').transform(int.parse)` parses as the integer `5`. During object encoding, a codec decodes and then encodes its input default for an omitted or null field. For an optional one-way transform, encoding leaves an omitted field absent. A nullable one-way transform encodes explicit `null` as `null`.
+
+Ack takes a detached snapshot of collection defaults when you call `withDefault`. `DefaultSchema.defaultValue` reads that snapshot before validation. A resolved default keeps the typed, unmodifiable collections produced by its runtime schema. Opaque collection types that require a mutable copy receive a fresh copy each time. Collection defaults compare by contents in schema equality.
 
 ## Object schema operations
 
-Shape an object before calling `refine()`. The `pick`, `omit`, `partial`,
-`merge`, and `extend` methods throw `ArgumentError` if an operand already has
-an object-level refinement. When merging, the receiving schema determines the
+Object shape operations (`pick`, `omit`, `partial`, `merge`, `extend`) reject
+refined operands and throw `ArgumentError`. Shape the object first, then call
+`refine()`. When merging, the receiving schema determines the
 additional-property policy. Apply `strict()` or `passthrough()` to the
 result to set it explicitly.
 
@@ -433,71 +431,17 @@ passthrough.safeParse({'id': '1', 'name': 'John', 'role': 'admin'}); // ✅ Pass
 
 ## Custom validation
 
-### Refinements
-
-Add custom validation logic:
-
-```dart compile=body
-// Password confirmation
-final passwordSchema = Ack.object({
-  'password': Ack.string().minLength(8),
-  'confirmPassword': Ack.string(),
-}).refine(
-  (data) => data['password'] == data['confirmPassword'],
-  message: 'Passwords must match',
-);
-
-// Business logic validation
-final orderSchema = Ack.object({
-  'items': Ack.list(Ack.object({
-    'price': Ack.double(),
-    'quantity': Ack.integer(),
-  })),
-  'total': Ack.double(),
-}).refine(
-  (order) {
-    final items = order['items'] as List;
-    final calculatedTotal = items.fold<double>(0, (sum, item) {
-      final itemMap = item as Map<String, Object?>;
-      final price = itemMap['price'] as double;
-      final qty = itemMap['quantity'] as int;
-      return sum + (price * qty);
-    });
-    final total = order['total'] as double;
-    return (calculatedTotal - total).abs() < 0.01;
-  },
-  message: 'Total must match sum of items',
-);
-```
-
-### Transformations
-
-Transform validated data after parsing:
-
-```dart compile=body
-// Transform to uppercase. The callback receives the non-null validated
-// runtime value; nullable handling happens on the surrounding schema.
-final upperSchema = Ack.string().transform((s) => s.toUpperCase());
-
-// Add computed fields
-final userWithAgeSchema = Ack.object({
-  'name': Ack.string(),
-  'birthYear': Ack.integer(),
-}).transform((data) {
-  final birthYear = data['birthYear'] as int;
-  final age = DateTime.now().year - birthYear;
-  return {...data, 'age': age};
-});
-
-// Type transformation
-final dateSchema = Ack.string()
-  .matches(r'^\d{4}-\d{2}-\d{2}$')
-  .transform<DateTime>((s) => DateTime.parse(s));
-```
+- Cross-field rules: [`refine`](../guides/custom-validation.mdx#cross-field-rules-with-refine).
+- Value conversion: [`transform`](../guides/custom-validation.mdx#transforming-values-with-transform).
+- Reusable value checks: [`constrain`](../guides/custom-validation.mdx#creating-a-value-constraint).
 
 ## Validation result
 
 Every `safeParse()` returns a `SchemaResult` holding the validated value or a `SchemaError`. See [Error Handling](./error-handling.mdx) for reading values and errors.
+
+## Limits
+
+Parse and encode allow up to 100 nested collections along each path they traverse, including the outermost collection. A depth violation reports a `max_collection_depth` constraint failure at the offending path. For recursive schemas, see [Recursive schemas](#recursive-schemas).
 
 ## Next steps
 
@@ -505,4 +449,4 @@ Every `safeParse()` returns a `SchemaResult` holding the validated value or a `S
 - **[Error handling](./error-handling.mdx)**: Handle validation errors effectively
 - **[Custom validation](../guides/custom-validation.mdx)**: Create custom constraints and refinements
 - **[JSON serialization](./json-serialization.mdx)**: Validate and transform JSON data
-- **[Common recipes](../guides/common-recipes)**: Practical schema patterns
+- **[Common recipes](../guides/common-recipes.mdx)**: Practical schema patterns

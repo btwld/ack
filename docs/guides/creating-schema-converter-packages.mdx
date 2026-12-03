@@ -2,10 +2,22 @@
 title: Creating Adapter Packages
 ---
 
-An adapter exports an Ack boundary contract to another schema system. Choose the
-export surface according to the target, and reject semantics you cannot preserve.
-See [Ecosystem Integrations](./ecosystem-integrations.mdx) to use an existing
-adapter.
+An adapter exports an Ack boundary contract to another schema system. This guide
+shows how to choose the export surface, translate the schema and test the result.
+To use an existing adapter, see [Ecosystem Integrations](./ecosystem-integrations.mdx).
+
+> **Quick start**
+>
+> - A JSON Schema target calls `toJsonSchema()`.
+> - Other targets translate `toSchemaModel()` and reject what they cannot keep.
+> - Test the exported contract.
+
+**Prerequisites:** read [JSON Schema Integration](./json-schema-integration.mdx),
+which describes the rendered dialects and the
+[adapter model](./json-schema-integration.mdx#adapter-model).
+
+**Done when:** your adapter exports a target document for real Ack schemas, fails
+clearly on semantics it cannot keep, and has tests for both.
 
 ## Choose the export surface
 
@@ -15,17 +27,17 @@ adapter.
 | Requires legacy Draft-7 | `schema.toJsonSchemaDraft7()` | Handle unsupported lowering explicitly. |
 | Uses a different schema language | `schema.toSchemaModel()` | Translate the canonical model and its metadata, or reject unsupported cases. |
 
-Native Ack schemas render as Draft-7. Imported Draft 2020-12 resources retain
+Native Ack schemas render as Draft-7. Imported Draft 2020-12 resources keep
 their dialect and resource semantics by default. Do not silently lower them or
 strip keywords to make a target accept the document.
 
-Non-JSON adapters should consume `AckSchemaModel`, rather than walking runtime
-`AckSchema` subclasses or reverse-engineering rendered JSON. That keeps wrapper,
-codec, default, and discriminator handling in Ack's export layer.
+Non-JSON adapters consume `AckSchemaModel`. Do not walk runtime `AckSchema`
+subclasses or reverse-engineer rendered JSON. The model keeps wrapper, codec,
+default and discriminator handling in Ack's export layer.
 
 ## JSON-map adapters
 
-If the target accepts Ack's rendered JSON Schema, the conversion can be small:
+If the target accepts Ack's rendered JSON Schema, the adapter can be small:
 
 ```dart compile=target-extension
 import 'package:ack/ack.dart';
@@ -35,84 +47,18 @@ extension TargetJsonSchemaExtension on AckSchema {
 }
 ```
 
-This is the approach used by `ack_firebase_ai` for the map-based
-`GenerationConfig.responseJsonSchema` field. It does not convert to Firebase's
-native `Schema` class or normalize a provider-specific subset.
-The `ack_json_schema_builder` bridge similarly wraps the rendered map in
-`jsb.Schema.fromMap(...)` and offers a separate Draft-7 lowering method.
+`ack_firebase_ai` uses this approach for the map-based
+`GenerationConfig.responseJsonSchema` field. `ack_json_schema_builder` wraps the
+rendered map in `jsb.Schema.fromMap(...)` and adds a Draft-7 lowering method.
 
-A response schema guides generation; validate returned data with Ack as well.
-A target may not enforce refinements or every keyword it accepts. Make that
-boundary explicit in the adapter's documentation.
+A response schema guides generation. A target may not enforce refinements or
+every keyword it accepts. State that boundary in the adapter's README, and tell
+users to validate returned data with Ack.
 
-## Non-JSON targets
+### Test the exported contract
 
-Route on the sealed model variants, then implement the semantics needed by the
-target. A type-name match alone is not a complete conversion.
-
-| Model | Mapping to consider |
-|---|---|
-| `AckStringSchemaModel` | String literals/enums, length, pattern, and format |
-| `AckIntegerSchemaModel`, `AckNumberSchemaModel` | Bounds, exclusivity, and numeric constraints |
-| `AckBooleanSchemaModel`, `AckNullSchemaModel` | Boolean and null support |
-| `AckObjectSchemaModel` | Properties, required keys, extra-property policy, and metadata |
-| `AckArraySchemaModel` | Item schema and collection constraints |
-| `AckAnyOfSchemaModel`, `AckOneOfSchemaModel`, `AckAllOfSchemaModel` | Branch semantics, discriminator metadata, and compositions |
-| `AckRefSchemaModel` | Definitions, reference identity, and recursive resolution |
-| `AckRawSchemaModel` | Imported resource dialect and vocabulary semantics |
-
-Apply the same checks recursively. A supported object can contain an unsupported
-raw import or reference. Rejecting only unsupported roots is insufficient.
-
-### Presence, nullability, and additional properties
-
-Required-key membership and nullability are separate. A required nullable field
-must still be present. Do not infer key presence from the field's Dart type or
-map nullability onto a target's required marker without checking its semantics.
-
-`AckObjectSchemaModel.additionalProperties` can allow extras, disallow them, or
-specify a schema for their values. Preserve that distinction. `Ack.map(...)`
-uses object-model metadata without a fixed list of declared properties.
-
-For targets such as GraphQL, nullable values and non-null field markers need
-explicit mapping. Reject structures the target cannot express rather than
-silently replacing them with a string or unrestricted object.
-
-### Codecs, defaults, and warnings
-
-The model describes boundary values. A DateTime codec exports its string wire
-shape; runtime constraints are projected only when their meaning survives that
-mapping. One-way transforms do not give an adapter a reverse conversion.
-
-Inspect `model.allWarnings` for warning codes, messages, and JSON Pointer
-locations, including in nested nodes and lazy definitions. For example, a default
-that cannot be exported safely produces a warning. Runtime refinements are not
-represented in the exported schema; a refinement on `Ack.string()` is omitted
-without emitting a warning. Decide which warnings the adapter can return to
-callers and which require an explicit failure. Do not promise that exporting a
-schema preserves arbitrary runtime validation.
-
-Keep descriptions, export-safe defaults, and discriminator metadata when the
-target supports them. A strict conversion mode can reject unsupported metadata
-or semantics; document precisely what it checks.
-
-### References and imported resources
-
-A native lazy schema can produce `AckRefSchemaModel`. Supporting it means
-resolving and emitting its definitions, not just copying a reference name.
-Recursive graphs also need cycle handling; an unbounded recursive traversal is
-not a reference implementation.
-
-An imported resource can produce `AckRawSchemaModel` directly or inside a
-composition. It may use custom dialects, `$dynamicRef`, or vocabularies that
-cannot be translated to the target. Implement those semantics or throw a clear
-unsupported-conversion error. For JSON Schema targets, prefer the complete
-renderer so definitions and resource identities remain intact.
-
-## Test the exported contract
-
-Use meaningful assertions against real Ack schemas. For the JSON-map extension
-above, a small fixture can verify required keys, constraints, and codec boundaries:
+Use real Ack schemas. For the extension above, a small fixture checks required
+keys, constraints and codec boundaries:
 
 ```dart compile=target-test
 import 'package:ack/ack.dart';
@@ -141,30 +87,64 @@ void main() {
 }
 ```
 
-For a non-JSON adapter, test the actual target representation and its validation
-behavior where a target validator is available. Include nullable and optional
-fields, enums, compositions, extra-property rules, omitted runtime semantics,
-and unsupported raw/reference cases. Test both nested and root cases.
-For recursive/reference support, include a fixture with repeated and cyclic
-references, not only an inline schema.
+## Non-JSON targets
 
-When claiming imported JSON Schema compatibility, test a representative bundled
-resource and its exported dialect. Do not treat a non-null conversion result as
-proof that validation semantics survived.
+Route on the sealed model variants, then implement the semantics the target
+needs. A type-name match alone is not a complete conversion.
+
+| Model | Mapping to consider |
+|---|---|
+| `AckStringSchemaModel` | String literals/enums, length, pattern, and format |
+| `AckIntegerSchemaModel`, `AckNumberSchemaModel` | Bounds, exclusivity, and numeric constraints |
+| `AckBooleanSchemaModel`, `AckNullSchemaModel` | Boolean and null support |
+| `AckObjectSchemaModel` | Properties, required keys, extra-property policy, and metadata |
+| `AckArraySchemaModel` | Item schema and collection constraints |
+| `AckAnyOfSchemaModel`, `AckOneOfSchemaModel`, `AckAllOfSchemaModel` | Branch semantics, discriminator metadata, and compositions |
+| `AckRefSchemaModel` | Definitions, reference identity, and recursive resolution |
+| `AckRawSchemaModel` | Imported resource dialect and vocabulary semantics |
+
+Apply the checks recursively. A supported object can contain an unsupported raw
+import or reference, so rejecting only unsupported roots is not enough.
+
+For a non-JSON adapter, test the real target representation. Where the target
+has a validator, test its validation behavior too.
+
+### Presence, nullability and additional properties
+
+- Do treat required-key membership and nullability as separate. A required nullable field must still be present.
+- Do preserve the three `additionalProperties` cases: extras allowed, extras disallowed, and a schema for extra values. `Ack.map(...)` uses object-model metadata without declared properties.
+- Do map nullable values and non-null markers explicitly, for example in GraphQL.
+- Do not infer key presence from the Dart field type.
+- Do not replace a structure the target cannot express with a string or an unrestricted object. Reject it.
+
+### Codecs, defaults and warnings
+
+- Do export the wire shape of a codec. A `DateTime` codec exports its string shape.
+- Do read `model.allWarnings` for codes, messages and JSON Pointer locations, including nested nodes and lazy definitions. A default that cannot be exported safely produces a warning.
+- Do decide which warnings the adapter returns to callers and which cause a failure.
+- Do keep descriptions, export-safe defaults and discriminator metadata when the target supports them.
+- Do not expect a reverse conversion from a one-way transform.
+- Do not promise that export preserves runtime validation. Runtime refinements are not in the exported schema, and a refinement on `Ack.string()` is omitted without a warning.
+
+See [Codecs](../core-concepts/codecs.mdx#codecs-and-json-schema) for what each codec exports.
+
+### References and imported resources
+
+- Do resolve and emit definitions for an `AckRefSchemaModel`. Copying the reference name is not enough.
+- Do handle cycles in recursive graphs. Test repeated and cyclic references, not only inline schemas.
+- Do implement, or reject with a clear unsupported-conversion error, an `AckRawSchemaModel` that uses custom dialects, `$dynamicRef` or vocabularies.
+- Do not build your own renderer for JSON Schema targets. Use the complete renderer so definitions and resource identities stay intact.
+- Do not treat a non-null result as proof that validation semantics survived. When you claim imported JSON Schema compatibility, test a representative bundled resource and its exported dialect.
 
 ## Add an adapter to this repository
 
-Use an `ack_<target>` package name and follow the nearest existing package's
-layout and SDK constraints. Workspace membership lives in the root
-`pubspec.yaml`; this repository has no `melos.yaml` package list.
-Keep hosted sibling dependency constraints suitable for publishing.
+Use an `ack_<target>` package name. Follow the nearest existing package's layout
+and SDK constraints. Workspace membership lives in the root `pubspec.yaml`; this
+repository has no `melos.yaml` package list. Keep hosted sibling dependency
+constraints suitable for publishing.
 
 Follow [CONTRIBUTING.md](https://github.com/btwld/ack/blob/main/CONTRIBUTING.md)
-for checks, and [PUBLISHING.md](https://github.com/btwld/ack/blob/main/PUBLISHING.md)
+for checks and [PUBLISHING.md](https://github.com/btwld/ack/blob/main/PUBLISHING.md)
 for coordinated versions and tag-only publishing. A new adapter needs a reviewed
-integration before publication; the first package upload has a documented manual
-bootstrap exception. Do not publish from a package-template checklist.
-
-Document the target's supported schema shapes, dialects, and explicit failures in
-its README. Keep target-specific SDK examples in the adapter package instead of
-copying a general package scaffold into every guide.
+integration before publication. Document the supported schema shapes, dialects
+and explicit failures in the adapter's README.

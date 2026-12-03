@@ -2,169 +2,31 @@
 title: Common Recipes
 ---
 
-Quick solutions to common validation scenarios. Each recipe shows a working
-schema pattern you can copy and adapt. Examples assume
-`package:ack/ack.dart` is imported unless the snippet shows other imports.
+Find the page for a common task, or follow the full recipe for validating an API
+response.
 
-## Email and password validation
-
-Validate user credentials with proper constraints:
-
-```dart compile=body
-import 'package:ack/ack.dart';
-
-// Email with proper format
-final emailSchema = Ack.string()
-  .email()
-  .notEmpty();
-
-// Password with security requirements
-final passwordSchema = Ack.string()
-  .minLength(8)
-  .matches(r'.*[A-Z].*', message: 'Password must contain an uppercase letter')
-  .matches(r'.*[a-z].*', message: 'Password must contain a lowercase letter')
-  .matches(r'.*[0-9].*', message: 'Password must contain a number');
-
-// Login form schema
-final loginSchema = Ack.object({
-  'email': emailSchema,
-  'password': passwordSchema,
-});
-
-// Usage
-final result = loginSchema.safeParse({
-  'email': 'user@example.com',
-  'password': 'SecurePass123',
-});
-
-if (result.isOk) {
-  print('Credentials valid');
-} else {
-  print('Error: ${result.getError()}');
-}
-```
-
-## Nested object validation
-
-Validate nested data structures like addresses:
-
-```dart compile=library
-final addressSchema = Ack.object({
-  'street': Ack.string().notEmpty(),
-  'city': Ack.string().notEmpty(),
-  'zipCode': Ack.string().matches(r'^\d{5}(-\d{4})?$'),
-  'country': Ack.string().notEmpty(),
-});
-
-final userWithAddressSchema = Ack.object({
-  'name': Ack.string(),
-  'email': Ack.string().email(),
-  'shippingAddress': addressSchema,
-  'billingAddress': addressSchema.optional().nullable(),
-});
-
-// Usage
-final result = userWithAddressSchema.safeParse({
-  'name': 'John Doe',
-  'email': 'john@example.com',
-  'shippingAddress': {
-    'street': '123 Main St',
-    'city': 'Springfield',
-    'zipCode': '12345',
-    'country': 'USA',
-  },
-});
-```
-
-## List validation
-
-Validate lists with constraints on items and length:
-
-```dart compile=library
-// Shopping cart with at least 1 item
-final cartSchema = Ack.object({
-  'userId': Ack.string(),
-  'items': Ack.list(Ack.object({
-    'productId': Ack.string(),
-    'quantity': Ack.integer().positive(),
-    'price': Ack.double().positive(),
-  })).minItems(1).maxItems(50),
-});
-
-// Tags with max 5 items
-final postSchema = Ack.object({
-  'title': Ack.string().minLength(5).maxLength(100),
-  'content': Ack.string().minLength(10),
-  'tags': Ack.list(Ack.string()).maxItems(5),
-});
-```
-
-## Enum validation
-
-Validate values against a set of allowed options using Dart enums:
-
-```dart compile=library
-enum OrderStatus { pending, processing, shipped, delivered, cancelled }
-enum Priority { low, medium, high }
-
-final orderSchema = Ack.object({
-  'orderId': Ack.string(),
-  'status': Ack.enumValues(OrderStatus.values),
-  'priority': Ack.enumValues(Priority.values),
-});
-
-// Usage
-final result = orderSchema.safeParse({
-  'orderId': 'ORD-123',
-  'status': 'shipped',
-  'priority': 'high',
-});
-```
-
-## Custom validation
-
-Create reusable custom validators for domain-specific rules:
-
-```dart compile=library
-import 'package:ack/ack.dart';
-
-// Custom phone number constraint
-class PhoneNumberConstraint extends Constraint<String> with Validator<String> {
-  PhoneNumberConstraint()
-      : super(
-          constraintKey: 'phone_number',
-          description: 'Must be valid phone number (e.g., +1-234-567-8900)',
-        );
-
-  final _regex = RegExp(r'^\+\d{1,3}-\d{3}-\d{3}-\d{4}$');
-
-  @override
-  bool isValid(String value) => _regex.hasMatch(value);
-
-  @override
-  String buildMessage(String value) =>
-      'Must be valid phone number (e.g., +1-234-567-8900)';
-}
-
-final registrationSchema = Ack.object({
-  'username': Ack.string().minLength(3),
-  'email': Ack.string().email(),
-  'phone': Ack.string().constrain(PhoneNumberConstraint()),
-  'password': Ack.string().minLength(8),
-  'confirmPassword': Ack.string().minLength(8),
-}).refine(
-  (data) => data['password'] == data['confirmPassword'],
-  message: 'Passwords do not match',
-);
-```
+| Recipe | Where to find it |
+|---|---|
+| Email and password rules | [Validation Rules](../core-concepts/validation.mdx) and [Flutter Form Validation](./flutter-form-validation.mdx) |
+| Nested objects, optional and nullable fields | [Schema Types](../core-concepts/schemas.mdx#optional-vs-nullable) |
+| Lists with length limits | [Schema Types](../core-concepts/schemas.mdx) and [Validation Rules](../core-concepts/validation.mdx) |
+| Enums | [Schema Types](../core-concepts/schemas.mdx#string) |
+| Custom constraints and cross-field rules | [Custom Validation](./custom-validation.mdx#creating-a-value-constraint) |
 
 ## API response validation
 
-Validate external API responses before using the payload. APIs commonly add
-fields over time, so this boundary schema validates the fields the application
-uses while allowing the rest of GitHub's response to pass through.
+Goal: check an external API response before your code uses it.
 
-Add the HTTP client first with `dart pub add http`.
+APIs add fields over time. Declare only the fields your application uses, and set
+`additionalProperties: true` so the other fields pass through.
+
+1. Add the HTTP client: `dart pub add http`.
+2. Declare a schema for the fields you use, with `additionalProperties: true`.
+3. Decode the body with `jsonDecode`.
+4. Call `safeParse` and handle both outcomes.
+
+Use `safeParse` for data you do not control. It returns a result instead of
+throwing. `parse` throws on invalid data.
 
 ```dart compile=library
 import 'dart:convert';
@@ -172,7 +34,6 @@ import 'dart:convert';
 import 'package:ack/ack.dart';
 import 'package:http/http.dart' as http;
 
-// GitHub user API response
 final githubUserSchema = Ack.object({
   'login': Ack.string(),
   'id': Ack.integer(),
@@ -186,7 +47,6 @@ final githubUserSchema = Ack.object({
   'created_at': Ack.string().datetime(),
 }, additionalProperties: true);
 
-// Usage in API call
 Future<void> fetchUser(String username) async {
   final response = await http.get(
     Uri.parse('https://api.github.com/users/$username'),
@@ -208,11 +68,12 @@ Future<void> fetchUser(String username) async {
 }
 ```
 
+The result is a validated map. Fields not in the schema stay in the map.
+
 ## See also
 
-- [Custom validation guide](./custom-validation.mdx) — deep dive into custom validators
-- [Flutter form validation](./flutter-form-validation.mdx) — integrate with Flutter forms
-- [Codecs](../core-concepts/codecs.mdx) — date, URI, and custom value conversions
-- [JSON Schema integration](./json-schema-integration.mdx) — export schemas for API docs and tools
-- [Schema types](../core-concepts/schemas.mdx) — all available schema types
-- [Validation rules](../core-concepts/validation.mdx) — complete constraint reference
+- [Custom Validation](./custom-validation.mdx)
+- [Flutter Form Validation](./flutter-form-validation.mdx)
+- [Codecs](../core-concepts/codecs.mdx)
+- [JSON Schema Integration](./json-schema-integration.mdx)
+- [Error Handling](../core-concepts/error-handling.mdx)

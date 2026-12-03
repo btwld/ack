@@ -13,17 +13,6 @@ final iso = when.encode(dt);                    // encode: DateTime -> String
 
 Ack calls the wire shape the **boundary** (JSON-safe primitives like `String` or `int`) and the Dart value the **runtime** (a `DateTime`, `Uri`, `Duration`, or your own type). Parsing decodes boundary → runtime; encoding goes the other way.
 
-## Transform vs. codec
-
-| Helper | Direction | Returns |
-| --- | --- | --- |
-| `schema.transform<R>(fn)` | one-way (parse only) | `CodecSchema<Boundary, R>` |
-| `schema.codec<R>(decode: ..., encode: ...)` | bidirectional | `CodecSchema<Boundary, R>` |
-
-Use `transform` when you only ever decode. Encoding a transformed schema fails
-with a `SchemaEncodeError` (a one-way transform has no encoder). Use `codec`
-when you need a reversible encode path.
-
 ## Built-in codecs
 
 Ack ships codecs for the most common boundary conversions:
@@ -53,10 +42,13 @@ final event = schema.parse({
 // event['timeout']  is a Duration (5 seconds)
 ```
 
-Each built-in enforces a runtime invariant on encode. `Ack.datetime()` requires
-a UTC `DateTime`; convert local values with `.toUtc()` before encoding. It also
-rejects RFC leap-second strings before decoding because Dart normalizes `:60`.
-Use `Ack.string().datetime()` when leap-second text must be validated and
+Each built-in enforces its runtime invariant on encode. `Ack.date()` and its
+`min()` and `max()` bounds accept the value from `DateTime(year, month, day)`
+in the local time zone. On days that skip midnight, Dart may construct this
+value with a later time of day. `Ack.datetime()` requires a UTC `DateTime`;
+convert local values with `.toUtc()` before encoding. It also rejects RFC
+leap-second strings before decoding because Dart normalizes `:60`. Use
+`Ack.string().datetime()` when leap-second text must be validated and
 preserved.
 
 ## Custom codecs
@@ -74,7 +66,13 @@ csv.parse('a,b,c');          // ['a', 'b', 'c']
 csv.encode(['a', 'b', 'c']); // 'a,b,c'
 ```
 
-The three type arguments are the boundary type, the input schema's runtime type, and the final runtime type. The optional `output` schema validates the decoded value (defaults to a type check on the runtime type).
+`Ack.codec` takes three type arguments:
+
+- the boundary type (`String` above);
+- the input schema's runtime type (`String` above);
+- the final runtime type (`List<String>` above).
+
+The optional `output` schema validates the decoded value. It defaults to a type check on the runtime type.
 
 Call `.codec<R>(...)` on an existing schema to add a reversible conversion:
 
@@ -85,9 +83,16 @@ final trimmed = Ack.string().codec<String>(
 );
 ```
 
-`Ack.date()` and its `min()` and `max()` bounds accept the value from
-`DateTime(year, month, day)` in the local time zone. On days that skip
-midnight, Dart may construct this value with a later time of day.
+## One-way transform vs. codec
+
+| Helper | Direction | Returns |
+| --- | --- | --- |
+| `schema.transform<R>(fn)` | one-way (parse only) | `CodecSchema<Boundary, R>` |
+| `schema.codec<R>(decode: ..., encode: ...)` | bidirectional | `CodecSchema<Boundary, R>` |
+
+Use `transform` when you only ever decode. Encoding a transformed schema fails
+with a `SchemaEncodeError` (a one-way transform has no encoder). Use `codec`
+when you need a reversible encode path.
 
 ## Encoding back to the boundary
 
@@ -100,7 +105,7 @@ if (result.isOk) {
 }
 ```
 
-Both methods take `Runtime?`. The schema determines whether it accepts `null`. During encoding,
+Both methods take the runtime value. The schema decides whether `null` is accepted. During encoding,
 schemas validate untyped nested lists and maps, including those produced by
 `jsonDecode`, and apply the numeric coercions of the relevant schemas. Parse
 values first when they need a codec's decoder, such as a date-time string that
@@ -138,6 +143,7 @@ final wireMinimumLength = Ack.string().minLength(5).codec<String>(
 );
 print(wireMinimumLength.toJsonSchema());
 ```
+
 `Ack.duration()` is the exception: its boundary is the milliseconds its `min()`
 and `max()` already compare, so those constraints do export.
 

@@ -43,7 +43,7 @@ explicit null triggers the default. Generated field wrappers continue to use
 the field declaration's presence policy.
 
 Refines: [field presence and unknown keys](#field-presence-and-unknown-keys).
-Contract: [default values](docs/core-concepts/configuration.mdx#default-values).
+Contract: [default values](docs/core-concepts/schemas.mdx#defaults).
 
 ## Stable rule annotations
 
@@ -73,7 +73,7 @@ namespace remains as deprecated redirecting constructors in 2.0.0-beta.3 and
 is removed before Ack 2.0.0.
 
 Replaces: [unified annotations](#unified-annotations-superseded).
-Migration: [validation annotation table](docs/getting-started/migration-guide.mdx#validation-annotations).
+Migration: [validation annotation table](docs/getting-started/migration-guide.mdx#removed-1x-and-beta-annotations).
 
 ## Single-part generation
 
@@ -122,6 +122,21 @@ objects become schema failures, so `safeParse` is not a blanket exception barrie
 
 Contracts: [codecs](docs/core-concepts/codecs.mdx) and
 [error handling](docs/core-concepts/error-handling.mdx).
+
+## Naming of identifiers and fields
+
+Date: 2026-12-02. Status: current. History: [#272](https://github.com/btwld/ack/pull/272).
+
+Identifier values use lowercase snake_case: built-in constraint keys such as
+`list_min_items` and diagnostic codes such as `unsupported_keyword`. Users log,
+search, and compare these values across languages, as with other libraries'
+error codes. Field names follow their host: Dart members and generated fields
+use lowerCamelCase, and serialized error maps use camelCase fields such as
+`constraintKey`, like the JSON Schema keywords Ack exports. Ack never renames
+wire keys; generated models map them to Dart names. A new snake_case key costs
+nothing, but renaming a key breaks users who match on it.
+
+Contract: [naming test](packages/ack/test/naming_conventions_test.dart).
 
 ## Detached validating wire views
 

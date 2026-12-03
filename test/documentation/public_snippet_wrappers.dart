@@ -16,11 +16,6 @@ const publicSnippetWrappers = <String, SnippetWrapper>{
   'expressions': SnippetWrapper.body(expressions: true),
   'model': SnippetWrapper.library(generated: true),
   'part-directive': SnippetWrapper.library(),
-  'reference-user': SnippetWrapper.body(generated: true, splitAt: '// Usage:'),
-  'reference-account': SnippetWrapper.body(
-    generated: true,
-    splitAt: 'final account =',
-  ),
   'generator-signature': SnippetWrapper.library(
     imports: '''
 import 'package:ack_generator/ack_generator.dart' as ack;
@@ -36,11 +31,6 @@ import 'package:pub_semver/pub_semver.dart';''',
   'error-data': SnippetWrapper.body(
     before: 'final schema = Ack.string();\nfinal data = 42;',
   ),
-  'field-validator': SnippetWrapper.body(
-    imports: "import 'package:flutter/material.dart';",
-    before: 'final someSchema = Ack.string();\nTextFormField(',
-    after: ',);',
-  ),
   'serialization': SnippetWrapper.body(
     stem: 'serialization',
     splitAt: '// Example Usage',
@@ -49,14 +39,7 @@ import 'package:pub_semver/pub_semver.dart';''',
     imports: "import 'serialization.dart';",
     before: "const jsonData = {'name': 'Ada', 'age': 20};",
   ),
-  'serialized-model': SnippetWrapper.body(
-    imports: "import 'package:ack_public_examples/docs/api-reference/index/user.dart';",
-  ),
   'nested-object': SnippetWrapper.library(stem: 'nested_object'),
-  'read-nested-object': SnippetWrapper.body(
-    imports: "import 'nested_object.dart';",
-    before: "const data = {'name': 'Ada', 'address': {'street': 'Main', 'city': 'A', 'zipCode': '01010'}};",
-  ),
   'model-usage': SnippetWrapper.body(imports: "import 'models.dart';"),
   'schema-first-user': SnippetWrapper.library(generated: true, stem: 'user'),
   'schema-first-pet': SnippetWrapper.library(
@@ -64,21 +47,15 @@ import 'package:pub_semver/pub_semver.dart';''',
     stem: 'schema_first_pet',
   ),
   'profile': SnippetWrapper.library(generated: true, stem: 'profile'),
-  'profile-static-members': SnippetWrapper.library(
-    generated: true,
-    stem: 'profile_static_members',
-    before: '@Schemable()\nfinal class const Profile({required final String displayName}) with _\$ProfileAck {',
-    after: '}',
-  ),
   'profile-factory': SnippetWrapper.library(
     generated: true,
     stem: 'profile_factory',
     before: '@Schemable()\nfinal class const Profile({required final String displayName}) with _\$ProfileAck {',
     after: '}',
   ),
-  'profile-typed-member': SnippetWrapper.library(
+  'profile-static-members': SnippetWrapper.library(
     generated: true,
-    stem: 'profile_typed_member',
+    stem: 'profile_static_members',
     before: '@Schemable()\nfinal class const Profile({required final String displayName}) with _\$ProfileAck {',
     after: '}',
   ),
@@ -125,9 +102,6 @@ import 'package:pub_semver/pub_semver.dart';''',
     stem: 'validation/constraints',
     splitAt: 'print(priceSchema',
   ),
-  'custom-constraint-library': SnippetWrapper.library(
-    stem: 'schemas/user_schema',
-  ),
   'price-message': SnippetWrapper.body(
     imports: "import 'validation/constraints.dart';\nimport 'package:test/test.dart';",
     after: 'expect(result.getError().message, documentedMessage);',
@@ -146,6 +120,7 @@ class SignUpFormState extends State<SignUpForm> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
 
   @override
   Widget build(BuildContext context) => const SizedBox.shrink();
@@ -166,21 +141,11 @@ class SignUpFormState extends State<SignUpForm> {
   'readme-user-parse': SnippetWrapper.library(
     imports: "import 'user_schema.dart';",
   ),
-  'readme-user-list': SnippetWrapper.body(
-    imports: "import 'user_schema.dart';",
-    before: "const json = [{'name': 'Ada', 'email': 'ada@example.com'}];",
-  ),
-  'readme-account': SnippetWrapper.library(imports: "import 'account.dart';"),
-  'readme-answer': SnippetWrapper.library(generated: true, stem: 'answer'),
   'builder-data': SnippetWrapper.body(
     imports: _builder,
     before: "const data = 'ACK_1';",
   ),
   'builder-library': SnippetWrapper.library(imports: _builder),
-  'builder-validate': SnippetWrapper.body(
-    before:
-        "const data = {'name': 'Ada', 'email': 'ada@example.com', 'age': 20};",
-  ),
   'search-tool': SnippetWrapper.library(stem: 'search_tool'),
   'raw-search-tool': SnippetWrapper.body(
     imports: """

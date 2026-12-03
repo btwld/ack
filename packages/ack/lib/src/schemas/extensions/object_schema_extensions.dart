@@ -13,6 +13,10 @@ extension ObjectSchemaExtensions on ObjectSchema {
 
   /// Allows the object schema to have properties that are not
   /// explicitly defined in the `properties` map.
+  ///
+  /// ```dart
+  /// final schema = Ack.object({'id': Ack.string()}).passthrough();
+  /// ```
   ObjectSchema passthrough() {
     return copyWith(additionalProperties: true);
   }
@@ -27,6 +31,10 @@ extension ObjectSchemaExtensions on ObjectSchema {
   }
 
   /// Makes all properties on the schema optional.
+  ///
+  /// ```dart
+  /// final patch = userSchema.partial();
+  /// ```
   ObjectSchema partial() {
     _checkUnrefined();
     final optionalProperties = properties.map(
@@ -54,7 +62,11 @@ extension ObjectSchemaExtensions on ObjectSchema {
     );
   }
 
-  /// Creates a new schema with a subset of the original's properties.
+  /// Creates a new schema that keeps only the properties named in [keysToPick].
+  ///
+  /// ```dart
+  /// final credentials = userSchema.pick(['email', 'password']);
+  /// ```
   ObjectSchema pick(List<String> keysToPick) {
     _checkUnrefined();
     final pickSet = keysToPick.toSet();
@@ -65,7 +77,11 @@ extension ObjectSchemaExtensions on ObjectSchema {
     return copyWith(properties: newProperties);
   }
 
-  /// Creates a new schema with a subset of the original's properties removed.
+  /// Creates a new schema without the properties named in [keysToOmit].
+  ///
+  /// ```dart
+  /// final publicUser = userSchema.omit(['password']);
+  /// ```
   ObjectSchema omit(List<String> keysToOmit) {
     _checkUnrefined();
     final omitSet = keysToOmit.toSet();

@@ -4,7 +4,7 @@ title: Overview
 
 External data can't be trusted. APIs change, users mistype, and JSON drifts from what your code expects. Ack is a schema validation library for Dart and Flutter that puts a guardrail at those boundaries: describe the shape you expect once, then check untrusted data against it. You get a clear error when it doesn't match — and your data, validated, when it does.
 
-("Ack" is short for "acknowledgment.")
+("Ack" is short for "acknowledge.")
 
 ```dart compile=body
 import 'package:ack/ack.dart';
@@ -39,31 +39,17 @@ On success, `getOrThrow()` returns your **validated data** as a `Map<String, Obj
 
 ## What do you want to do?
 
+- **Install Ack** — [Installation](/getting-started/installation)
 - **Validate an API response** — [Quickstart Tutorial](/getting-started/quickstart-tutorial), then [JSON Serialization](/core-concepts/json-serialization)
-- **Show field errors in a Flutter form** — [Flutter Form Validation](/guides/flutter-form-validation)
 - **Make a field optional or nullable** — [Optional vs nullable](/core-concepts/schemas#optional-vs-nullable)
-- **Parse dates, URIs, and durations** — [Codecs](/core-concepts/codecs)
+- **Reuse and compose schemas** — [Common Recipes](/guides/common-recipes)
 - **Add custom validation logic** — [Custom Validation](/guides/custom-validation)
+- **Parse dates, URIs, and durations** — [Codecs](/core-concepts/codecs)
+- **Show field errors in a Flutter form** — [Flutter Form Validation](/guides/flutter-form-validation)
 - **Generate models or schemas** — [Model Code Generation](/core-concepts/typesafe-schemas)
 - **Use Ack with MCP, Firebase AI (Gemini), or JSON Schema Builder** — [Ecosystem Integrations](/guides/ecosystem-integrations)
 - **Upgrade from Ack 1.x or see what changed** — [What's New & Migration Guide](/getting-started/migration-guide)
-- **Reuse and compose schemas** — [Common Recipes](/guides/common-recipes)
 
-## Install
-
-```bash
-dart pub add ack:^2.0.0-beta.3
-```
-
-New here? The [Quickstart Tutorial](/getting-started/quickstart-tutorial) takes you from install to handling every validation outcome in a few minutes.
-
-## Learn more
-
-- [Schema Types](/core-concepts/schemas) — every schema type and how to compose them
-- [Validation Rules](/core-concepts/validation) — built-in constraints
-- [Error Handling](/core-concepts/error-handling) — read and display structured errors
-- [JSON Serialization](/core-concepts/json-serialization) — validate and encode JSON
-- [What's New & Migration Guide](/getting-started/migration-guide) — what exists, what changed & why, and 1.x $\rightarrow$ 2.0 substitutions
-- [API Reference](/api-reference/) — a core API quick reference with a link to generated API docs
+To install Ack, see [Installation](/getting-started/installation).
 
 *Building with an AI agent? Start at [`llms.txt`](https://docs.page/btwld/ack/llms.txt) for a compact, machine-readable index.*

@@ -77,7 +77,19 @@ final class Ack {
     bool additionalProperties = false,
   }) => ObjectSchema(properties, additionalProperties: additionalProperties);
 
-  /// Creates a discriminated object schema for polymorphic validation.
+  /// Creates a union of object [schemas] selected by the value at
+  /// [discriminatorKey].
+  ///
+  /// The union owns the discriminator key: branch schemas omit it, and the
+  /// union adds the literal for each branch label. A branch may declare the
+  /// key only if it accepts its own label.
+  ///
+  /// ```dart
+  /// Ack.discriminated<Shape>(
+  ///   discriminatorKey: 'type',
+  ///   schemas: {'circle': circleSchema, 'square': squareSchema},
+  /// );
+  /// ```
   static DiscriminatedObjectSchema<T> discriminated<T extends Object>({
     required String discriminatorKey,
     required Map<String, AckSchema<JsonMap, T>> schemas,

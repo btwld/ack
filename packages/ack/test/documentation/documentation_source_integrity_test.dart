@@ -10,19 +10,20 @@ void main() {
     test(
       'full-value regex examples are anchored in their literal snippets',
       () {
-        final commonRecipes = _readFromRepo('docs/guides/common-recipes.mdx');
         final flutterForms = _readFromRepo(
           'docs/guides/flutter-form-validation.mdx',
         );
         final validation = _readFromRepo('docs/core-concepts/validation.mdx');
         final schemas = _readFromRepo('docs/core-concepts/schemas.mdx');
 
-        expect(commonRecipes, contains(".matches(r'^\\d{5}(-\\d{4})?\$')"));
         expect(flutterForms, contains(".matches(r'^[a-zA-Z0-9_]+\$')"));
         expect(validation, contains(".matches(r'^[a-z0-9_]+\$')"));
         expect(schemas, contains(".matches(r'^[a-zA-Z0-9_]+\$')"));
         expect(schemas, contains(".matches(r'^\\d{5}\$')"));
-        expect(schemas, contains(".matches(r'^\\d{4}-\\d{2}-\\d{2}\$')"));
+        expect(
+          _readFromRepo('docs/guides/custom-validation.mdx'),
+          contains(".matches(r'^\\d{4}-\\d{2}-\\d{2}\$')"),
+        );
       },
     );
 
@@ -94,15 +95,20 @@ void main() {
       final serializedConfig = jsonEncode(docsConfig);
 
       expect(
-        File('../../docs/guides/schema-converter-quickstart.mdx').existsSync(),
-        isTrue,
+        _readFromRepo('docs/guides/schema-converter-quickstart.mdx'),
+        contains('](./creating-schema-converter-packages.mdx)'),
+        reason: 'the quickstart page points to the full guide',
       );
       expect(
         File('../../docs/guides/creating-schema-converter-packages.mdx')
             .existsSync(),
         isTrue,
       );
-      expect(serializedConfig, contains('/guides/schema-converter-quickstart'));
+      expect(
+        serializedConfig,
+        isNot(contains('/guides/schema-converter-quickstart')),
+        reason: 'the quickstart page points to the full guide',
+      );
       expect(
         serializedConfig,
         contains('/guides/creating-schema-converter-packages'),
@@ -127,15 +133,20 @@ void main() {
       expect(quickstart, contains('[Error Handling]'));
     });
 
-    test('configuration documents the main schema-level choices', () {
+    test('configuration links each schema-level choice to its home', () {
       final configuration = _readFromRepo(
         'docs/core-concepts/configuration.mdx',
       );
 
-      expect(configuration, contains('### Optional and nullable values'));
-      expect(configuration, contains('### Default values'));
-      expect(configuration, contains('### Schema metadata'));
-      expect(configuration, contains('message:'));
+      expect(configuration, contains('no global configuration object'));
+      expect(configuration, contains('./schemas.mdx#optional-vs-nullable'));
+      expect(configuration, contains('./schemas.mdx#defaults'));
+      expect(
+        configuration,
+        contains('custom-validation.mdx#overriding-error-messages'),
+      );
+      expect(configuration, contains('.describe()'));
+      expect(configuration, contains('json-schema-integration.mdx'));
     });
 
     test('API page distinguishes quick reference from exhaustive API docs', () {

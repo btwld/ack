@@ -842,9 +842,9 @@ final class _JsonSchemaCompiler {
   JsonSchemaImportDiagnostic _diagnostic(
     _ImportedNode node,
     String key,
-    String message,
-    String code,
-  ) => JsonSchemaImportDiagnostic._(
+    String message, {
+    required String code,
+  }) => JsonSchemaImportDiagnostic._(
     code: code,
     documentUri: node.documentUri,
     pointer: _keywordPointer(node, key),
@@ -858,7 +858,7 @@ final class _JsonSchemaCompiler {
     String message, {
     String code = 'unsupported_keyword',
   }) {
-    diagnostics.add(_diagnostic(node, key, message, code));
+    diagnostics.add(_diagnostic(node, key, message, code: code));
   }
 
   Never _fail(
@@ -868,7 +868,7 @@ final class _JsonSchemaCompiler {
     String code = 'invalid_schema',
   }) => throw JsonSchemaImportException._([
     ...diagnostics,
-    _diagnostic(node, key, message, code),
+    _diagnostic(node, key, message, code: code),
   ]);
 }
 

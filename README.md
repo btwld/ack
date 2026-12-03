@@ -9,22 +9,6 @@
 Ack validates data in Dart and Flutter. This branch documents **2.0.0-beta.3**;
 see the [migration guide](docs/getting-started/migration-guide.mdx) for 1.x changes.
 
-## Core concepts
-
-- Schemas define accepted boundary data and the Dart values it becomes.
-- Parsing validates input; `safeParse` returns a result. Codecs also encode
-  runtime values back to the boundary.
-- Presence and null differ: `optional` permits omission, `nullable` permits
-  null, and `JsonMaybe` preserves both states.
-- Generation is optional: `@Schemable` turns schemas into models or
-  hand-written classes into schemas, using one `.g.dart` part.
-- Generated model constructors are unchecked; use parsing for untrusted input
-  and JSON encoding for validated output.
-- Native schemas export Draft-7; imported 2020-12 resources retain their
-  dialect unless explicitly lowered.
-- Adapters reuse schemas for Firebase AI, MCP inputs, and
-  `json_schema_builder`; Ack still validates the data.
-
 ## Start here
 
 Install the version documented on this branch:
@@ -33,19 +17,25 @@ Install the version documented on this branch:
 dart pub add ack:^2.0.0-beta.3
 ```
 
-```dart
+```dart compile=body
 import 'package:ack/ack.dart';
 
 final userSchema = Ack.object({
-  'name': Ack.string().minLength(2),
-  'nickname': Ack.string().optional().nullable(),
+  'name': Ack.string().minLength(2).maxLength(50),
+  'age': Ack.integer().min(0).max(120),
+  'email': Ack.string().email().nullable(),
 });
 
-final result = userSchema.safeParse({'name': 'Ada'});
+final result = userSchema.safeParse({
+  'name': 'Ada',
+  'age': 36,
+  'email': 'ada@example.com',
+});
+
 if (result.isOk) {
-  print(result.getOrThrow());
+  print('Welcome, ${result.getOrThrow()!['name']}');
 } else {
-  print(result.getError());
+  print(result.getError()); // one path: message line per failure
 }
 ```
 

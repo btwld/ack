@@ -2,124 +2,27 @@
 title: What's New & Migration Guide
 ---
 
-This guide summarizes **what exists in Ack today**, **what changed in 1.7 and 2.0 (and why)**, and **every removed 1.x symbol with its exact substitution**.
+This guide lists what changed in Ack 2.0 and 1.7, and the replacement for every removed 1.x symbol. Find your starting version, then work through that section.
 
----
+## Before you upgrade
 
-## Beta.3 to 2.0: generated models
+- 2.0.0-beta.3 requires Dart `>=3.13.0`, and Flutter `>=3.47.0` (the first release that bundles Dart 3.13.0). Ack 1.7.1 supported Dart 3.9 and Flutter 3.35. Upgrade to the new floors before moving to Ack 2.0.
+- Update `ack` and `ack_generator` together to the same version.
+- Rerun `dart run build_runner build` to regenerate every model part.
 
-| Affected code | Changed in | Migration |
-| --- | --- | --- |
-| A custom static `schema` on a class-first sealed union base or branch | `2.0.0` | Expose the generated facade's `schema` directly. Apply custom validation at the union level or use a non-union model. |
-| Schema-first keys that shadow a generated reference, such as `override` or `identical` | `2.0.0` | Use a class-first model with `@AckKey` to preserve the wire key and give the Dart field a different name. |
-| Schema-first fields, discriminators, and inline JSON Schema model names | `2.0.0` | Regenerate and update Dart callers. Digits before uppercase letters and acronym boundaries affect names such as `ipv4Address` and `urlIsValid`. Inline model segments normalize acronyms, for example `UserID` → `UserId`. Use a class-first model with `@AckKey` for keys containing non-ASCII letters, keys mapping to a reserved word such as `default`, and collisions. |
-| Implicit field style on an annotated branch of a styled sealed class | `2.0.0` | Regenerate to inherit the base’s style. Use `caseStyle: AckCaseStyle.none` on the branch to retain Dart names on the wire. |
-| Code that reads `Schemable.caseStyle` as non-null | `2.0.0` | Handle a null style as unspecified. Use `annotation.caseStyle ?? AckCaseStyle.none` when you need the standalone default. |
-| `caseStyle: AckCaseStyle.none` on a top-level schema or library annotation | `2.0.0` | Remove the class-only option from the annotation. |
-| A super parameter whose inherited default references a declaration you cannot access | `2.0.0` | Import the declaration used in the default, or give the super parameter an explicit default. |
-| JSON Schema properties that cannot become distinct Dart fields, such as `@id` and `id` | `2.0.0` | Automatic generation uses a validated value model. Read the original keys from `model.value`, or define a class-first model with `@AckKey` for typed fields. |
-| A JSON Schema property whose wire spelling matches its model name, such as `Model` | `2.0.0` | Regenerate and use the typed field, such as `model.model`, when the derived Dart name is valid. |
-| Class-owned schema refinements | `2.0.0` | Generated helpers and nested fields now enforce them. Compose `ModelSchema.schema` explicitly when you need the raw generated rules. |
-| A nullable class-owned `schema` or one with a boundary wider than a JSON map | `2.0.0` | Declare a non-nullable `AckSchema<Map<String, Object?>, Model>`. A narrower boundary type is also valid. Use `ModelSchema.schema` as the base for class-owned refinements. |
-| Schema-first fields using snake_case or another wire spelling | `2.0.0` | Regenerate and use the lowerCamelCase Dart names in field accesses, constructors and `copyWith`. JSON keys keep their original spelling. |
-| The direct `ackModelBuilder` factory | `2.0.0` | Use the shared `ack_generator:ack_generator` builder with source_gen’s combining builder. |
-| Generated `Set<T>` fields that previously accepted duplicate JSON items | `2.0.0` | Remove duplicates or use `List<T>` when duplicates must be accepted. Exported schemas now include `uniqueItems: true` for these fields. |
+## What's new in 2.0
 
-## Migrating to `Is…`/`Has…` rule annotations
+- Schema-first models get lowerCamelCase Dart field names from JSON keys. Wire keys keep their original spelling.
+- Annotated union branches inherit the base `caseStyle`.
+- Generated `Set<T>` fields reject duplicate JSON values and export `uniqueItems: true`.
+- `SchemaError.toString()` prints one `path: message` line per failure. Ack no longer adds input values or callback exception text; messages you write can still contain input.
+- The `Is…`/`Has…` rule annotations replace the beta rule namespace. `ack_generator` supports Analyzer 13.3 to 14.x.
 
-Ack 2.0 uses top-level rule annotations. `Is…` names what a value is; `Has…` names a bound or property it
-has:
+## From Ack 1.x
 
-```dart compile=migration-account
-@Schemable()
-final class const Account({
-  @HasMinLength(2) required final String name,
-  @IsEmail() required final String email,
-}) with _$AccountAck {
-  static final schema = AccountSchema.schema;
-  static final fromJson = AccountSchema.fromJson;
-}
-```
+### Packages and imports
 
-Use the
-[validation annotation table](#validation-annotations) to rename every use;
-`ipv4()` and `ipv6()` become `@IsIp(version: 4)` and `@IsIp(version: 6)`.
-`@Schemable` and `@AckKey` keep their names, and the fluent API
-(`Ack.string().minLength(3)`) is unchanged.
-
-Class-first examples now attach the generated facade with
-`static final schema = AccountSchema.schema;` instead of naming the private
-codec variable. Both forms generate the same code, so existing classes keep
-working.
-
-### Dart 3.13 and primary constructors
-
-2.0.0-beta.3 requires Dart `>=3.13.0`, and Flutter `>=3.47.0` (the first
-release that bundles Dart 3.13.0). Ack 1.7.1 supported Dart 3.9 and
-Flutter 3.35. Upgrade to the new floors before moving to Ack 2.0. Class-first examples now use Dart 3.13 primary
-constructors, with the rule annotations and `@AckKey` on the declaring
-parameters, as in the `Account` example above. A classic constructor with
-annotated fields still works and generates identical code, so existing models
-need no change.
-
-## Beta.1 to beta.2: defaults and explicit null
-
-These are breaking changes in 2.0.0-beta.2:
-
-- `Ack.object({'role': Ack.string().withDefault('member')})` parses `{}` as
-  `{'role': 'member'}`, but rejects `{'role': null}`. Add `.nullable()` before
-  `.withDefault('member')` to accept a present null and parse it as the default.
-  Calling the defaulted schema's `parse(null)` directly still uses the default.
-- Object encoding substitutes the validated default for a missing or null
-  defaulted property. A nullable defaulted model constructed with `label: null`
-  now encodes its non-null default. A nullable field without a default keeps
-  its existing null behavior.
-- Generated fields follow Dart nullability: `T` rejects explicit JSON null;
-  `T?` accepts it unless marked `@IsNotNull()`. Constructor defaults
-  fill missing keys and follow the same encoding rules as object schemas.
-
-Regenerate model parts after updating `ack` and `ack_generator` together to
-beta.2.
-
-## 1. What Exists in Ack
-
-Ack is organized into five coordinated packages that share one version number and one canonical schema representation (`AckSchema<Boundary, Runtime>`):
-
-| Package | Role | Key Capabilities |
-| --- | --- | --- |
-| **`ack`** | Core runtime & annotations | • Fluent schema builders: `Ack.string()`, `Ack.integer()`, `Ack.double()`, `Ack.number()`, `Ack.boolean()`, `Ack.list()`, `Ack.map()`, `Ack.object()`, `Ack.any()`, `Ack.literal()`, `Ack.enumString()`, `Ack.enumValues()`, `Ack.anyOf()`, `Ack.discriminated()`, `Ack.lazy()`<br/>• Bidirectional `CodecSchema<Boundary, Runtime>`: `Ack.date()`, `Ack.datetime()`, `Ack.uri()`, `Ack.duration()`, `.codec()`, `.transform()`<br/>• Two-way string normalizers: `.trim()`, `.toLowerCase()`, `.toUpperCase()`<br/>• `JsonMaybe<T>` (`JsonAbsent<T>` / `JsonValue<T>`) for tri-state `PATCH` payloads<br/>• JSON Schema Draft 2020-12 import and runtime validation (`Ack.fromJsonSchema()`); native schemas export Draft-7, while `toJsonSchema()` preserves imported 2020-12 resources (`toJsonSchemaDraft7()` explicitly lowers them)<br/>• Sealed `SchemaResult<T>` (`Ok` / `Fail`) and sealed `SchemaError` hierarchy<br/>• Unified codegen annotations in `package:ack/ack.dart`: `@Schemable()`, `@AckKey()`, and the `Is…`/`Has…` rule annotations (`@IsRequired()`, `@HasMinLength(n)`, `@IsEmail()`, …) |
-| **`ack_generator`** | Two-way code generator | • **Schema-first (`@Schemable()` on a top-level schema)**: Generates an immutable model class, `Model.schema`, `parse`/`safeParse`, `fromJson`/`toJson`/`safeToJson`, typed `copyWith`, and deep `==`/`hashCode` in `<file>.g.dart`<br/>• **Class-first (`@Schemable()` on a `final class` or `sealed class`)**: Supports standard and Dart 3.13+ primary constructors; generates the `<Name>Schema` facade and the `_$<Name>Ack` mixin in `<file>.g.dart`<br/>• **`.schema.json` codegen (`ack_generator:ack_json_schema`)**: Compiles `lib/**/*.schema.json` assets into `<name>.schema.dart` + `<name>.schema.g.dart` |
-| **`ack_mcp_dart`** | MCP tool input adapter | • `server.registerAckTool(name, input: schema, callback: ...)`, `schema.toMcpToolInputSchema()`, and `parseMcpToolArguments(...)`; callbacks return `CallToolResult` and own output validation |
-| **`ack_firebase_ai`** | Firebase AI (Gemini) adapter | • `schema.toFirebaseAiResponseJsonSchema()` for the map-based `GenerationConfig.responseJsonSchema` field |
-| **`ack_json_schema_builder`** | `json_schema_builder` bridge | • Bidirectional `schema.toJsonSchemaBuilder()` and `jsbSchema.toAckSchema()` |
-
----
-
-## 2. What Changed & Why
-
-| Change | Introduced | What Changed | Why It Changed |
-| --- | --- | --- | --- |
-| **Annotations merged into `package:ack`** | `1.7.0` | `ack_annotations` was retired and model/validation annotations moved into `ack`. In 2.0, the public annotation API is `@Schemable()`, `@AckKey()`, and the `Is…`/`Has…` rule annotations from `package:ack/ack.dart`. | Eliminated version skew between `ack` and a separate annotations package and reduced model files to a single `import 'package:ack/ack.dart';`. |
-| **Unified `@Schemable()` annotation** | `1.7.0` | `@Schemable()` drives both schema-first and class-first generation, replacing `@AckInfer()`, `@AckModel()`, and `@AckType()`. | One annotation and one mental model whether you start from an `AckSchema` or a hand-written Dart `class`. |
-| **`Is…`/`Has…` rule annotations** | `2.0.0-beta.3` | Field and parameter rules—presence (`@IsRequired()`, `@IsOptional()`), nullability (`@IsNotNull()`), bounds (`@HasMin(0)`), formats (`@IsEmail()`, `@IsDateTime()`, `@IsUri()`), and collection rules (`@IsNotEmpty()`, `@HasUniqueItems()`)—are top-level classes in `package:ack/ack.dart`. Use the validation annotation table to migrate from the 2.0 beta rule namespace. | Top-level 1.x classes (`@Required`, `@Email`, `@Uuid`, `@Date`, `@Uri`, `@DateTime`, `@Pattern`) collided with `package:meta` / Flutter (`Required`), `dart:core` (`Uri`, `DateTime`, `Pattern`), and `package:uuid`, forcing import prefixes (`as ack`). The beta `Validate` namespace avoided that with a prefix on every use. The `Is…`/`Has…` names need neither: none of them collides with the Dart SDK, Flutter, or common packages. |
-| **Single `.g.dart` part & direct JSON emitter** | `2.0.0` | `ack_generator:ack_generator` is a `SharedPartBuilder` that emits `<file>.g.dart` directly with no `json_serializable` or `json_annotation` dependency. | In 1.x, every model required two `part` directives (`.ack.dart` + `.ack.g.dart`) and a second `json_serializable` pass. Direct emission cuts build steps in half, uses standard `part '<file>.g.dart';`, and coexists with Freezed or Riverpod in the same file. |
-| **Generator Analyzer dependency** | `2.0.0` | `ack_generator` requires Analyzer `>=13.3.0 <15.0.0`. Update dependencies or overrides that pin Analyzer below 13.3.0. | The minimum matches the version verified by the generator suite on the 2.0 baseline. The wider upper bound lets the generator resolve with current Freezed and build_runner releases. |
-| **Layered custom schema resolution (`T.schema`, `schemas: [...]`)** | `1.7.0` / `2.0.0` | Custom field types resolve via `@Schemable(schemas: [...])` (on classes, unions, or `library;` directives), type-owned `T.schema` / `T.schema<A>()` factories, or automatic detection of a unique top-level `AckSchema<Boundary, T>` in the current library. | Removed per-field `@AckField(schema: ...)` boilerplate on every field that uses a domain value object, extension type, enum, or generic wrapper. |
-| **Typed `$ClassCopyWith<Class>` getter** | `1.7.0` | `model.copyWith` returns a typed callable interface instead of widening parameters to `Object?`. | Passing `model.copyWith(age: 'wrong')` previously compiled and failed only at runtime (`TypeError`). Now mistyped arguments fail at compile time while `model.copyWith(age: null)` still clears nullable fields. |
-| **Two-way string normalizers (`.trim()`, `.toLowerCase()`, `.toUpperCase()`)** | `2.0.0` | Normalizers live directly on `StringSchema` and run in declaration order alongside constraints during both `parse` and `encode`. | In 1.x, `.trim()` used a one-way `.transform()`, which failed on `encode()`, was rejected by `@Schemable()`, and emitted `'x-transformed': true` in JSON Schema. |
-| **`JsonMaybe<T>` (`JsonAbsent` / `JsonValue<T>`)** | `2.0.0` | Tri-state field container for class-first `@Schemable()` models. | A plain `String?` field in Dart cannot distinguish `{"bio": null}` (clear field in a `PATCH` request) from `{}` (leave field unchanged) when encoding back to JSON. |
-| **Sealed `SchemaError` & `AckSchema` hierarchies + decoder `Error` propagation** | `2.0.0` | `SchemaError` and `AckSchema` are `sealed class`es. `CodecSchema` rethrows programmer `Error`s (`TypeError`, `StateError`) on `parse`/`safeParse` and catches only `Exception`s as `SchemaTransformError`. | Enables exhaustive `switch (error)` pattern matching without a wildcard branch, and prevents programming bugs inside `decode` callbacks from being masked as user input errors. |
-| **JSON Schema Draft 2020-12 default + `.schema.json` codegen** | `2.0.0` | `Ack.fromJsonSchema()` supports the full required Draft 2020-12 keyword suite (`$dynamicRef`, `unevaluatedProperties`, `prefixItems`, `minContains`/`maxContains`, `dependentSchemas`, `patternProperties`, and all 19 formats when `assertFormats: true`). `toJsonSchema()` preserves 2020-12 resources by default (`toJsonSchemaDraft7()` lowers to Draft-7). | Enables lossless round-tripping of modern protocol schemas (MCP, A2UI v0.9, OpenAPI 3.1) and compile-time Dart codegen from `.schema.json` files. |
-| **ECMA-262 Unicode mode (`u`) for imported `pattern`** | `1.7.0` | Imported JSON Schema `pattern` expressions compile with ECMA-262 Unicode semantics. | Required by the JSON Schema specification so `.` matches full Unicode code points (including emoji) and `\p{...}` property escapes work identically to Ajv. |
-| **NFKC normalization for international formats** | `2.0.0` | Imported JSON Schema checks for international hostnames and email addresses validate labels as supplied by default. | To restore the earlier behavior, import `nfkc` from `package:unorm_dart` and pass `unicodeNormalizer: nfkc` to `Ack.fromJsonSchema()`. |
-
----
-
-## 3. What Doesn't Exist Anymore & Exact Substitutions
-
-### Packages & Imports
-
-| Removed Item | Removed In | Exact Substitution |
+| Removed Item | Removed In | Replace with |
 | --- | --- | --- |
 | `ack_annotations` package in `pubspec.yaml` | `1.7.0` | Remove `ack_annotations`; `ack` includes all annotations. |
 | `import 'package:ack_annotations/ack_annotations.dart';` | `1.7.0` | `import 'package:ack/ack.dart';` |
@@ -128,9 +31,11 @@ Ack is organized into five coordinated packages that share one version number an
 | `import 'package:ack/format_annotations.dart';` | `2.0.0` | `import 'package:ack/ack.dart';` (use `@IsDateTime()`, `@IsUri()`, `@IsIp()`, `@IsIp(version: 4)`, `@IsIp(version: 6)`) |
 | `json_serializable` & `json_annotation` for `@Schemable()` models | `2.0.0` | Remove unless used by other non-Ack classes; `ack_generator` emits `toJson` / `fromJson` directly. |
 
-### Model & Field Annotations
+### Removed 1.x and beta annotations
 
-| Removed Symbol | Removed In | Exact Substitution |
+Model and field annotations:
+
+| Removed Symbol | Removed In | Replace with |
 | --- | --- | --- |
 | `@AckType()` | `2.0.0` | `@Schemable()` on the top-level schema |
 | `@AckInfer(...)` | `2.0.0` | `@Schemable(...)` on the top-level schema |
@@ -143,18 +48,11 @@ Ack is organized into five coordinated packages that share one version number an
 | `@AckField(description: ...)` | `2.0.0` | `/// @description ...` doc tag |
 | `@JsonConverter()` on `@Schemable` classes/fields | `1.7.0` (rejected) | Declare `static final schema = ...` on the type or register one in `@Schemable(schemas: [...])` |
 
-Schema-first union discriminator getters use the same lowerCamelCase naming as
-other fields. A class-first union emits one discriminator wire key, even when
-a branch field uses a different case style.
+Schema-first union discriminator getters use the same lowerCamelCase naming as other fields. A class-first union emits one discriminator wire key, even when a branch field uses a different case style.
 
-### Validation Annotations
+Validation annotations. The top-level 1.x validation and presence classes were removed in `2.0.0`. Ack 2.0 also removes the deprecated beta rule namespace. Use the concrete annotations from `package:ack/ack.dart`. Code that reads a rule’s former `kind` and `value` getters can inspect its concrete type and named fields.
 
-The top-level 1.x validation and presence classes were removed in `2.0.0`.
-Ack 2.0 also removes the deprecated beta rule namespace. Use the concrete
-annotations from `package:ack/ack.dart`. Code that reads a rule’s former
-`kind` and `value` getters can inspect its concrete type and named fields.
-
-| Removed `1.x` annotation | Removed 2.0 beta annotation | Ack 2.0 rule annotation |
+| Removed `1.x` annotation | Removed 2.0 beta annotation | Replace with |
 | --- | --- | --- |
 | `@Optional()` | `@Validate.optional()` | `@IsOptional()` |
 | `@Required()` | `@Validate.required()` | `@IsRequired()` |
@@ -181,30 +79,53 @@ annotations from `package:ack/ack.dart`. Code that reads a rule’s former
 | `@MaxItems(n)` | `@Validate.maxItems(n)` | `@HasMaxItems(n)` |
 | `@UniqueItems()` | `@Validate.uniqueItems()` | `@HasUniqueItems()` |
 
+Rename annotations as in this example. `ipv4()` and `ipv6()` become `@IsIp(version: 4)` and `@IsIp(version: 6)`. `@Schemable` and `@AckKey` keep their names, and the fluent API (`Ack.string().minLength(3)`) is unchanged.
 
-### Generated Files, Builders & Runtime APIs
+```dart compile=migration-account
+@Schemable()
+final class const Account({
+  @HasMinLength(2) required final String name,
+  @IsEmail() required final String email,
+}) with _$AccountAck {
+  static final schema = AccountSchema.schema;
+  static final fromJson = AccountSchema.fromJson;
+}
+```
 
-| Removed `1.x` Item | Removed In | Exact `2.0` Substitution |
+Class-first examples attach the generated facade with `static final schema = AccountSchema.schema;` instead of naming the private codec variable. Both forms generate the same code, so existing classes keep working. Class-first examples also use Dart 3.13 primary constructors, with the rule annotations and `@AckKey` on the declaring parameters. A classic constructor with annotated fields still works and generates identical code, so existing models need no change.
+
+### Breaks compilation
+
+| Removed or changed item | Changed in | Replace with |
 | --- | --- | --- |
-| `part 'model.ack.dart';` + `part 'model.ack.g.dart';` | `2.0.0` | Single `part 'model.g.dart';` |
-| `ack_generator\|ack_models` & `ack_generator\|ack_model_json` in `build.yaml` | `2.0.0` | `ack_generator:ack_generator` (plus optional `ack_generator:ack_json_schema` for `.schema.json` files) |
-| `@AckType()` `*Type` extension type, `.args`, `ModelType.parse(...)` | `2.0.0` | Generated `Model` class with typed fields, `Model.parse(...)`, `Model.safeParse(...)`, `Model.fromJson(...)`, `model.toJson()` |
 | `Ack.preserveBoundary` over other value shapes, or `BoundarySchema<T>` | `2.0.0` | Use `Ack.preserveBoundary` with a JSON object schema. Use the nongeneric `BoundarySchema` type. |
 | Subclasses of `Ok`, `Fail`, `AckException`, `ConstraintError`, or `DurationConstraint` | `2.0.0` | These classes are `final`. Compose them or use their public constructors and factories. |
-| Implicit defaults for a present null object field | `2.0.0` | Defaults fill omitted keys. Declare `.nullable().withDefault(value)` to accept an explicit null and apply the default on parse. Object encoding uses the default for missing or null defaulted fields. |
 | `Ack.enumCodec(MyEnum.values)` | `2.0.0` | `Ack.enumValues(MyEnum.values)` |
-| Draft-7 `dependencies` passed to `Ack.fromJsonSchema` | `2.0.0` | Convert the resource to Draft 2020-12. Use `dependentRequired` for property lists and `dependentSchemas` for schema dependencies. |
-| Lowering an imported Draft 2020-12 schema that contains `dependencies` to Draft-7 | `2.0.0` | Use `toJsonSchema()` to preserve the original document, or remove the ignored `dependencies` keyword before calling `toJsonSchemaDraft7()`. |
-| A quoted email local part has unbalanced or misplaced quotes | `2.0.0` | Imported `email` and `idn-email` assertions reject it. Provide a valid email address. |
-| Imported hostname or email domain assertions that relied on lowercasing non-ASCII labels | `2.0.0` | Ack lowercases ASCII only. Supply labels valid under IDNA2008, such as the permitted lowercase form of a disallowed Unicode capital letter. |
 | `AckRawSchemaModel(indexedSchemas: …)` | `2.0.0` | Omit the internal schema index when constructing a raw schema model. |
 | `ListSchema.minLength`, `maxLength`, `exactLength`, `nonEmpty` | `2.0.0` | Use `minItems`, `maxItems`, `length`, and `notEmpty`, respectively. |
 | `StringSchema.url()` | `2.0.0` | Use `StringSchema.uri()` for the same validation and schema export. |
-| Code matching a renamed built-in constraint key | `2.0.0` | `string.startsWith` → `string_starts_with`, `string.endsWith` → `string_ends_with`, `string.ip` → `string_ip`, `list.unique` → `list_unique_items`, `number.isFinite` → `number_finite`, `integer.isSafe` → `number_safe_integer`, `string_format_time` → `string_time`. |
 | `AckRule` from `package:ack/annotations.dart` | `2.0.0` | Use the concrete rule annotation type for rule-specific data, or `Object` for a mixed list. |
 | `implements SchemaContext` | `2.0.0` | Read the context from `SchemaError.context`. `SchemaContext` is a `base` class, so external subclasses require a `base`, `final`, or `sealed` modifier. |
 | `SchemaContext.transparent` | `2.0.0` | Ack uses the internal `createTransparentChild` and `isTransparent` helpers for wrapper contexts. Read the resulting context through `SchemaError.context`. |
 | `AckSchemaModel.finishTypeJson` or `AckSchemaModel.finishCompositionJson` | `2.0.0` | Render the public model with `toJsonSchema()` and apply any custom JSON Schema keywords to the resulting map. |
+| `schema.toMap()` | `2.0.0` | `schema.toJsonSchema()` or `schema.toSchemaModel()` |
+| `server.registerAckModelTool(...)` (`ack_mcp_dart`) | `2.0.0` | `server.registerAckTool(name, input: Model.schema, callback: ...)`; return a `CallToolResult` from the callback |
+| `convertAckSchemaModelToBuilder(model)` (`ack_json_schema_builder`) | `2.0.0` | `schema.toJsonSchemaBuilder()` |
+| `AckSchemaModel.withJsonSchemaKeywords` | `2.0.0` | The method remains callable and is marked `@internal`. External calls produce an analyzer warning. Render with `toJsonSchema()` and apply custom keywords to the resulting map. |
+| `SchemaContext.createChild` | `2.0.0` | Use the nested error's `context` to inspect its value and path. Ack creates child contexts during validation. |
+| `withConstraint(c)` or `withConstraints([a, b])` | `2.0.0` | Use `constrain(c)` or chain `constrain(a).constrain(b)`. Both former methods are marked `@internal`. |
+
+### Changes runtime behavior
+
+| Removed or changed item | Changed in | Replace with |
+| --- | --- | --- |
+| `ack_generator\|ack_models` & `ack_generator\|ack_model_json` in `build.yaml` | `2.0.0` | `ack_generator:ack_generator` (plus optional `ack_generator:ack_json_schema` for `.schema.json` files) |
+| Implicit defaults for a present null object field | `2.0.0` | Defaults fill omitted keys. Declare `.nullable().withDefault(value)` to accept an explicit null and apply the default on parse. Object encoding uses the default for missing or null defaulted fields. |
+| Draft-7 `dependencies` passed to `Ack.fromJsonSchema` | `2.0.0` | Convert the resource to Draft 2020-12. Use `dependentRequired` for property lists and `dependentSchemas` for schema dependencies. |
+| Lowering an imported Draft 2020-12 schema that contains `dependencies` to Draft-7 | `2.0.0` | Use `toJsonSchema()` to preserve the original document, or remove the ignored `dependencies` keyword before calling `toJsonSchemaDraft7()`. |
+| A quoted email local part has unbalanced or misplaced quotes | `2.0.0` | Imported `email` and `idn-email` assertions reject it. Provide a valid email address. |
+| Imported hostname or email domain assertions that relied on lowercasing non-ASCII labels | `2.0.0` | Ack lowercases ASCII only. Supply labels valid under IDNA2008, such as the permitted lowercase form of a disallowed Unicode capital letter. |
+| Code matching a renamed built-in constraint key | `2.0.0` | `string.startsWith` → `string_starts_with`, `string.endsWith` → `string_ends_with`, `string.ip` → `string_ip`, `list.unique` → `list_unique_items`, `number.isFinite` → `number_finite`, `integer.isSafe` → `number_safe_integer`, `string_format_time` → `string_time`. |
 | UTF-16 code-unit counts in string `minLength`, `maxLength`, and `length` | `2.0.0` | Adjust limits to count Unicode code points. Use a custom refinement based on `String.length` if a protocol measures UTF-16 code units. |
 | JSON Schema `format: time` from `Ack.string().time()` | `2.0.0` | Read the exported `pattern`. To require RFC 3339 time with an offset, import a schema with `format: time` and pass `assertFormats: true`. |
 | Parse or encode traversing more than 100 nested collections | `2.0.0` | Flatten the input or process it in smaller subtrees. A `max_collection_depth` failure identifies the path. For recursive schemas, configure `Ack.lazy` with `maxDepth`. The exported collection snapshot helpers cap nesting at 100 and throw `ArgumentError` for a cycle or excessive depth. |
@@ -217,26 +138,36 @@ annotations from `package:ack/ack.dart`. Code that reads a rule’s former
 | Mutating a collection passed to `withDefault` or returned from `defaultValue` | `2.0.0` | Create a new schema to change the default. Ack takes a detached snapshot and exposes an unmodifiable value or a fresh copy. |
 | Defaulted fields listed as JSON Schema `required` when a transform or codec follows `withDefault` | `2.0.0` | Treat these fields as omittable in the exported schema. The transform or codec receives the input default during parse. |
 | Equality between schemas with different generic types, including discriminated object schemas | `2.0.0` | Construct both schemas with the same boundary and runtime types when you need them to compare equal. |
-| `schema.toMap()` | `2.0.0` | `schema.toJsonSchema()` or `schema.toSchemaModel()` |
-| `server.registerAckModelTool(...)` (`ack_mcp_dart`) | `2.0.0` | `server.registerAckTool(name, input: Model.schema, callback: ...)`; return a `CallToolResult` from the callback |
-| `convertAckSchemaModelToBuilder(model)` (`ack_json_schema_builder`) | `2.0.0` | `schema.toJsonSchemaBuilder()` |
 | `Ack.fromJsonSchema(...)` enforcing `format` by default | `2.0.0` | Pass `Ack.fromJsonSchema(schema, assertFormats: true)` (or declare `format-assertion` in `$vocabulary`) when format assertions are required |
 | `schema.toJsonSchema()` lowering imported 2020-12 schemas to Draft-7 | `2.0.0` | `schema.toJsonSchema()` now preserves Draft 2020-12 resources by default; call `schema.toJsonSchemaDraft7()` when Draft-7 lowering is required |
-
-### Internal Runtime APIs
-
-| `1.x` Item | Changed In | Exact `2.0` Substitution |
-| --- | --- | --- |
-| `AckSchemaModel.withJsonSchemaKeywords` | `2.0.0` | The method remains callable and is marked `@internal`. External calls produce an analyzer warning. Render with `toJsonSchema()` and apply custom keywords to the resulting map. |
-| `SchemaContext.createChild` | `2.0.0` | Use the nested error's `context` to inspect its value and path. Ack creates child contexts during validation. |
-| `withConstraint(c)` or `withConstraints([a, b])` | `2.0.0` | Use `constrain(c)` or chain `constrain(a).constrain(b)`. Both former methods are marked `@internal`. |
 | Raw constraints in `copyWith(constraints:)` or `withRuntimeConfig(constraints:)` | `2.0.0` | Replacement constraints must mix in `Validator`. Use `constrain(c)` to add a custom constraint. |
 
----
+### Changes generated code
 
-## 4. Before & After Migration Examples
+| Removed or changed item | Changed in | Replace with |
+| --- | --- | --- |
+| `part 'model.ack.dart';` + `part 'model.ack.g.dart';` | `2.0.0` | Single `part 'model.g.dart';` |
+| `@AckType()` `*Type` extension type, `.args`, `ModelType.parse(...)` | `2.0.0` | Generated `Model` class with typed fields, `Model.parse(...)`, `Model.safeParse(...)`, `Model.fromJson(...)`, `model.toJson()` |
 
-### Class-First Model Migration
+### What changed in 1.7 and 2.0
+
+| Change | Introduced | Action |
+| --- | --- | --- |
+| **Annotations merged into `package:ack`** | `1.7.0` | `ack_annotations` was retired. Import only `package:ack/ack.dart` and use `@Schemable()`, `@AckKey()`, and the `Is…`/`Has…` rule annotations. |
+| **Unified `@Schemable()` annotation** | `1.7.0` | Replace `@AckInfer()`, `@AckModel()`, and `@AckType()` with `@Schemable()`. It drives both schema-first and class-first generation. |
+| **`Is…`/`Has…` rule annotations** | `2.0.0-beta.3` | Use the top-level classes in `package:ack/ack.dart` for presence (`@IsRequired()`, `@IsOptional()`), nullability (`@IsNotNull()`), bounds (`@HasMin(0)`), formats (`@IsEmail()`, `@IsDateTime()`, `@IsUri()`), and collection rules (`@IsNotEmpty()`, `@HasUniqueItems()`). Rename each 1.x and beta annotation with the [annotation table](#removed-1x-and-beta-annotations). None of the names collides with the Dart SDK, Flutter, or common packages, so no import prefix is needed. |
+| **Single `.g.dart` part and direct JSON emitter** | `2.0.0` | Declare one `part '<file>.g.dart';`. `ack_generator:ack_generator` is a `SharedPartBuilder` that emits `toJson`/`fromJson` directly, so it needs no `json_serializable` or `json_annotation` and coexists with Freezed or Riverpod in the same file. |
+| **Generator Analyzer dependency** | `2.0.0` | Update dependencies or overrides that pin Analyzer below 13.3.0. `ack_generator` requires Analyzer `>=13.3.0 <15.0.0`. |
+| **Layered custom schema resolution (`T.schema`, `schemas: [...]`)** | `1.7.0` / `2.0.0` | Replace per-field `@AckField(schema: ...)` with `@Schemable(schemas: [...])` (on classes, unions, or `library;` directives), a type-owned `T.schema` / `T.schema<A>()` factory, or a unique top-level `AckSchema<Boundary, T>` in the current library. |
+| **Typed `$ClassCopyWith<Class>` getter** | `1.7.0` | Fix call sites that passed a wrong type to `model.copyWith(...)`: they now fail at compile time instead of throwing `TypeError`. `model.copyWith(age: null)` still clears nullable fields. |
+| **Two-way string normalizers (`.trim()`, `.toLowerCase()`, `.toUpperCase()`)** | `2.0.0` | Replace a one-way `.trim()` built on `.transform()` with the `StringSchema` normalizers. They run in declaration order alongside constraints during both `parse` and `encode`, work with `@Schemable()`, and add no `'x-transformed': true` to JSON Schema. |
+| **`JsonMaybe<T>` (`JsonAbsent` / `JsonValue<T>`)** | `2.0.0` | Use `JsonMaybe<T>` in class-first `@Schemable()` models to tell `{"bio": null}` (clear the field in a `PATCH` request) from `{}` (leave it unchanged). |
+| **Sealed `SchemaError` & `AckSchema` hierarchies + decoder `Error` propagation** | `2.0.0` | Match `SchemaError` exhaustively with `switch (error)` and no wildcard branch. `CodecSchema` rethrows programmer `Error`s (`TypeError`, `StateError`) on `parse`/`safeParse` and catches only `Exception`s as `SchemaTransformError`. |
+| **JSON Schema Draft 2020-12 default + `.schema.json` codegen** | `2.0.0` | `Ack.fromJsonSchema()` supports the full required Draft 2020-12 keyword suite (`$dynamicRef`, `unevaluatedProperties`, `prefixItems`, `minContains`/`maxContains`, `dependentSchemas`, `patternProperties`, and all 19 formats when `assertFormats: true`). `toJsonSchema()` preserves 2020-12 resources by default; call `toJsonSchemaDraft7()` to lower to Draft-7. Compile Dart models from `.schema.json` files with `ack_generator:ack_json_schema`. |
+| **ECMA-262 Unicode mode (`u`) for imported `pattern`** | `1.7.0` | Imported JSON Schema `pattern` expressions compile with ECMA-262 Unicode semantics. `.` matches full Unicode code points (including emoji) and `\p{...}` property escapes work as in Ajv. |
+| **NFKC normalization for international formats** | `2.0.0` | Imported checks for international hostnames and email addresses validate labels as supplied. To restore the earlier behavior, import `nfkc` from `package:unorm_dart` and pass `unicodeNormalizer: nfkc` to `Ack.fromJsonSchema()`. |
+
+### Before and after
 
 **Compile check skipped:** This historical example requires Ack 1.6 and its retired generator.
 
@@ -283,40 +214,48 @@ final class const Account({
 }
 ```
 
-### Schema-First Model Migration
+For a schema-first model, see [Model Code Generation](../core-concepts/typesafe-schemas.mdx#schema-first-schemable-on-a-top-level-schema). Replace `@AckInfer()` with `@Schemable()` and drop the `.ack.dart` and `.ack.g.dart` parts.
 
-**Compile check skipped:** This historical example requires Ack 1.6 and its retired generator.
+## From a 2.0 beta
 
-```dart
-// ❌ BEFORE (Ack 1.6, @AckInfer)
-import 'package:ack/ack.dart';
-import 'package:ack_annotations/ack_annotations.dart';
+### Beta.3 to 2.0: generated models
 
-part 'user.ack.dart';
-part 'user.ack.g.dart';
+| Affected code | Changed in | Replace with |
+| --- | --- | --- |
+| A custom static `schema` on a class-first sealed union base or branch | `2.0.0` | Expose the generated facade's `schema` directly. Apply custom validation at the union level or use a non-union model. |
+| Schema-first keys that shadow a generated reference, such as `override` or `identical` | `2.0.0` | Use a class-first model with `@AckKey` to preserve the wire key and give the Dart field a different name. |
+| Schema-first fields, discriminators, and inline JSON Schema model names | `2.0.0` | Regenerate and update Dart callers. Digits before uppercase letters and acronym boundaries affect names such as `ipv4Address` and `urlIsValid`. Inline model segments normalize acronyms, for example `UserID` → `UserId`. Use a class-first model with `@AckKey` for keys containing non-ASCII letters, keys mapping to a reserved word such as `default`, and collisions. |
+| Implicit field style on an annotated branch of a styled sealed class | `2.0.0` | Regenerate to inherit the base’s style. Use `caseStyle: AckCaseStyle.none` on the branch to retain Dart names on the wire. |
+| Code that reads `Schemable.caseStyle` as non-null | `2.0.0` | Handle a null style as unspecified. Use `annotation.caseStyle ?? AckCaseStyle.none` when you need the standalone default. |
+| `caseStyle: AckCaseStyle.none` on a top-level schema or library annotation | `2.0.0` | Remove the class-only option from the annotation. |
+| A super parameter whose inherited default references a declaration you cannot access | `2.0.0` | Import the declaration used in the default, or give the super parameter an explicit default. |
+| JSON Schema properties that cannot become distinct Dart fields, such as `@id` and `id` | `2.0.0` | Automatic generation uses a validated value model. Read the original keys from `model.value`, or define a class-first model with `@AckKey` for typed fields. |
+| A JSON Schema property whose wire spelling matches its model name, such as `Model` | `2.0.0` | Regenerate and use the typed field, such as `model.model`, when the derived Dart name is valid. |
+| Class-owned schema refinements | `2.0.0` | Generated helpers and nested fields now enforce them. Compose `ModelSchema.schema` explicitly when you need the raw generated rules. |
+| A nullable class-owned `schema` or one with a boundary wider than a JSON map | `2.0.0` | Declare a non-nullable `AckSchema<Map<String, Object?>, Model>`. A narrower boundary type is also valid. Use `ModelSchema.schema` as the base for class-owned refinements. |
+| Schema-first fields using snake_case or another wire spelling | `2.0.0` | Regenerate and use the lowerCamelCase Dart names in field accesses, constructors and `copyWith`. JSON keys keep their original spelling. |
+| The direct `ackModelBuilder` factory | `2.0.0` | Use the shared `ack_generator:ack_generator` builder with source_gen’s combining builder. |
+| Generated `Set<T>` fields that previously accepted duplicate JSON items | `2.0.0` | Remove duplicates or use `List<T>` when duplicates must be accepted. Exported schemas now include `uniqueItems: true` for these fields. |
 
-@AckInfer()
-final userSchema = Ack.object({
-  'name': Ack.string().minLength(2),
-  'email': Ack.string().email(),
-});
-```
+### Beta rule namespace
 
-```dart compile=model
-// ✅ AFTER (Ack 2.0)
-import 'package:ack/ack.dart';
+Replace the deprecated `@Validate.*` namespace with the `Is…`/`Has…` annotations. Use the [annotation table](#removed-1x-and-beta-annotations).
 
-part 'user.g.dart';
+### Beta.1 to beta.2: defaults and explicit null
 
-@Schemable()
-final userSchema = Ack.object({
-  'name': Ack.string().minLength(2),
-  'email': Ack.string().email(),
-});
+These are breaking changes in 2.0.0-beta.2:
 
-// Generated class User provides:
-// - User.schema (AckSchema<Map<String, Object?>, User>)
-// - User.parse(...) / User.safeParse(...)
-// - User.fromJson(...) / user.toJson() / user.safeToJson()
-// - user.copyWith(...) / deep == and hashCode
-```
+- `Ack.object({'role': Ack.string().withDefault('member')})` parses `{}` as
+  `{'role': 'member'}`, but rejects `{'role': null}`. Add `.nullable()` before
+  `.withDefault('member')` to accept a present null and parse it as the default.
+  Calling the defaulted schema's `parse(null)` directly still uses the default.
+- Object encoding substitutes the validated default for a missing or null
+  defaulted property. A nullable defaulted model constructed with `label: null`
+  now encodes its non-null default. A nullable field without a default keeps
+  its existing null behavior.
+- Generated fields follow Dart nullability: `T` rejects explicit JSON null;
+  `T?` accepts it unless marked `@IsNotNull()`. Constructor defaults
+  fill missing keys and follow the same encoding rules as object schemas.
+
+Regenerate model parts after updating `ack` and `ack_generator` together to
+beta.2.

@@ -2,11 +2,19 @@ import 'package:meta/meta.dart';
 
 /// Base class for all validation constraints.
 ///
-/// A [Constraint] defines a specific rule that a value must adhere to.
-/// It holds a unique `constraintKey` for identification and a `description`.
+/// A [Constraint] is one rule that a value must satisfy, such as a minimum
+/// length. Mix in [Validator] to check values and [JsonSchemaSpec] to export
+/// the rule to JSON Schema.
 @immutable
 abstract class Constraint<T> {
+  /// A stable snake_case identifier for the rule, such as
+  /// `string_min_length`.
+  ///
+  /// Use it to recognize a failure in code, because [description] and error
+  /// messages can change.
   final String constraintKey;
+
+  /// A short human-readable statement of the rule.
   final String description;
 
   const Constraint({required this.constraintKey, required this.description});
@@ -40,8 +48,13 @@ abstract class Constraint<T> {
 /// and optional [context] providing more details about the failure.
 @immutable
 final class ConstraintError {
+  /// The constraint that the value violated.
   final Constraint constraint;
+
+  /// The error message for this violation.
   final String message;
+
+  /// Extra details about the violation, such as the input value, or `null`.
   final Map<String, Object?>? context;
 
   const ConstraintError({
@@ -50,10 +63,10 @@ final class ConstraintError {
     this.context,
   });
 
-  /// The unique key of the constraint that failed.
+  /// The [Constraint.constraintKey] of the constraint that failed.
   String get constraintKey => constraint.constraintKey;
 
-  /// Serializes this error to a map.
+  /// Serializes this error to a map for logs; [context] can hold input data.
   Map<String, Object?> toMap() {
     return {
       'message': message,
@@ -70,8 +83,13 @@ final class ConstraintError {
 
 /// Mixin for constraints that can be converted to a JSON Schema representation.
 ///
-/// This mixin defines the contract for converting constraint validation rules
-/// into a format compliant with JSON Schema (typically Draft-07 or later).
+/// Mix it into a [Constraint] so that `toJsonSchema()` on the schema can
+/// export the rule. The keywords export when the constraint applies to the
+/// wire value. A constraint added after a normalizer such as `trim()`, or on
+/// a codec's runtime side, checks a converted value and is left out of the
+/// export, unless the codec maps it to the wire, as `Ack.duration()` does with
+/// millisecond bounds. A constraint without this mixin is enforced at runtime
+/// only.
 mixin JsonSchemaSpec<T> on Constraint<T> {
   /// Converts this constraint to its JSON Schema representation.
   ///
@@ -80,10 +98,11 @@ mixin JsonSchemaSpec<T> on Constraint<T> {
   Map<String, Object?> toJsonSchema();
 }
 
-/// Mixin defining the core validation logic for a [Constraint].
+/// Adds validation logic to a [Constraint].
 ///
-/// It provides a structure for checking if a `value` is valid, building
-/// an appropriate error `message`, and constructing a `context` map for failures.
+/// Implement [isValid] and [buildMessage]; [validate] then returns a
+/// [ConstraintError] for invalid values. Pass a [Validator] constraint to
+/// `constrain` to apply it to a schema.
 mixin Validator<T> on Constraint<T> {
   /// Checks if the given [value] is valid according to this constraint.
   @protected

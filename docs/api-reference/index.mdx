@@ -2,578 +2,212 @@
 title: API Reference
 ---
 
-This page is a curated quick reference for the core Ack classes, methods, and
-annotations. Use the [generated API documentation](https://pub.dev/documentation/ack/latest/ack/)
-for every public declaration and exact signatures; use the linked guides here
-for explanations and examples.
+This page lists the public Ack API by type, with a one-line summary for each
+symbol. Exact signatures are in the
+[generated API documentation](https://pub.dev/documentation/ack/latest/ack/) on
+pub.dev. Explanations and examples are in the linked guides.
 
-## Core `Ack` Class
+## `Ack` factories
 
-Entry point for creating schemas. See [Schema Types](../core-concepts/schemas.mdx).
+Entry points for creating schemas. See [Schema Types](../core-concepts/schemas.mdx).
 
-- `Ack.string()`: Creates a `StringSchema` for validating `String` values.
-- `Ack.integer()`: Creates an `IntegerSchema` for finite numeric values with no
-  fractional part. Losslessly normalizes inputs such as `42.0` to `int`.
-- `Ack.double()`: Creates a `DoubleSchema` for finite numeric values. Losslessly
-  normalizes inputs such as `42` to `double`.
-- `Ack.number()`: Creates a `NumberSchema` for finite `num` values while
-  preserving their `int` or `double` representation.
-- `Ack.boolean()`: Creates a `BooleanSchema` for validating `bool` values.
-- `Ack.list(AckSchema itemSchema)`: Creates a `ListSchema` for validating arrays. Nullable item schemas are not supported; make the list itself nullable instead.
-- `Ack.object(Map<String, AckSchema> properties)`: Creates an `ObjectSchema` for validating objects.
-- `Ack.enumValues(List<T> values)`: Creates an `EnumSchema<T>` for Dart enum
-  types. Parses enum `.name` strings into typed enum values. Pass typed enum
-  values to `encode` or `safeEncode` for the reverse direction. **Preferred
-  over `enumString` when a Dart enum exists.**
-- `Ack.enumString(List<String> values)`: Creates a `StringSchema` constrained
-  to the given values. For ad-hoc string lists without a backing Dart enum.
-- `Ack.anyOf(List<AckSchema> schemas)`: Creates an `AnyOfSchema` for union types.
-- `Ack.any()`: Creates an `AnySchema` that accepts any non-null JSON-safe
-  value. Chain `.nullable()` to allow `null`.
-- `Ack.fromJsonSchema(Object document, {Uri? baseUri, Map<Uri, Object>
-  documents = const {}, bool assertFormats = false, String Function(String)?
-  unicodeNormalizer})`: Strictly imports a
-  decoded draft 2020-12 or Draft-7 JSON Schema. Referenced documents must be
-  supplied explicitly; Ack never fetches files or URLs. `format` is treated as
-  an annotation by default unless `assertFormats: true` (or the schema's
-  `$vocabulary` requires `format-assertion`). `unicodeNormalizer` supplies
-  NFKC normalization for international hostname and email checks; see
-  [format import](../guides/json-schema-integration.mdx#importing-format).
-- `Ack.map(AckSchema valueSchema)`: Creates a `MapSchema` for a JSON object
-  with arbitrary string keys whose values all match `valueSchema`. Use
-  `Ack.map(Ack.any().nullable())` for a `JsonMap`.
-- `Ack.instance<T extends Object>()`: Creates a schema that checks a value is a
-  Dart instance of `T` (runtime type check; handy as a codec `output` schema).
-- `Ack.codec(...)` / `Ack.date()` / `Ack.datetime()` / `Ack.uri()` /
-  `Ack.duration()`: Create codecs. See
-  [Codecs](../core-concepts/codecs.mdx).
-- `Ack.lazy(String name, AckSchema Function() builder, {int maxDepth = 100})`:
-  Creates a memoized deferred schema reference for recursive schema graphs.
-  `maxDepth` must be at least `1` and limits parsing, runtime validation, and
-  encoding. JSON Schema export renders Draft-7 `definitions` / `$ref` entries
-  using `name` but warns that the runtime-only depth limit was omitted.
-- `Ack.discriminated<T extends Object>(...)`: Creates a discriminated union
-  schema. Branches may be plain `ObjectSchema` or transformed schemas whose
-  base is an `ObjectSchema`. The union owns the discriminator: branches normally
-  omit it, boundary payloads must include it, compatible branch discriminator
-  fields are allowed, and conflicts are rejected. Exported/generated branches
-  expose the exact branch literal.
+- `Ack.string()`: Creates a `StringSchema` for `String` values.
+- `Ack.literal(String value)`: Creates a `StringSchema` that accepts only `value`.
+- `Ack.enumString(List<String> values)`: Creates a `StringSchema` limited to `values`, for string lists without a Dart enum.
+- `Ack.enumValues(List<T> values)`: Creates an `EnumSchema<T>` that parses enum `.name` strings into typed enum values. Prefer it over `enumString` when a Dart enum exists.
+- `Ack.integer()`: Creates an `IntegerSchema` for finite numbers with no fractional part. It normalizes lossless inputs such as `42.0` to `int`.
+- `Ack.double()`: Creates a `DoubleSchema` for finite numbers. It normalizes lossless inputs such as `42` to `double`.
+- `Ack.number()`: Creates a `NumberSchema` for finite `num` values and keeps their `int` or `double` representation.
+- `Ack.boolean()`: Creates a `BooleanSchema` for `bool` values.
+- `Ack.list(AckSchema itemSchema)`: Creates a `ListSchema` for arrays. Item schemas cannot be nullable; make the list nullable instead.
+- `Ack.object(Map<String, AckSchema> properties, {bool additionalProperties = false})`: Creates an `ObjectSchema` for objects.
+- `Ack.map(AckSchema valueSchema)`: Creates a `MapSchema` for objects with arbitrary string keys whose values match `valueSchema`. Use `Ack.map(Ack.any().nullable())` for a `JsonMap`.
+- `Ack.anyOf(List<AckSchema> schemas)`: Creates an `AnyOfSchema` that accepts a value matching any listed schema.
+- `Ack.any()`: Creates an `AnySchema` that accepts any non-null JSON-safe value. Chain `.nullable()` to allow `null`.
+- `Ack.discriminated<T extends Object>(...)`: Creates a `DiscriminatedObjectSchema`, a union selected by a string discriminator property. The union owns the discriminator. Branches normally omit it. The boundary payload must include it. A branch that declares the discriminator must use `Ack.literal(...)` or `Ack.enumString(...)` containing the branch key. Exports expose each branch discriminator as an exact literal.
+- `Ack.lazy(String name, AckSchema Function() builder, {int maxDepth = 100})`: Creates a memoized, deferred schema reference for recursive graphs. `maxDepth` must be at least `1` and limits parsing, validation and encoding. Export renders Draft-7 `definitions` and `$ref` by `name` and warns that the depth limit is omitted. A lazy schema cannot be a discriminated-union branch.
+- `Ack.instance<T extends Object>()`: Creates a schema that checks a value is a Dart instance of `T`. Use it as a codec `output` schema.
+- `Ack.preserveBoundary(schema)`: Creates a `BoundarySchema` that validates like `schema` but returns the detached, unmodifiable JSON map. Put `withDefault` outside it.
+- `Ack.codec(...)`: Creates a `CodecSchema` from an `input` schema, `decode` and `encode`. See [Codecs](../core-concepts/codecs.mdx).
+- `Ack.date()`, `Ack.datetime()`, `Ack.uri()`, `Ack.duration()`: Create built-in codecs. See [Built-in codecs](../core-concepts/codecs.mdx#built-in-codecs). `Ack.date()` decodes to the local value of `DateTime(year, month, day)`.
+- `Ack.fromJsonSchema(Object document, {Uri? baseUri, Map<Uri, Object> documents, bool assertFormats, String Function(String)? unicodeNormalizer})`: Imports a decoded Draft 2020-12 or Draft-7 JSON Schema. Ack never fetches referenced documents; supply them in `documents`. See [JSON Schema Integration](../guides/json-schema-integration.mdx).
+- `deepUnmodifiableJsonMap(JsonMap value)`: Creates a detached, recursively unmodifiable snapshot of nested maps, lists and sets. It does not validate. Use it in hand-written constructors that store dynamic JSON maps.
 
-## JSON Schema Import
+## `AckSchema<Boundary, Runtime>`
 
-See [JSON Schema Integration](../guides/json-schema-integration.mdx) for the
-supported draft 2020-12 subset, reference-bundle behavior, diagnostics, and
-examples.
+Base class of all schemas. `Boundary` is the wire type and `Runtime` is the parsed type.
 
-- `JsonSchemaImportDiagnostic`: Describes one import issue through `code`,
-  `documentUri`, `pointer`, `keyword`, and `message`.
-- `JsonSchemaImportException`: Thrown when an import encounters an unsupported
-  assertion or cannot be completed safely. Its
-  `diagnostics` list identifies every reported issue.
-- `JsonSchemaValidationError`: A `SchemaValidationError` returned when a value
-  fails an imported schema. `keyword` names the failing keyword, and
-  `documentUri` and `pointer` locate it after `$ref` resolution.
-  `keywordLocation` is the evaluation path that reached it, including `$ref`.
+### Properties
 
-## `AckSchema<Boundary, Runtime>` (Base Class)
+- `isNullable`: The nullability setting of this schema, from `nullable()` or an imported schema. It is not the whole answer: a union with a nullable branch or a default can still accept `null`. To learn whether `null` parses, call `safeParse(null)`.
+- `isOptional`: The optionality setting of this schema, from `optional()`. An object field with a default can also be omitted; see [Defaults](../core-concepts/schemas.mdx#defaults).
+- `description`: The text set by `describe`.
+- `constraints`: The unmodifiable list of attached constraints.
+- `refinements`: The unmodifiable list of attached refinements.
 
-Base class for all schema types.
+### Parse and encode
 
-### Primary Validation Methods
+- `safeParse(Object? data, {String? debugName})`: Validates `data` and returns a `SchemaResult`. Invalid input and recoverable `Exception` values from constraints, refinements or codec callbacks become failures. Programmer `Error` values are rethrown with their stack trace.
+- `parse(Object? data, {String? debugName})`: Validates `data` and returns the value. It throws `AckException` on failure.
+- `safeParseAs<TOut>(Object? data, TOut? Function(Runtime?) map, {String? debugName})`: Parses, then maps the value. A mapper `Exception` becomes a `SchemaTransformError`.
+- `parseAs<TOut>(Object? data, TOut Function(Runtime?) map, {String? debugName})`: Throwing variant of `safeParseAs`.
+- `safeEncode(Runtime? value, {String? debugName})`: Encodes a runtime value to the boundary representation and returns a `SchemaResult`.
+- `encode(Runtime? value, {String? debugName})`: Throwing variant of `safeEncode`.
 
-- `SchemaResult<Runtime> safeParse(Object? data, {String? debugName})`: Validates
-  `data` and returns a `SchemaResult`. Invalid input and recoverable `Exception`
-  values thrown by constraint, refinement, or `CodecSchema` `decode`/`encode`
-  callbacks become validation failures (`SchemaValidationError` /
-  `SchemaTransformError` / `SchemaEncodeError`), while programmer `Error` values
-  are rethrown with their original stack trace.
-- `Runtime? parse(Object? data, {String? debugName})`: Validates `data` and returns the value; throws `AckException` on failure.
-- `SchemaResult<TOut> safeParseAs<TOut extends Object>(Object? data, TOut? Function(Runtime?) map, {String? debugName})`: Parses and maps the validated value. A mapper that returns `null` produces a successful result with that value. Mapper `Exception`s become `SchemaTransformError` failures. Mapper `Error` values are rethrown with their original stack trace.
-- `TOut parseAs<TOut extends Object>(Object? data, TOut Function(Runtime?) map, {String? debugName})`: Throwing variant of `safeParseAs`.
-- `SchemaResult<Boundary> safeEncode(Runtime? value, {String? debugName})`: Encodes a runtime value to the boundary representation, validating nested collection contents.
-- `Boundary? encode(Runtime? value, {String? debugName})`: Throwing variant of `safeEncode`.
+String and boolean schemas require their exact Dart runtime type. Numeric schemas require a `num` and follow JSON Schema value semantics instead of the platform `int` or `double` representation. `IntegerSchema` normalizes lossless zero-fraction values to `int`. `DoubleSchema` normalizes exactly representable values to `double`. `NumberSchema` keeps the input representation. In `Ack.anyOf`, integer and double branches overlap for integral values, and the first match decides the runtime value. See [Primitive inputs and numeric normalization](../core-concepts/validation.mdx#primitive-inputs-and-numeric-normalization).
 
-### Schema Modification Methods
+### Modify
 
-- `AckSchema<Boundary, Runtime> nullable({bool value = true})`: Returns a new schema that also accepts `null`.
-- `AckSchema<Boundary, Runtime> optional({bool value = true})`: Returns a new schema marked as optional (for object fields).
-- `AckSchema<Boundary, Runtime> describe(String description)`: Attaches a description for documentation and JSON Schema generation.
-- `DefaultSchema<Boundary, Runtime> withDefault(Runtime value)`: Wraps the schema in a `DefaultSchema` that supplies `value` when the parse input is `null`.
+- `nullable({bool value = true})`: Returns a copy that also accepts `null`.
+- `optional({bool value = true})`: Returns a copy marked optional as an object field. It does not allow `null`; combine it with `.nullable()` for that. See [Optional vs nullable](../core-concepts/schemas.mdx#optional-vs-nullable).
+- `describe(String description)`: Returns a copy with a description for documentation and JSON Schema export.
+- `withDefault(Runtime value)`: Returns a `DefaultSchema` that supplies `value` when the input is `null`. See [Defaults](../core-concepts/schemas.mdx#defaults).
+- `refine(bool Function(Runtime) validate, {String message})`: Returns a copy with a custom predicate. See [Cross-field rules with `.refine()`](../guides/custom-validation.mdx#cross-field-rules-with-refine).
+- `constrain(Constraint<Runtime> constraint, {String? message})`: Returns a copy with a custom constraint. The constraint must mix in `Validator<Runtime>`, or `constrain` throws `ArgumentError`. See [Creating a value constraint](../guides/custom-validation.mdx#creating-a-value-constraint).
+- `transform<R>(R Function(Runtime) transformer)`: Returns a one-way `CodecSchema` that converts the parsed value. Encoding fails. This is an extension method. See [Transforming values with `transform`](../guides/custom-validation.mdx#transforming-values-with-transform).
+- `codec<R>({required decode, required encode, AckSchema? output})`: Returns a two-way `CodecSchema`. This is an extension method. See [Codecs](../core-concepts/codecs.mdx).
 
-String and boolean schemas require their exact Dart runtime type. Numeric
-schemas require a `num` and follow JSON Schema value semantics instead of the
-platform-specific `int`/`double` representation: `IntegerSchema` normalizes
-lossless zero-fraction values to `int`, `DoubleSchema` normalizes exactly
-representable values to `double`, and `NumberSchema` preserves the input
-representation. Integer and double branches therefore overlap for integral
-values in `Ack.anyOf`; the first matching branch determines the runtime value.
-For non-`num` boundary types (e.g. numeric strings), use
-[`transform`](../core-concepts/schemas.mdx#transformations) or
-[`codec`](#codecschemaboundary-runtime) to convert before validation.
+### Export
 
-### Custom Validation Methods
+- `toJsonSchema()`: Returns a JSON Schema map. Imported Draft 2020-12 resources are preserved by default, and native Ack schemas render as Draft-7.
+- `toJsonSchemaDraft7()`: Returns the map with imported schemas lowered to Draft-7 `definitions` and `$ref` when possible.
+- `toSchemaModel()`: Returns the canonical, target-independent `AckSchemaModel` for adapters, including export warnings.
+- `toSchemaModelDraft7()`: Returns the model with imported schemas lowered to Draft-7 when possible.
 
-- `AckSchema<Boundary, Runtime> constrain(Constraint<Runtime> constraint, {String? message})`
-  adds a custom constraint and optionally overrides its error message. The
-  constraint must mix in `Validator<Runtime>`, or `constrain` throws an
-  `ArgumentError`. Chain `constrain` calls to attach multiple constraints.
-- `AckSchema<Boundary, Runtime> refine(bool Function(Runtime) validate, {String message = 'The value did not pass the custom validation.'})`: Adds a custom validation predicate with an optional error message.
-- `CodecSchema<Boundary, R> transform<R>(R Function(Runtime) transformer)`: Transforms validated runtime values to `R` (parse-only; encode fails).
+See [JSON Schema Integration](../guides/json-schema-integration.mdx) and [Creating Adapter Packages](../guides/creating-schema-converter-packages.mdx).
 
-### Utility Methods
+## Schema types
 
-- `Map<String, Object?> toJsonSchema()`: Returns a JSON Schema map via the
-  canonical `AckSchemaModel` boundary, preserving imported Draft 2020-12
-  resources by default and emitting Draft-7 for native Ack schemas.
-- `Map<String, Object?> toJsonSchemaDraft7()`: Lowers imported schemas into the
-  legacy Draft-7 `definitions` / `$ref` representation when possible.
-- `AckSchemaModel toSchemaModel()`: Returns the canonical, target-independent
-  boundary model for schema adapters (preserving imported Draft 2020-12
-  resources by default), including export warnings.
-- `AckSchemaModel toSchemaModelDraft7()`: Returns the canonical boundary model
-  with imported schemas lowered to Draft-7 `definitions` / `$ref` when possible.
+- `AckSchemaModel`: The canonical export model. `schema.toSchemaModel().toJsonSchema()` equals `schema.toJsonSchema()`. Adapters for non-JSON targets translate it instead of walking `AckSchema` subclasses.
+- `EnumSchema<T>`: Maps enum `.name` strings to typed enum values. `encode` maps them back.
+- `AnyOfSchema`: A union that matches one of several schemas.
+- `DiscriminatedObjectSchema`: A discriminated union. `effectiveBranch(String discriminatorValue)` returns the branch schema with the discriminator injected as an exact literal.
+- `AnySchema`: Accepts any non-null JSON-safe value. Parsing returns a detached, unmodifiable snapshot.
+- `MapSchema<ValueBoundary, ValueRuntime>`: An object with arbitrary string keys. It exports as `{"type": "object", "additionalProperties": <value schema>}`. Errors report the value's key path.
+- `CodecSchema<Boundary, Runtime>`: Decodes boundary values and encodes runtime values. See [Codecs](../core-concepts/codecs.mdx).
+- `DefaultSchema<Boundary, Runtime>`: Wraps a schema with a default value.
+- `BoundarySchema`: A wire view of an object schema, created by `Ack.preserveBoundary`.
+- `JsonMaybe<T>`: A sealed class for class-first models that tells an omitted property (`JsonAbsent`) from a present one (`JsonValue`, including `null`). It has `absent()`, `value(T?)` and `nullValue()` constructors and the getters `isAbsent`, `isPresent` and `valueOrNull`. See [Model Code Generation](../core-concepts/typesafe-schemas.mdx).
 
-See also [Schema Types](../core-concepts/schemas.mdx) for detailed usage examples.
+## `StringSchema` constraints
 
-## `StringSchema`
+See [String constraints](../core-concepts/validation.mdx#string-constraints). String lengths count Unicode code points.
 
-Schema for validating strings. See [String Validation](../core-concepts/validation.mdx#string-constraints).
+| Method | Rule |
+|---|---|
+| `minLength(int)`, `maxLength(int)`, `length(int)` | Minimum, maximum or exact length |
+| `notEmpty()` | At least one character (same as `minLength(1)`) |
+| `matches(String pattern, {example, message})` | Regex match. Patterns are not anchored; use `^...$` for the full value |
+| `contains(String)`, `startsWith(String)`, `endsWith(String)` | Literal substring, prefix or suffix |
+| `email()`, `uuid()` | Email or UUID format |
+| `uri()` | Absolute URI with a scheme and host |
+| `ip({int? version})`, `ipv4()`, `ipv6()` | IP address |
+| `date()` | ISO 8601 date (`YYYY-MM-DD`) |
+| `datetime()` | ISO 8601 datetime. Announced RFC leap seconds are accepted and kept as strings |
+| `time()` | Time as `HH:MM:SS` |
+| `trim()`, `toLowerCase()`, `toUpperCase()` | Normalizers that change the parsed value |
 
-### Length Constraints
+## Number constraints
 
-- `minLength(int min)`: Minimum string length
-- `maxLength(int max)`: Maximum string length
-- `length(int exact)`: Exact string length
-- `notEmpty()`: String must not be empty (equivalent to `minLength(1)`)
+`IntegerSchema`, `DoubleSchema` and `NumberSchema` share these methods. The parameter type is `int`, `double` or `num` to match the schema. See [Number constraints](../core-concepts/validation.mdx#number-constraints).
 
-### Pattern Matching
-
-- `matches(String pattern, {String? example, String? message})`: Must match a regex pattern. Patterns are not automatically anchored — use `^...$` for full-string matching. See [String validation](../core-concepts/validation.mdx#string-constraints) for details.
-- `contains(String substring, {String? example, String? message})`: Must contain the literal substring.
-- `startsWith(String value)`: Must start with `value`.
-- `endsWith(String value)`: Must end with `value`.
-
-### Format Validation
-
-- `email()`: Must be valid email format
-- `uri()`: Must be a valid absolute URI with a scheme and host
-- `uuid()`: Must be valid UUID format
-- `ip({int? version})`: Must be valid IP address (version 4 or 6)
-- `ipv4()`: Must be valid IPv4 address
-- `ipv6()`: Must be valid IPv6 address
-
-### Date and Time
-
-- `date()`: Must be valid ISO 8601 date (YYYY-MM-DD)
-- `datetime()`: Must be a valid ISO 8601 datetime; announced RFC leap seconds
-  are accepted and preserved as strings
-- `time()`: Must be valid time format (HH:MM:SS)
-
-### Transformations
-
-- `trim()`: Removes leading and trailing whitespace
-- `toLowerCase()`: Converts to lowercase
-- `toUpperCase()`: Converts to uppercase
-
-## `IntegerSchema` / `DoubleSchema` / `NumberSchema` (Number Schemas)
-
-Schemas for validating numeric values. `IntegerSchema` accepts finite `num`
-values with no fractional part when conversion to `int` is lossless.
-`DoubleSchema` accepts finite `num` values when conversion to `double` is
-lossless. `NumberSchema` accepts finite `num` values without changing their
-runtime representation. See
-[Number Validation](../core-concepts/validation.mdx#number-constraints).
-
-Each method's parameter type matches the schema's runtime type: `int` for `IntegerSchema`, `double` for `DoubleSchema`, and `num` for `NumberSchema`.
-
-- `min(N limit)`: Minimum value (inclusive)
-- `max(N limit)`: Maximum value (inclusive)
-- `greaterThan(N limit)`: Must be greater than limit (exclusive)
-- `lessThan(N limit)`: Must be less than limit (exclusive)
-- `positive()`: Must be greater than 0
-- `negative()`: Must be less than 0
-- `multipleOf(N factor)`: Must be a multiple of the factor
-- `finite()`: Must be finite (`DoubleSchema` and `NumberSchema`; already the default)
-- `safe()`: Must be within safe integer range (`IntegerSchema` only)
+| Method | Rule |
+|---|---|
+| `min(limit)`, `max(limit)` | Inclusive bounds |
+| `greaterThan(limit)`, `lessThan(limit)` | Exclusive bounds |
+| `positive()`, `negative()` | Greater than or less than 0 |
+| `multipleOf(factor)` | Multiple of `factor` |
+| `finite()` | Finite value (`DoubleSchema` and `NumberSchema`; already the default) |
+| `safe()` | Within the safe integer range (`IntegerSchema` only) |
 
 ## `BooleanSchema`
 
-Schema for validating booleans. Validates `true` and `false` values strictly — non-boolean inputs are rejected. For boundary types that arrive as strings (e.g. `"true"`/`"false"`), use a `transform` or `codec` to convert before validation.
+Accepts only `true` and `false`. For string input such as `"true"`, use a `codec` to convert first.
 
-## `ListSchema<T>`
+## `ListSchema<T>` constraints
 
-Schema for validating arrays. See [List Validation](../core-concepts/validation.mdx#list-constraints).
+See [List constraints](../core-concepts/validation.mdx#list-constraints).
 
-- `minItems(int min)`: Minimum number of items
-- `maxItems(int max)`: Maximum number of items
-- `length(int exact)`: Exact number of items
-- `notEmpty()`: List must have at least one item
-- `unique()`: All items must be unique
+| Method | Rule |
+|---|---|
+| `minItems(int)`, `maxItems(int)`, `length(int)` | Minimum, maximum or exact item count |
+| `notEmpty()` | At least one item |
+| `unique()` | No duplicate items |
 
-## `ObjectSchema`
+## `ObjectSchema` methods
 
-Schema for validating objects (maps). See [Object Validation](../core-concepts/schemas.mdx#object).
+See [Object schemas](../core-concepts/schemas.mdx#object).
 
-- Constructed using `Ack.object(Map<String, AckSchema> properties, {bool additionalProperties = false})`.
-- Use `.pick(List<String> keys)` to create schema with only specified properties.
-- Use `.omit(List<String> keys)` to create schema excluding specified properties.
-- Use `.extend(Map<String, AckSchema> newProperties)` to add more properties.
-- Use `.partial()` to make all properties optional.
-- Use `.strict()` to disallow additional properties.
-- Use `.passthrough()` to allow and preserve additional properties not defined
-  in the schema.
-- Use `.merge(ObjectSchema other)` to combine with another object schema.
+- `pick(List<String> keys)`: Returns a schema with only the listed properties.
+- `omit(List<String> keys)`: Returns a schema without the listed properties.
+- `extend(Map<String, AckSchema> newProperties)`: Returns a schema with more properties.
+- `merge(ObjectSchema other)`: Returns a schema that combines both property sets.
+- `partial()`: Returns a schema with every property optional.
+- `strict()`: Returns a schema that rejects additional properties.
+- `passthrough()`: Returns a schema that allows and keeps additional properties.
 
-## `deepUnmodifiableJsonMap(JsonMap value)`
+## Results and errors
 
-Creates a detached, recursively unmodifiable snapshot of nested maps, lists,
-and sets. It does not validate JSON shape or values. Use it in hand-written
-constructors that store dynamic JSON maps and need stable equality and hashes.
-## `SchemaResult<T>`
+See [Error Handling](../core-concepts/error-handling.mdx).
 
-Object returned by `safeParse()`. See [Error Handling](../core-concepts/error-handling.mdx).
-
-- `bool isOk`: `true` if validation succeeded.
-- `bool isFail`: `true` if validation failed.
-- `T? getOrThrow()`: Returns the validated value (which can be `null` for a nullable schema), or throws `AckException` on failure.
-- `T? getOrNull()`: Returns the validated value, or `null` on failure.
-- `SchemaError getError()`: Returns the validation error; only valid when `isFail` is `true`.
-- `T? getOrElse(T? Function() orElse)`: Returns the validated value, or calls `orElse` on failure.
-- `SchemaResult<R> map<R>(R Function(T?) transform)`: Maps the successful value to a new result type; propagates failures unchanged.
-- `R match<R>({required R Function(T?) onOk, required R Function(SchemaError) onFail})`: Pattern-matches on success or failure.
-- `void ifOk(void Function(T?) action)`: Executes `action` only when the result is successful.
-- `void ifFail(void Function(SchemaError) action)`: Executes `action` only when the result is a failure.
-
-## `SchemaError` (and subclasses)
-
-Represents a validation failure. See [Error handling](../core-concepts/error-handling.mdx).
-
-- `String message`: Human-readable error message.
-- `SchemaContext context`: Context about where the error occurred.
-
-**Subclasses:**
+- `SchemaResult<T>`: The result of `safeParse`, either `Ok` or `Fail`. Members: `isOk`, `isFail`, `getOrThrow()`, `getOrNull()`, `getOrElse()`, `getError()`, `map()`, `match()`, `ifOk()` and `ifFail()`.
+- `SchemaError`: The base of all failures. Its members are described in [Understanding SchemaError](../core-concepts/error-handling.mdx#understanding-schemaerror).
 - `TypeMismatchError`: The input has the wrong Dart runtime type.
-- `SchemaConstraintsError`: One or more constraint violations.
-- `SchemaNestedError`: Validation failures in nested objects or arrays.
-- `SchemaValidationError`: Custom refinement failures.
-- `SchemaTransformError`: Decode/transform callback failures.
-- `SchemaEncodeError`: Encode-path failures (non-nullable null, one-way transform, encoder threw, etc.).
+- `SchemaConstraintsError`: One or more constraints failed.
+- `SchemaNestedError`: Failures inside nested objects or arrays.
+- `SchemaValidationError`: A refinement failed. `JsonSchemaValidationError` is the subclass for a failed imported JSON Schema keyword; its `keyword` names the keyword, and `documentUri` and `pointer` locate it.
+- `SchemaTransformError`: A decode or transform callback failed.
+- `SchemaEncodeError`: Encoding failed, for example for a one-way transform.
+- `AckException`: Thrown by `parse` and `getOrThrow`. Its `errors` list holds the `SchemaError` values. See [Error types](../core-concepts/error-handling.mdx#error-types).
+- `JsonSchemaImportException`: Thrown when an import cannot complete safely. Its `diagnostics` list holds every reported issue.
+- `JsonSchemaImportDiagnostic`: Describes one import issue through `code`, `documentUri`, `pointer`, `keyword` and `message`.
 
-## `Constraint<T>`
+## Constraints and `Validator`
 
-Base class for custom validation rules. See [Custom validation](../guides/custom-validation.mdx).
+See [Custom Validation](../guides/custom-validation.mdx#creating-a-value-constraint).
 
-- `String constraintKey`: Unique identifier for the constraint. Built-in identifiers use snake_case.
-- `String description`: Human-readable description.
-- `Map<String, Object?> toMap()`: Serializes the constraint for debugging.
+- `Constraint<T>`: The base class of validation rules. `constraintKey` is a unique snake_case identifier, `description` is readable text, and `toMap()` serializes the constraint for debugging.
+- `Validator<T>`: A mixin for constraints that validate values. `isValid(T)` checks a value, `buildMessage(T)` builds the failure message and `validate(T)` returns a `ConstraintError?`.
 
-## `Validator<T>` (mixin)
+## Annotations
 
-Validation behavior mixin used with `Constraint<T>`.
+`package:ack/ack.dart` exports these annotations for code generation.
 
-- `bool isValid(T value)`: Returns `true` when the value passes validation.
-- `String buildMessage(T value)`: Builds the validation failure message.
-- `ConstraintError? validate(T value)`: Validates a value and returns an error if invalid.
+- `@Schemable()`: On a top-level schema it generates a model. On a class it generates a schema. On a `library;` directive, `@Schemable(schemas: [...])` registers shared custom schemas.
+- `@AckKey(name)`: Sets a field's wire name.
+- Presence: `@IsRequired`, `@IsOptional`, `@IsNotNull`.
+- Numbers: `@HasMin`, `@HasMax`, `@IsMultipleOf`, `@IsPositive`, `@IsNegative`.
+- Strings: `@HasMinLength`, `@HasMaxLength`, `@HasMatch`, `@IsEmail`, `@IsNotEmpty`, `@IsUri`, `@IsUuid`, `@IsDate`, `@IsDateTime`, `@IsIp`.
+- Collections: `@IsNotEmpty`, `@HasMinItems`, `@HasMaxItems`, `@HasUniqueItems`.
+- `AckCaseStyle` and `AckUnknownPropertyPolicy`: Enums for the `caseStyle` and `unknownProperties` options of `@Schemable()`.
 
-## Additional schema types
+`AckSchema` is the runtime schema type. There is no `@AckSchema()` annotation.
 
-Ack ships with a broad set of schema factories beyond what is listed here.
-See [Schema types](../core-concepts/schemas.mdx) for the full catalogue,
-including `Ack.date()`, `Ack.literal()`, and list/object combinators.
+## Generator API
 
-### `Ack.discriminated(...)`
+Run `dart run build_runner build` after you add a `part` directive. The `ack_generator` package provides these builders.
 
-Schema for polymorphic validation based on a string discriminator property.
+| Target | Generates | Guide |
+|---|---|---|
+| `@Schemable()` on a top-level schema | An immutable model class backed by the schema | [Schema-first models](../core-concepts/typesafe-schemas.mdx) |
+| `@Schemable()` on a class | A `<ClassName>Schema` facade and the `_$ClassAck` mixin (`toJson`, `copyWith`, equality) | [Class-first models](../core-concepts/typesafe-schemas.mdx) |
+| Sealed class with `@Schemable(discriminatorKey: ...)` | A discriminated union of its same-library branches | [Model Code Generation](../core-concepts/typesafe-schemas.mdx) |
+| `lib/**/*.schema.json` with `ack_generator:ack_json_schema` | `<name>.schema.dart`, compiled into typed models | [Generating Dart models from `.schema.json` files](../guides/json-schema-integration.mdx#generating-dart-models-from-schemajson-files) |
 
-- Branch schemas normally omit the discriminator field.
-- The boundary payload must still contain the discriminator key.
-- If a branch schema includes the discriminator field, it must be
-  `Ack.literal(...)` matching the branch key or `Ack.enumString(...)`
-  containing it. Broad, transformed, refined, or otherwise restrictive
-  discriminator fields are rejected.
-- Exported and generated schemas expose each branch discriminator as an exact
-  literal.
-- Generated subtype `parse()` and `safeParse()` methods validate through the
-  union's effective branch.
+### `generateAckSchemaLibrary`
 
-### `Ack.lazy(...)`
+`package:ack_generator/ack_generator.dart` exposes the function behind the `.schema.json` builder. It returns an `AckJsonSchemaLibrary` with `source`, `effectiveDocument` and `widenedPointers`. All parameters are named. Set format assertion with `AckJsonSchemaLibraryOptions(assertFormats: true)`.
 
-Schema reference for recursive object graphs.
-
-- Created using `Ack.lazy<Boundary, Runtime>(name, builder)`. `maxDepth`
-  defaults to `100` and must be at least `1`; pass it explicitly only to
-  override the default.
-- The builder is resolved once and memoized.
-- Exceeding `maxDepth` returns a validation failure during parsing, runtime
-  validation, or encoding.
-- `toJsonSchema()` and `toSchemaModel()` export Draft-7 `definitions` / `$ref`
-  entries using the lazy `name`. The runtime-only depth limit cannot be
-  represented by `$ref`, so exported schema models warn that it was omitted.
-- Bare or wrapped lazy schemas cannot be used as discriminated-union branches
-  because the branch discriminator must be analyzable at construction time.
-
-## Code generation annotations
-
-Use the [`ack_generator`](https://pub.dev/packages/ack_generator) builders in
-either direction with one annotation, `@Schemable()`: on a top-level schema it
-generates a model, on a class it generates a schema, and on a `library;`
-directive it registers shared custom schemas via `@Schemable(schemas: [...])`.
-`package:ack/ack.dart` exports `@Schemable`, `@AckKey`, and the `Is…`/`Has…`
-rule annotations.
-`AckSchema` is the runtime schema type; there is no `@AckSchema()` annotation.
-After adding a `part '<file>.g.dart';` directive, run:
-
-```bash
-dart run build_runner build
+```dart compile=generator-signature
+AckJsonSchemaLibrary generateAckSchemaLibrary({
+  required Object? document,
+  required Uri documentUri,
+  required String partStem,
+  AckJsonSchemaLibraryOptions options = const AckJsonSchemaLibraryOptions(),
+  Map<Uri, Object> documents = const {},
+  bool includeParts = true,
+  Version? languageVersion,
+})
 ```
 
-### `@Schemable()` on a top-level schema
-
-**Target**: Schema variables and getters
-
-**Generates**: An immutable model class backed by the existing schema
-
-Annotate a top-level schema variable or getter. The schema stays in your source file and remains responsible for validation and codecs.
-
-**Supported schema types:**
-- `Ack.object({...})` → immutable object models
-- Primitives: `Ack.string()`, `Ack.integer()`, `Ack.double()`, `Ack.boolean()`
-- Collections: `Ack.list(...)`, `Ack.map(...)` fields, and codec-backed sets
-  and maps
-- JSON values: `Ack.any()` fields as `Object` / `Object?`
-- Enums: `Ack.literal()`, `Ack.enumString()`, `Ack.enumValues()`
-- Discriminated unions: `Ack.discriminated(...)`
-
-**Unsupported:** nullable roots, one-way transforms, `Ack.any()` and
-`Ack.map()` roots, `Ack.anyOf()`, bare `Ack.instance<T>()`, and anonymous
-inline objects
-
-`name` sets the exact model class name; the class-only options are rejected
-here. For `Ack.discriminated(...)` constraints, see
-[Model Code Generation](../core-concepts/typesafe-schemas.mdx#schema-first-unions).
-
-**Example:**
-```dart compile=reference-user
-import 'package:ack/ack.dart';
-
-part 'user.g.dart';
-
-@Schemable()
-final userSchema = Ack.object({
-  'name': Ack.string(),
-  'email': Ack.string().email(),
-});
-
-// Generated:
-// - final class User { ... }
-// - The schema variable remains unchanged
-
-// Usage:
-final user = User.parse({'name': 'Alice', 'email': 'alice@example.com'});
-print(user.name);  // Type-safe String access
-print(user.email); // Type-safe String access
-print(user.toJson());
-```
-
-### `@Schemable()` on a class
-
-Concrete models and union branches must be `final class` declarations with
-final stored fields. Annotated sealed union bases remain supported. Parsed
-collections and captured extras are recursively unmodifiable; hand-written
-constructors remain responsible for defensively copying direct inputs.
-
-**Target**: Public, constructable classes
-
-**Generates**: A public `<ClassName>Schema` facade backed by a private typed
-codec (`_<className>Schema`) and a `wireSchema` that validates like it but
-returns the JSON map, plus the `_$ClassAck` mixin for `toJson`, `safeToJson`,
-`copyWith`, and deep collection-aware `==` / `hashCode` / `toString`
-
-Ack infers schema fields from constructor-backed fields (including Dart 3.13+
-primary constructors). Required parameters, nullable types, optional parameters,
-`JsonMaybe<T>`, and constructor defaults determine field presence. Use
-`caseStyle` for model-wide JSON naming and `@AckKey(...)` on the field
-or primary constructor parameter for a wire-name override. Instantiable models
-and implicit union branches must apply the generated mixin. In `copyWith`,
-omission keeps the current value and explicit `null` clears a nullable field.
-`copyWith` returns a typed interface, so a wrongly typed argument is a
-compile-time error.
-
-**Inferred field types:** strings, booleans, numeric types, `DateTime`, `Uri`,
-`Duration`, enums, `JsonMaybe<T>`, nested lists, sets, and string-keyed maps
-
-**Rule annotations (from `package:ack/ack.dart`):**
-
-- presence & nullability: `@IsRequired`, `@IsOptional`, `@IsNotNull`
-- numeric: `@HasMin`, `@HasMax`, `@IsMultipleOf`, `@IsPositive`, `@IsNegative`
-- strings: `@HasMinLength`, `@HasMaxLength`, `@HasMatch`, `@IsEmail`, `@IsNotEmpty`
-- string formats: `@IsUri`, `@IsUuid`, `@IsDate`, `@IsDateTime`, `@IsIp` (`version: 4` or `6` for one family)
-- collections: `@IsNotEmpty`, `@HasMinItems`, `@HasMaxItems`, `@HasUniqueItems`
-
-
-**Custom schemas:** a field of custom type `T` resolves through:
-1. `@Schemable(schemas: [...])` on the class, union base, `library;` directive, or an imported `library;` directive;
-2. a static `T.schema` / `T.schema<A>(...)` on the type;
-3. a unique top-level `AckSchema<Boundary, T>` variable, getter, or zero-argument function in the current library.
-
-A sealed base annotated with `@Schemable(discriminatorKey: ...)` generates a discriminated union from its
-same-library concrete branches. Unknown properties use
-`unknownProperties: AckUnknownPropertyPolicy.<policy>` (`reject` by default).
-Raw `Ack.object(..., additionalProperties: true)` schemas preserve extras.
-Class projection is a later step: `discard` is only for tolerant, read-only
-consumers, while models that round-trip unknown keys must use `capture` and may
-select the target map with `captureField`.
-
-```dart compile=reference-account
-import 'package:ack/ack.dart';
-
-part 'account.g.dart';
-
-@Schemable(caseStyle: AckCaseStyle.snake)
-final class const Account({
-  @HasMinLength(2) required final String displayName,
-  final String role = 'member',
-}) with _$AccountAck {
-  static final schema = AccountSchema.schema;
-  static final fromJson = AccountSchema.fromJson;
-}
-
-final account = Account.schema.parse({'display_name': 'Ada'})!;
-print(account.toJson());
-print(Account.schema.toJsonSchema());
-```
-
-The facade exposes `schema`, `wireSchema`, `parse`, `safeParse`, `fromJson`,
-`encode`, `safeEncode`, `toJsonSchema`, and `toSchemaModel`.
-`static final schema = AccountSchema.schema;` attaches the facade's codec to
-`Account.schema`. The backing codec variable is library-private and no public
-lower-camel alias is generated. Set `schemaName: 'WireAccountSchema'` to choose the exact facade
-class name.
-
-Nested class-first fields compose through `AddressSchema.schema` (or
-`Address.schema` when declared on `Address`). Imports with combinators can
-expose just `show Address` when `Address.schema` is declared, or
-`show Address, AddressSchema` otherwise. A schema-first `@Schemable()`
-declaration may also compose the facade explicitly, and class-first models can
-use schema-first generated model types on a clean build.
-
-A class-first `@Schemable()` cannot share a class with `@JsonSerializable()`,
-and `name` is rejected on a class. Class-first value roots, automatic recursive
-graphs, and undiscriminated `anyOf` shapes
-are unsupported; use a schema-first `@Schemable()` schema and named `Ack.lazy` for those
-cases. See
-[Model Code Generation](../core-concepts/typesafe-schemas.mdx) for the complete
-tutorial and comparison.
-
-### `EnumSchema<T>`
-
-Schema for mapping enum `.name` strings at the boundary to typed enum values at
-runtime. Created using `Ack.enumValues(List<T> values)` where `T extends Enum`;
-`encode` and `safeEncode` map typed enum values back to their names.
-
-### `AnyOfSchema`
-
-Schema for union types; the value must match one of several schemas. Created using `Ack.anyOf(List<AckSchema> schemas)`.
-
-### `DiscriminatedObjectSchema`
-
-Schema for polymorphic validation based on a discriminator field.
-
-- Created using `Ack.discriminated<T extends Object>(...)` with
-  `discriminatorKey` and `schemas`.
-- `effectiveBranch(String discriminatorValue)`: Returns the branch schema with
-  the discriminator injected as the exact branch literal. Generated subtypes use
-  this to validate a specific branch.
-
-### `AckSchemaModel`
-
-Canonical export model for Ack schemas.
-
-- Created by `schema.toSchemaModel()` (preserving imported Draft 2020-12 resources by default) or `schema.toSchemaModelDraft7()` (lowering imported schemas to Draft-7 `definitions` / `$ref`).
-- Represents the boundary/export shape, JSON-compatible defaults, discriminator metadata, target-independent constraints, and export warnings.
-- `schema.toSchemaModel().toJsonSchema()` returns the same JSON Schema map as `schema.toJsonSchema()` (and `schema.toSchemaModelDraft7().toJsonSchema()` matches `schema.toJsonSchemaDraft7()`).
-- Adapters that need a JSON map should call `schema.toJsonSchema()`; adapters for non-JSON targets should convert from `AckSchemaModel` rather than traversing `AckSchema` subclasses directly.
-
-### `AnySchema`
-
-Accepts any non-null JSON-safe value without further validation.
-
-- Created by `Ack.any()`.
-- Useful for dynamic payloads or pass-through metadata.
-- Parsing returns a detached, recursively unmodifiable snapshot of the input;
-  encoding returns the runtime value unchanged after validating it.
-
-### `MapSchema<ValueBoundary, ValueRuntime>`
-
-Schema for a JSON object with arbitrary string keys whose values all match
-`valueSchema`.
-
-- Created by `Ack.map(valueSchema)`.
-- Boundary and runtime types are `Map<String, ValueBoundary?>` and
-  `Map<String, ValueRuntime?>`. Nullability is a runtime flag in Ack, so the
-  static value type is nullable; a value is `null` only when `valueSchema` is
-  nullable.
-- Parse runs `valueSchema` on every value and encode on every non-null value,
-  including codecs; errors report the value's key path.
-- Exported to JSON Schema as
-  `{"type": "object", "additionalProperties": <value schema>}`.
-
-### `CodecSchema<Boundary, Runtime>`
-
-Schema that decodes boundary values into runtime values and encodes runtime
-values back to the boundary representation. Use `encode` / `safeEncode` for the
-reverse direction. See [Codecs](../core-concepts/codecs.mdx).
-
-- `schema.transform<R>(R Function(Runtime) transformer)`: one-way transform
-  (parse only; `encode` fails with a one-way error).
-- `schema.codec<R>({required R Function(Runtime) decode, required Runtime Function(R) encode, AckSchema<dynamic, R>? output})`:
-  bidirectional codec; the optional `output` schema validates the runtime value.
-- `Ack.codec<Boundary, InputRuntime, Runtime>({required input, required decode, required encode, output})`:
-  builds a codec from an `input` schema.
-
-**Built-in codecs:**
-
-- `Ack.date()` → `CodecSchema<String, DateTime>` (ISO `YYYY-MM-DD` ↔ local `DateTime(year, month, day)`)
-- `Ack.datetime()` → `CodecSchema<String, DateTime>` (ISO 8601 ↔ UTC
-  `DateTime`; leap-second strings are rejected because Dart cannot represent
-  them)
-- `Ack.uri()` → `CodecSchema<String, Uri>` (absolute URI string ↔ `Uri`)
-- `Ack.duration()` → `CodecSchema<int, Duration>` (milliseconds ↔ `Duration`)
-
-### Optional schemas and `JsonMaybe<T>`
-
-Every schema can be marked optional via the `optional({bool value = true})` fluent API.
-
-- `schema.optional()` sets `isOptional` to `true` without wrapping the schema.
-- `schema.optional(value: false)` clears the optional flag.
-- Optional affects object-field presence only; combine with `.nullable()` to also allow explicit `null`.
-
-In class-first `@Schemable()` models, use `sealed class JsonMaybe<T>` (`JsonAbsent<T>`, `JsonValue<T>`) when you need to distinguish an omitted JSON property from an explicit `null` on both `parse` and `toJson`:
-
-- `const JsonMaybe<T>.absent()` (`JsonAbsent<T>`) — key omitted from JSON.
-- `const JsonMaybe<T>.value(T? value)` (`JsonValue<T>`) — key present in JSON (with non-null or `null` value).
-- `const JsonMaybe<T>.nullValue()` — shorthand for `JsonValue<T>(null)`.
-- `maybe.isAbsent`, `maybe.isPresent`, `maybe.valueOrNull`.
-
-### `.schema.json` code generation (`ack_generator:ack_json_schema`)
-
-- **Builder (`build.yaml`)**: Enable `ack_generator:ack_json_schema` on `lib/**/*.schema.json` to emit `<name>.schema.dart` (with `part '<name>.schema.g.dart';`), which `ack_generator:ack_generator` compiles into typed `@Schemable()` models or validated value models.
-- **Programmatic API (`package:ack_generator/ack_generator.dart`)**:
-  `generateAckSchemaLibrary` returns an `AckJsonSchemaLibrary` containing
-  `source`, `effectiveDocument`, and `widenedPointers`. All parameters are named:
-
-  ```dart compile=generator-signature
-  AckJsonSchemaLibrary generateAckSchemaLibrary({
-    required Object? document,
-    required Uri documentUri,
-    required String partStem,
-    AckJsonSchemaLibraryOptions options = const AckJsonSchemaLibraryOptions(),
-    Map<Uri, Object> documents = const {},
-    bool includeParts = true,
-    Version? languageVersion,
-  })
-  ```
-
-  Set format assertion through `AckJsonSchemaLibraryOptions(assertFormats: true)`.
-
-*See the [Schema types](../core-concepts/schemas.mdx) and [What's New & Migration Guide](../getting-started/migration-guide.mdx) for detailed usage and migration tables.*
+For migration tables, see the [Migration Guide](../getting-started/migration-guide.mdx).
