@@ -1,4 +1,4 @@
-## Unreleased
+## 2.0.0-beta.4
 
 * Document the stable URI, list, string length, date codec, constraint error,
   and JSON Schema export behavior in the guides and agent skills.

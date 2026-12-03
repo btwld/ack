@@ -9,7 +9,7 @@ Ack is a schema validation library for Dart and Flutter. Ack is short for "ackno
 ## Install
 
 ```bash
-dart pub add ack:^2.0.0-beta.3
+dart pub add ack:^2.0.0-beta.4
 ```
 
 ## Example

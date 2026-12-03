@@ -1,6 +1,6 @@
 name: ack_generator
 description: Generates immutable models from Ack schemas and validated schemas from Dart classes
-version: 2.0.0-beta.3
+version: 2.0.0-beta.4
 repository: https://github.com/btwld/ack
 issue_tracker: https://github.com/btwld/ack/issues
 resolution: workspace
@@ -16,7 +16,7 @@ environment:
 
 dependencies:
   # Ack packages (versions are overridden locally by Melos)
-  ack: ^2.0.0-beta.3
+  ack: ^2.0.0-beta.4
   # Core code generation dependencies
   analyzer: '>=13.3.0 <15.0.0'
   build: '>=4.0.0 <6.0.0'

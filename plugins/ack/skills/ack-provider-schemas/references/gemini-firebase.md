@@ -1,6 +1,6 @@
 # Gemini structured output via Firebase AI (ack_firebase_ai)
 
-Source: [Firebase AI adapter README](https://github.com/btwld/ack/blob/v2.0.0-beta.3/packages/ack_firebase_ai/README.md). Flutter only; replace `<constraint>` with the matching 2.x constraint from [the Ack version check](../../using-ack/SKILL.md#1-check-the-installed-version-first).
+Source: [Firebase AI adapter README](https://github.com/btwld/ack/blob/v2.0.0-beta.4/packages/ack_firebase_ai/README.md). Flutter only; replace `<constraint>` with the matching 2.x constraint from [the Ack version check](../../using-ack/SKILL.md#1-check-the-installed-version-first).
 
 ```bash
 flutter pub add 'ack:<constraint>' 'ack_firebase_ai:<constraint>' firebase_ai firebase_core http

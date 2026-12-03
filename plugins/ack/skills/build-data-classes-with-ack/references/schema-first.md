@@ -1,6 +1,6 @@
 # Schema-first models and .schema.json codegen
 
-Owning docs: [Type-safe schemas](https://github.com/btwld/ack/blob/v2.0.0-beta.3/docs/core-concepts/typesafe-schemas.mdx) and the [generator README](https://github.com/btwld/ack/blob/v2.0.0-beta.3/packages/ack_generator/README.md).
+Owning docs: [Type-safe schemas](https://github.com/btwld/ack/blob/v2.0.0-beta.4/docs/core-concepts/typesafe-schemas.mdx) and the [generator README](https://github.com/btwld/ack/blob/v2.0.0-beta.4/packages/ack_generator/README.md).
 
 ## @Schemable on a top-level schema
 

@@ -13,7 +13,7 @@ When keeping build_runner 2.16, use a compatible Analyzer 13.x release from
 ## Installation
 
 ```sh
-dart pub add ack:^2.0.0-beta.3 dev:ack_generator:^2.0.0-beta.3 dev:build_runner
+dart pub add ack:^2.0.0-beta.4 dev:ack_generator:^2.0.0-beta.4 dev:build_runner
 ```
 
 ## Schema-first
