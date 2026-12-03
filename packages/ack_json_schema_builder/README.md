@@ -8,12 +8,12 @@ Adapter between [Ack](https://pub.dev/packages/ack) schemas and [`json_schema_bu
 
 ```yaml
 dependencies:
-  ack: ^2.0.0-beta.2
-  ack_json_schema_builder: ^2.0.0-beta.3
+  ack: ^2.0.0-beta.4
+  ack_json_schema_builder: ^2.0.0-beta.4
   json_schema_builder: ^0.1.3
 ```
 
-This package needs `ack: ^2.0.0-beta.2` and `json_schema_builder: ^0.1.3`. Report [compatibility issues](https://github.com/btwld/ack/issues).
+This package needs `ack: ^2.0.0-beta.4` and `json_schema_builder: ^0.1.3`. Report [compatibility issues](https://github.com/btwld/ack/issues).
 
 ## Usage
 

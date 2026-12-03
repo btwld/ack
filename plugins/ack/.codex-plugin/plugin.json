@@ -1,6 +1,6 @@
 {
   "name": "ack",
-  "version": "2.0.0-beta.3",
+  "version": "2.0.0-beta.4",
   "description": "Agent skills for Ack 2.0, the Dart schema validation library: runtime schemas, @Schemable data classes, and schemas for MCP and Gemini.",
   "author": {
     "name": "Ack contributors"

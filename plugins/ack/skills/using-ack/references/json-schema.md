@@ -1,6 +1,6 @@
 # JSON Schema export and import
 
-Owning guide: [JSON Schema integration](https://github.com/btwld/ack/blob/v2.0.0-beta.3/docs/guides/json-schema-integration.mdx).
+Owning guide: [JSON Schema integration](https://github.com/btwld/ack/blob/v2.0.0-beta.4/docs/guides/json-schema-integration.mdx).
 
 ## Export
 

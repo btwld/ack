@@ -1,6 +1,6 @@
 # Migrating Ack 1.x and earlier 2.0 prereleases
 
-Upgrade only after the user confirms the target in [the version check](../SKILL.md#1-check-the-installed-version-first). “Latest” alone does not confirm a prerelease; leave dependencies and source unchanged while you wait for the answer. See the [migration guide](https://github.com/btwld/ack/blob/v2.0.0-beta.3/docs/getting-started/migration-guide.mdx) for every substitution.
+Upgrade only after the user confirms the target in [the version check](../SKILL.md#1-check-the-installed-version-first). “Latest” alone does not confirm a prerelease; leave dependencies and source unchanged while you wait for the answer. See the [migration guide](https://github.com/btwld/ack/blob/v2.0.0-beta.4/docs/getting-started/migration-guide.mdx) for every substitution.
 
 ## Steps
 

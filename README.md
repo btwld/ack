@@ -6,7 +6,7 @@
 [![Documentation](https://img.shields.io/badge/docs-documentation-blue)](https://concepta.dev/ack)
 [![llms.txt](https://img.shields.io/badge/llms.txt-available-8A2BE2)](https://concepta.dev/documentation/ack/reference/llms-txt)
 
-Ack validates data in Dart and Flutter. This branch documents **2.0.0-beta.3**;
+Ack validates data in Dart and Flutter. This branch documents **2.0.0-beta.4**;
 see the [migration guide](docs/getting-started/migration-guide.mdx) for 1.x changes.
 
 ## Start here
@@ -14,7 +14,7 @@ see the [migration guide](docs/getting-started/migration-guide.mdx) for 1.x chan
 Install the version documented on this branch:
 
 ```bash
-dart pub add ack:^2.0.0-beta.3
+dart pub add ack:^2.0.0-beta.4
 ```
 
 ```dart compile=body

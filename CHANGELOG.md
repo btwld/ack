@@ -3,12 +3,19 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
-## Unreleased
+## 2.0.0-beta.4
 
 * **Breaking:** Remove the deprecated beta validation annotation aliases and
   their generic `kind` and `value` getters. Use the Is/Has rule annotations.
-
+* **Breaking:** Finalize the 2.0 public API. Built-in constraint keys are
+  snake_case, `constrain` replaces `withConstraint`, `SchemaError.toString()`
+  prints `path: message` lines, string lengths count code points, and
+  schema-first fields are lowerCamelCase. The migration guide lists every
+  change.
+* Regenerate model parts with `ack` and `ack_generator` at 2.0.0-beta.4.
+  Upgrade the five packages together.
 * Add the Ack skills plugin for Claude, Codex, and Cursor (#264).
+* Include the notes in each package's beta.4 changelog.
 
 ## 2.0.0-beta.3
 

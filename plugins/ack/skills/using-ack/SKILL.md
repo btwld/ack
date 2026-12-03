@@ -7,7 +7,7 @@ description: Ack 2.0 runtime schemas for Dart. Use when validating JSON or maps 
 
 ## 1. Check the installed version first
 
-Use `^2.0.0-beta.3` or any later 2.x constraint. Keep `ack` and the `ack_*` packages you use on the same release. The examples were checked against the release in the [tagged API index](https://github.com/btwld/ack/blob/v2.0.0-beta.3/llms.txt); for a newer install, use the docs and SDK requirements for the installed release. The baseline requires Dart >=3.13 (Flutter >=3.47 for Flutter apps).
+Use `^2.0.0-beta.4` or any later 2.x constraint. Keep `ack` and the `ack_*` packages you use on the same release. The examples were checked against the release in the [tagged API index](https://github.com/btwld/ack/blob/v2.0.0-beta.4/llms.txt); for a newer install, use the docs and SDK requirements for the installed release. The baseline requires Dart >=3.13 (Flutter >=3.47 for Flutter apps).
 
 Run `dart pub deps --style=compact | grep -E '^- ack'` (or read `pubspec.lock`).
 
