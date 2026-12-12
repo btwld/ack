@@ -70,12 +70,15 @@ final class _AckSchemaModelCommon {
     );
   }
 
-  Map<String, Object?> toJson({bool includeDefault = true}) => {
-    if (title != null) 'title': title,
-    if (description != null) 'description': description,
-    if (includeDefault && defaultValue != null) 'default': defaultValue,
-    ...extensions,
-  };
+  Map<String, Object?> toJson() => addTo(<String, Object?>{});
+
+  Map<String, Object?> addTo(Map<String, Object?> json) {
+    if (title != null) json['title'] = title;
+    if (description != null) json['description'] = description;
+    if (defaultValue != null) json['default'] = defaultValue;
+    if (extensions.isNotEmpty) json.addAll(extensions);
+    return json;
+  }
 
   /// User-facing metadata that should be hoisted to the top level when a
   /// schema renders as a nullable wrapper (e.g. `{'description': ..., 'anyOf':
@@ -304,18 +307,19 @@ sealed class AckSchemaModel {
       common = common.copyWith(defaultValue: keywords['default']);
     }
 
-    return _rebuildWithCommon(common)
-        ._withJsonSchemaKeywords(keywords, commonHandled);
+    final model = commonHandled.isEmpty ? this : _rebuildWithCommon(common);
+    return model._withJsonSchemaKeywords(keywords, commonHandled);
   }
 
   AckSchemaModel _withJsonSchemaKeywords(
     Map<String, Object?> keywords,
-    Set<String> commonHandled,
-  ) => _withUnhandledKeywords(keywords, commonHandled);
+    Set<String> handled,
+  ) => _withUnhandledKeywords(keywords, handled);
 
   Map<String, Object?> _finishTypeJson(Map<String, Object?> typeJson) {
     if (!nullable) {
-      return {...typeJson, ..._common.toJson()};
+      // Each renderer owns a fresh map, including when a schema is reused.
+      return _common.addTo(typeJson);
     }
 
     // Hoist user-facing metadata (title, description, default) to the top
@@ -364,11 +368,13 @@ sealed class AckSchemaModel {
     Map<String, Object?> keywords,
     Set<String> handled,
   ) {
-    final unhandled = Map<String, Object?>.fromEntries(
-      keywords.entries.where((entry) => !handled.contains(entry.key)),
-    );
-    if (unhandled.isEmpty) return this;
-    return withExtensions({...extensions, ...unhandled});
+    Map<String, Object?>? merged;
+    for (final entry in keywords.entries) {
+      if (!handled.contains(entry.key)) {
+        (merged ??= {...extensions})[entry.key] = entry.value;
+      }
+    }
+    return merged == null ? this : withExtensions(merged);
   }
 
   @override
@@ -662,9 +668,8 @@ final class AckStringSchemaModel extends AckSchemaModel {
   @override
   AckSchemaModel _withJsonSchemaKeywords(
     Map<String, Object?> keywords,
-    Set<String> commonHandled,
+    Set<String> handled,
   ) {
-    final handled = {...commonHandled};
     var nextFormat = format;
     var nextEnum = enumValues;
     var nextConst = constValue;
@@ -787,9 +792,8 @@ sealed class _AckNumericSchemaModel<T extends num> extends AckSchemaModel {
   @override
   AckSchemaModel _withJsonSchemaKeywords(
     Map<String, Object?> keywords,
-    Set<String> commonHandled,
+    Set<String> handled,
   ) {
-    final handled = {...commonHandled};
     var nextFormat = format;
     var nextConst = constValue;
     var nextMin = minimum;
@@ -975,9 +979,8 @@ final class AckBooleanSchemaModel extends AckSchemaModel {
   @override
   AckSchemaModel _withJsonSchemaKeywords(
     Map<String, Object?> keywords,
-    Set<String> commonHandled,
+    Set<String> handled,
   ) {
-    final handled = {...commonHandled};
     var next = this;
     if (keywords['const'] case final bool value) {
       handled.add('const');
@@ -1036,9 +1039,8 @@ final class AckArraySchemaModel extends AckSchemaModel {
   @override
   AckSchemaModel _withJsonSchemaKeywords(
     Map<String, Object?> keywords,
-    Set<String> commonHandled,
+    Set<String> handled,
   ) {
-    final handled = {...commonHandled};
     var nextMinItems = minItems;
     var nextMaxItems = maxItems;
     var nextUniqueItems = uniqueItems;
@@ -1135,9 +1137,8 @@ final class AckObjectSchemaModel extends AckSchemaModel {
   @override
   AckSchemaModel _withJsonSchemaKeywords(
     Map<String, Object?> keywords,
-    Set<String> commonHandled,
+    Set<String> handled,
   ) {
-    final handled = {...commonHandled};
     var nextMinProperties = minProperties;
     var nextMaxProperties = maxProperties;
     var nextAdditionalProperties = additionalProperties;

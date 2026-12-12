@@ -40,6 +40,32 @@ List<Object?> _keywordValues(Object? exported, String keyword) {
 
 void main() {
   group('AckSchema.toSchemaModel()', () {
+    test('list bounds preserve conflicts with other bounds and items', () {
+      final schema = Ack.list(Ack.integer())
+          .minItems(1)
+          .maxItems(4)
+          .unique()
+          .withConstraint(
+            const _TestJsonSchemaKeywordConstraint<List<int>>({
+              'minItems': 2,
+              'items': {'type': 'string'},
+            }),
+          );
+      expect(schema.toJsonSchema(), {
+        'type': 'array',
+        'items': {'type': 'integer'},
+        'minItems': 1,
+        'maxItems': 4,
+        'uniqueItems': true,
+        'allOf': [
+          {
+            'minItems': 2,
+            'items': {'type': 'string'},
+          },
+        ],
+      });
+    });
+
     test('builds primitive, object, and default metadata directly', () {
       final schema = Ack.object({
         'name': Ack.string().minLength(2).withDefault('Ada'),
