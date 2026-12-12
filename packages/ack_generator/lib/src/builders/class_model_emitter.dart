@@ -350,7 +350,8 @@ ${node.className} $function(Map<String, Object?> $value) {
     }
     final raw = '$value[${dartStringLiteral(field.jsonKey)}]';
     final defaultExpr =
-        parameter.defaultExpression != null &&
+        field.presence != AckSchemaFieldPresence.required &&
+            parameter.defaultExpression != null &&
             parameter.defaultExpression != 'null'
         ? parameter.defaultExpression
         : null;

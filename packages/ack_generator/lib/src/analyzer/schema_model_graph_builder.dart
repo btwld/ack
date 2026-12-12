@@ -83,7 +83,6 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
 
   final Map<Element, _Declaration> _declarationsByElement = {};
   final Map<AckSchemaId, _Declaration> _declarationsById = {};
-  final Map<AckSchemaId, AckSchemaId> _unionOwnerByBranch = {};
 
   Future<AckModelGraph> build(List<Element> annotatedElements) async {
     final resolved = await initInputLibrary();
@@ -265,6 +264,7 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
       id: declaration.id,
       className: declaration.className,
       boundaryType: types.boundary,
+      schemaRuntimeRef: types.runtime,
       runtimeRef: await _runtimeRefForSchema(
         expression,
         path: path,
@@ -327,6 +327,7 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
       id: declaration.id,
       className: declaration.className,
       boundaryType: valueSource.boundaryType,
+      schemaRuntimeRef: valueSource.schemaRuntimeRef,
       runtimeRef: valueSource.runtimeRef,
       description: valueSource.description,
     );
@@ -485,6 +486,13 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
         );
       }
       final value = (element.key as SimpleStringLiteral).value;
+      if (branches.containsKey(value)) {
+        throw InvalidGenerationSource(
+          '$path.$value is a duplicate discriminator value. '
+          'Declare each value once.',
+          element: declaration.element,
+        );
+      }
       final target = _localDeclaration(element.value);
       if (target == null) {
         throw InvalidGenerationSource(
@@ -513,14 +521,21 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
           );
         }
       }
-      final owner = _unionOwnerByBranch[target.id];
-      if (owner != null && owner != declaration.id) {
+      if (branch.unionId == declaration.id) {
+        throw InvalidGenerationSource(
+          '$path.$value reuses ${target.id.declarationName} from '
+          '$path.${branch.discriminatorValue}. Each generated branch has '
+          'one discriminator value.',
+          element: declaration.element,
+          todo: 'Use a separate @Schemable declaration for each value.',
+        );
+      }
+      if (branch.unionId != null) {
         throw InvalidGenerationSource(
           '${target.id.declarationName} belongs to multiple discriminated unions.',
           element: declaration.element,
         );
       }
-      _unionOwnerByBranch[target.id] = declaration.id;
       graph.replace(
         AckObjectModelNode(
           id: branch.id,
@@ -675,17 +690,18 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
           ),
         );
       case 'enumValues':
-        final arguments = argumentExpressions(chain.base!.argumentList);
-        final valuesType = arguments.firstOrNull?.staticType;
-        if (valuesType is InterfaceType &&
-            valuesType.isDartCoreList &&
-            valuesType.typeArguments.length == 1) {
-          return _typeRef(valuesType.typeArguments.single, path, context);
+        // A schema can accept Enum while its list contains only one enum
+        // type. Keep that concrete type on the generated model.
+        final values = argumentExpressions(chain.base!.argumentList)
+            .firstOrNull;
+        final type = values?.staticType;
+        if (type is InterfaceType && type.isDartCoreList) {
+          final item = type.typeArguments.single;
+          if (item is InterfaceType && item.element is EnumElement) {
+            return _typeRef(item, path, context);
+          }
         }
-        throw InvalidGenerationSource(
-          '$path Ack.enumValues(...) enum type is not statically resolvable.',
-          element: context,
-        );
+        return _schemaTypes(expression, path, context).runtime;
       case 'lazy':
         return _lazyType(chain.base!, path, context);
       case 'discriminated':
@@ -1346,9 +1362,10 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
       final declaration = _declarationsById[node.id];
       if (declaration == null) continue;
 
+      final unionId = node is AckObjectModelNode ? node.unionId : null;
       final references = {
         ?ackPrefix,
-        (_unionOwnerByBranch[node.id] ?? node.id).declarationName,
+        (unionId ?? node.id).declarationName,
         if (node is AckObjectModelNode)
           for (final field in node.fields) ..._typeReferences(field.runtimeRef),
       };

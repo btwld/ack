@@ -1,6 +1,8 @@
 import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
+enum _Role { member }
+
 void main() {
   final d = Ack.string().withDefault('x');
   final object = Ack.object({'field': d});
@@ -193,6 +195,63 @@ void main() {
     expect(schema.toJsonSchema(), contains('anyOf'));
   });
 
+  test('reading nested map defaults preserves types without validating', () {
+    var checks = 0;
+    final field = Ack.string().refine((_) {
+      checks++;
+      return true;
+    }, message: 'count');
+    final items = ['a'];
+    final map = Ack.map(Ack.list(field).nullable());
+    final schema = Ack.list(map).withDefault([
+      {'letters': items, 'other': null},
+    ]);
+    items.clear();
+
+    final snapshot = schema.defaultValue.single;
+    expect(snapshot['letters']!.single, 'a');
+    expect(snapshot, containsPair('other', null));
+    expect(snapshot.clear, throwsUnsupportedError);
+    expect(snapshot['letters']!.clear, throwsUnsupportedError);
+    expect(checks, 0);
+    expect(schema.parse(null)!.single, snapshot);
+    expect(checks, 1);
+  });
+
+  test('a lazy map can restore typed defaults without eager resolution', () {
+    var builds = 0;
+    final schema = Ack.lazy('roles', () {
+      builds++;
+      return Ack.map(Ack.enumValues(_Role.values));
+    }).withDefault({'user': _Role.member});
+
+    expect(builds, 0);
+    expect(schema.defaultValue['user'], _Role.member);
+    expect(schema.parse(null), schema.defaultValue);
+    expect(builds, 1);
+  });
+
+  test('an opaque map default reports an unsupported snapshot type', () {
+    final schema = Ack.instance<Map<String, _Role>>().withDefault({
+      'user': _Role.member,
+    });
+    expect(() => schema.defaultValue, throwsUnsupportedError);
+    expect(schema.safeParse(null).isFail, isTrue);
+  });
+
+  test('opaque maps of URI and duration defaults retain their types', () {
+    final home = Uri.parse('https://example.org');
+    final links = Ack.instance<Map<String, Uri>>().withDefault({'home': home});
+    final times = Ack.instance<Map<int, Duration?>>().withDefault({
+      0: Duration.zero,
+      1: null,
+    });
+    expect(links.defaultValue['home'], home);
+    expect(links.parse(null)!.clear, throwsUnsupportedError);
+    expect(times.defaultValue[0], Duration.zero);
+    expect(times.parse(null), containsPair(1, null));
+  });
+
   test('typed map defaults detach the source and later results', () {
     final date = DateTime.utc(2026);
     final source = <String, DateTime>{'a': date};
@@ -247,6 +306,41 @@ void main() {
     schema.defaultValue.clear();
     schema.parse(null)!.clear();
     expect(schema.parse(null), [uri]);
+  });
+
+  test('detaching opaque items retains the types of enclosing collections', () {
+    final uri = Uri.parse('https://example.org');
+    final source = [uri];
+    final row = Ack.map(Ack.instance<List<Uri>>());
+    final map = row.withDefault({'links': source});
+    final nested = Ack.list(row).withDefault([
+      {'links': source},
+    ]);
+    source.clear();
+
+    final first = map.safeParse(null).getOrThrow()!;
+    final rows = nested.safeParse(null).getOrThrow()!;
+    expect(first['links'], [uri]);
+    expect(rows.single['links'], [uri]);
+    first['links']!.clear();
+    rows.single['links']!.clear();
+    expect(map.parse(null)!['links'], [uri]);
+    expect(nested.parse(null)!.single['links'], [uri]);
+    expect(() => first.clear(), throwsUnsupportedError);
+    expect(() => rows.clear(), throwsUnsupportedError);
+  });
+
+  test('reading a typed default detects a cycle through fluent copies', () {
+    var builds = 0;
+    late final LazySchema<Map<String, String?>, Map<String, _Role?>> lazy;
+    lazy = Ack.lazy('roles', () {
+      if (++builds > 2) fail('Repeated the same lazy alias.');
+      return lazy.optional();
+    });
+    final schema = lazy.withDefault({'user': _Role.member});
+
+    expect(() => schema.defaultValue, throwsUnsupportedError);
+    expect(builds, 1);
   });
 
   test('the validated default is cached on first resolution', () {

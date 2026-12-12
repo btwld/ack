@@ -311,6 +311,10 @@ final class _CollectionWalker {
     Map<K, DateTime>() => Map<K, DateTime>.unmodifiable(
       entries.cast<K, DateTime>(),
     ),
+    Map<K, Uri>() => Map<K, Uri>.unmodifiable(entries.cast<K, Uri>()),
+    Map<K, Duration>() => Map<K, Duration>.unmodifiable(
+      entries.cast<K, Duration>(),
+    ),
     Map<K, int?>() => Map<K, int?>.unmodifiable(entries.cast<K, int?>()),
     Map<K, double?>() => Map<K, double?>.unmodifiable(
       entries.cast<K, double?>(),
@@ -322,6 +326,10 @@ final class _CollectionWalker {
     ),
     Map<K, DateTime?>() => Map<K, DateTime?>.unmodifiable(
       entries.cast<K, DateTime?>(),
+    ),
+    Map<K, Uri?>() => Map<K, Uri?>.unmodifiable(entries.cast<K, Uri?>()),
+    Map<K, Duration?>() => Map<K, Duration?>.unmodifiable(
+      entries.cast<K, Duration?>(),
     ),
     _ => Map<K, Object?>.unmodifiable(entries.cast<K, Object?>()),
   };

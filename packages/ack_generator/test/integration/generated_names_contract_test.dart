@@ -213,6 +213,44 @@ final petSchema = Ack.discriminated(
   }
 
   test(
+    'rejects duplicate discriminator values before replacing a branch',
+    () async {
+      await _expectFailure(
+        '''
+$_head
+@Schemable()
+final catSchema = Ack.object({});
+@Schemable()
+final dogSchema = Ack.object({});
+@Schemable()
+final petSchema = Ack.discriminated(
+  discriminatorKey: 'kind', schemas: {'cat': catSchema, 'cat': dogSchema},
+);
+''',
+        ['petSchema.cat', 'duplicate discriminator value'],
+      );
+    },
+  );
+
+  test(
+    'rejects two discriminator values for the same generated branch',
+    () async {
+      await _expectFailure(
+        '''
+$_head
+@Schemable()
+final catSchema = Ack.object({});
+@Schemable()
+final petSchema = Ack.discriminated(
+  discriminatorKey: 'kind', schemas: {'cat': catSchema, 'kitten': catSchema},
+);
+''',
+        ['petSchema.kitten', 'reuses catSchema', 'petSchema.cat'],
+      );
+    },
+  );
+
+  test(
     'rejects duplicate fields before generating duplicate members',
     () async {
       await _expectFailure(

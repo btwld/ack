@@ -490,6 +490,11 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
         discriminatorValue: value,
       );
       branches[value] = branchNode.id;
+      // The union initializes every branch's object schema. Include those
+      // fields in cycle detection even for implicitly annotated branches.
+      if (_dependencies[branch] case final dependencies?) {
+        _dependencies.putIfAbsent(base, () => []).addAll(dependencies);
+      }
       _consumed.add(branch);
     }
 
@@ -733,10 +738,12 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
       final rejectNull = _hasRule(_isNotNullChecker, field, parameter);
 
       final acceptsNull = (dartNullable || isJsonMaybe) && !rejectNull;
+      final defaultIsNull = parameter?.computeConstantValue()?.isNull ?? false;
       final presence = _effectivePresence(
         field,
         parameter: parameter,
         isDiscriminator: isDiscriminator,
+        omitNullDefault: defaultIsNull && !acceptsNull,
         isJsonMaybe: isJsonMaybe,
       );
       var schema = isDiscriminator && discriminatorValue != null
@@ -752,7 +759,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
         presence: presence,
         acceptsNull: acceptsNull,
         defaultCode: defaultExpressions[name],
-        defaultIsNull: parameter?.computeConstantValue()?.isNull ?? false,
+        defaultIsNull: defaultIsNull,
       );
       if (rejectNull) {
         schema = '$schema.nullable(value: false)';
@@ -870,11 +877,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
           effectiveRef,
         );
       }
-      return _applySugar(
-        _resetPresence(futureType.schemaExpression),
-        field,
-        parameter,
-      );
+      return _applySugar(futureType.schemaExpression, field, parameter);
     }
     final type = unwrapJsonMaybeType(field.type);
     if (type is InterfaceType &&
@@ -886,11 +889,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
       final list = _applySugar('${ack('Ack')}.list($item)', field, parameter);
       return _setCodec(list, _typeRef(type, field, allowJsonMaybe: false));
     }
-    return _applySugar(
-      await _schemaForType(type, field, normalizePresence: true),
-      field,
-      parameter,
-    );
+    return _applySugar(await _schemaForType(type, field), field, parameter);
   }
 
   String _setCodec(String listSchema, AckInferRef runtimeRef) {
@@ -899,7 +898,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
       AckNullableTypeRef(:final inner) => inner,
       _ => runtimeRef,
     };
-    final rendered = _schemaRuntimeRef(setType).render(corePrefix: ackPrefix);
+    final rendered = _schemaRuntimeRef(setType).render(ackPrefix: ackPrefix);
     return '$listSchema.unique().codec<$rendered>('
         'decode: (list) => list.toSet(), '
         'encode: (set) => set.toList(growable: false),'
@@ -910,50 +909,44 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     AckNullableTypeRef(:final inner) => AckNullableTypeRef(
       _schemaRuntimeRef(inner),
     ),
-    AckModelTypeRef(:final runtimeRef) => _schemaRuntimeRef(runtimeRef),
+    AckModelTypeRef(:final runtimeRef) => runtimeRef,
     AckListTypeRef(:final elementType) => AckListTypeRef(
       _schemaRuntimeRef(elementType),
     ),
     AckSetTypeRef(:final elementType) => AckSetTypeRef(
       _schemaRuntimeRef(elementType),
     ),
+    // Ack.map always exposes nullable values, even when its value schema
+    // rejects null. Only the generated model can narrow them after validation.
     AckMapTypeRef(:final valueType) => AckMapTypeRef(
-      _schemaRuntimeRef(valueType),
+      valueType is AckNullableTypeRef
+          ? _schemaRuntimeRef(valueType)
+          : AckNullableTypeRef(_schemaRuntimeRef(valueType)),
     ),
     AckJsonMaybeTypeRef(:final valueType) => _schemaRuntimeRef(valueType),
     _ => type,
   };
 
-  Future<String> _schemaForType(
-    DartType type,
-    FieldElement field, {
-    bool normalizePresence = false,
-  }) => _inference.inferType(
-    type,
-    visibleTypeName: (type) => _visibleTypeName(type, field),
-    renderType: (type) => _typeRef(
-      type,
-      field,
-      allowJsonMaybe: false,
-    ).render(ackPrefix: ackPrefix),
-    resolveNamed: (namedType) => _customSchemas.namedSchemaForType(
-      namedType,
-      field,
-      activeClass: _activeClass,
-      schemaForType: _schemaForType,
-      typeRef: (t, f) => _typeRef(t, f, allowJsonMaybe: false),
-      typeArgumentRef: _typeArgumentRef,
-      // Only the field itself owns presence. Collection elements keep
-      // their independently inferred policies.
-      normalizeFieldSchema: normalizePresence && namedType == type
-          ? _resetPresence
-          : null,
-    ),
-    unsupported: (type) => _unsupportedFieldType(field, type),
-    rejectNullableCollectionElement: (type) =>
-        _nullableCollectionElementError(field, type.getDisplayString()),
-    validateMapKey: (type) => _validateMapKey(field, type),
-  );
+  Future<String> _schemaForType(DartType type, FieldElement field) =>
+      _inference.inferType(
+        type,
+        visibleTypeName: (type) => _visibleTypeName(type, field),
+        renderType: (type) =>
+            _schemaRuntimeRef(_typeRef(type, field, allowJsonMaybe: false))
+                .render(ackPrefix: ackPrefix),
+        resolveNamed: (namedType) => _customSchemas.namedSchemaForType(
+          namedType,
+          field,
+          activeClass: _activeClass,
+          schemaForType: _schemaForType,
+          typeRef: (t, f) => _typeRef(t, f, allowJsonMaybe: false),
+          typeArgumentRef: _typeArgumentRef,
+        ),
+        unsupported: (type) => _unsupportedFieldType(field, type),
+        rejectNullableCollectionElement: (type) =>
+            _nullableCollectionElementError(field, type.getDisplayString()),
+        validateMapKey: (type) => _validateMapKey(field, type),
+      );
 
   void _rejectNullableCollectionElement(FieldElement field, DartType itemType) {
     if (!isNullableType(itemType)) return;
@@ -1191,21 +1184,13 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     return null;
   }
 
-  AckSchemaFieldPresence _fieldPresence(FormalParameterElement? parameter) {
-    if (parameter == null || parameter.isRequired) {
-      return AckSchemaFieldPresence.required;
-    }
-    if (parameter.hasDefaultValue) return AckSchemaFieldPresence.defaulted;
-    return AckSchemaFieldPresence.optional;
-  }
-
   AckSchemaFieldPresence _effectivePresence(
     FieldElement field, {
     required FormalParameterElement? parameter,
     required bool isDiscriminator,
+    required bool omitNullDefault,
     bool isJsonMaybe = false,
   }) {
-    final inferred = _fieldPresence(parameter);
     final hasOptional = _hasRule(_isOptionalChecker, field, parameter);
     final hasRequired = _hasRule(_isRequiredChecker, field, parameter);
     if (hasOptional && hasRequired) {
@@ -1216,22 +1201,9 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
       );
     }
 
-    if (isJsonMaybe) {
-      return hasRequired
-          ? AckSchemaFieldPresence.required
-          : AckSchemaFieldPresence.optional;
-    }
-
-    final AckSchemaFieldPresence? override;
+    if (hasRequired) return AckSchemaFieldPresence.required;
+    if (isJsonMaybe) return AckSchemaFieldPresence.optional;
     if (hasOptional) {
-      override = AckSchemaFieldPresence.optional;
-    } else if (hasRequired) {
-      override = AckSchemaFieldPresence.required;
-    } else {
-      override = null;
-    }
-
-    if (override == AckSchemaFieldPresence.optional) {
       final canBeOptional =
           isDiscriminator ||
           (parameter != null &&
@@ -1243,9 +1215,16 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
           element: field,
         );
       }
+      return AckSchemaFieldPresence.optional;
     }
-
-    return override ?? inferred;
+    if (parameter == null || parameter.isRequired) {
+      return AckSchemaFieldPresence.required;
+    }
+    // A null default rejected on the wire must be omitted during encoding.
+    if (parameter.hasDefaultValue && !omitNullDefault) {
+      return AckSchemaFieldPresence.defaulted;
+    }
+    return AckSchemaFieldPresence.optional;
   }
 
   bool _isExactAdditionalPropertiesType(DartType type) {
@@ -1591,9 +1570,6 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     (match) => '${match.start == 0 ? '' : separator}${match[0]!.toLowerCase()}',
   );
 
-  String _resetPresence(String schema) =>
-      '${ack('AckSchema')}.forGeneratedField($schema)';
-
   String _applyPresence(
     String schema, {
     required AckSchemaFieldPresence presence,
@@ -1602,10 +1578,8 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     required bool defaultIsNull,
   }) {
     return switch (presence) {
-      AckSchemaFieldPresence.defaulted when acceptsNull && defaultIsNull =>
-        '$schema.optional().nullable()',
       AckSchemaFieldPresence.defaulted when defaultIsNull =>
-        '$schema.optional()',
+        '$schema.optional().nullable()',
       AckSchemaFieldPresence.defaulted when acceptsNull =>
         '$schema.nullable().withDefault($defaultCode)',
       AckSchemaFieldPresence.defaulted => '$schema.withDefault($defaultCode)',

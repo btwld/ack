@@ -230,6 +230,26 @@ final class Range with _\$RangeAck {
     );
   });
 
+  test('rejects nonpositive divisors before schema initialization', () async {
+    for (final (type, divisor) in [('int', 0), ('double', -0.5)]) {
+      await _expectFailure(
+        '''
+@Schemable()
+final class Range with _\$RangeAck {
+  const Range({required this.step});
+
+  @IsMultipleOf($divisor)
+  final $type step;
+}
+''',
+        [
+          'Range.step has @IsMultipleOf($divisor). '
+              'The divisor must be greater than zero.',
+        ],
+      );
+    }
+  });
+
   test('rejects a field type that is visible only through a typedef', () async {
     await _expectFailure(
       '''
@@ -459,6 +479,22 @@ final class Stats with _\$StatsAck {
 }
 ''',
       ['Stats.values', 'dynamic', 'Object?'],
+    );
+  });
+
+  test('explains a same-build schema-first map value at the field', () async {
+    await _expectFailure(
+      r'''
+@Schemable()
+final tagSchema = Ack.object({'label': Ack.string()});
+
+@Schemable()
+final class Board with _$BoardAck {
+  const Board({required this.tags});
+  final Map<String, Tag> tags;
+}
+''',
+      ['Board.tags uses Map<String, Tag>', 'List or Set item', 'Map value'],
     );
   });
 
@@ -1007,6 +1043,23 @@ final class Node with _\$NodeAck {
     );
   });
 
+  test('rejects recursion through a sealed union branch', () async {
+    await _expectFailure(
+      r'''
+@Schemable(discriminatorKey: 'kind')
+sealed class Expr with _$ExprAck {
+  const Expr();
+}
+
+final class Group extends Expr with _$GroupAck {
+  const Group(this.children);
+  final List<Expr> children;
+}
+''',
+      ['Group.children', 'recursive class-first', 'Ack.lazy', 'schema-first'],
+    );
+  });
+
   test('rejects mutually recursive class-first models', () async {
     await _expectFailure(
       '''
@@ -1440,7 +1493,7 @@ final class Order with _\$OrderAck {
         'test_pkg|lib/model.g.dart': decodedMatches(
           allOf([
             contains("'shipping_address':"),
-            contains('Ack.list(Address.\$ack.schema)'),
+            contains(r'AckSchema.forGeneratedField(Address.$ack.schema)'),
             contains('.minItems(1)'),
           ]),
         ),

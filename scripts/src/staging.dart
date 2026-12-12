@@ -19,7 +19,9 @@ const _excludedFileNames = <String>{'pubspec_overrides.yaml'};
 Directory stageTrackedFiles(String output, {required List<String> paths}) {
   final files = trackedFiles(paths);
   final directory = Directory(output);
-  if (directory.existsSync()) directory.deleteSync(recursive: true);
+  if (directory.existsSync() && directory.listSync().isNotEmpty) {
+    throw FileSystemException('Staging requires an empty directory', output);
+  }
   directory.createSync(recursive: true);
 
   for (final relativePath in files) {

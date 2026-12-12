@@ -43,6 +43,7 @@ String _emit(
 String _emitFallback(
   Map<String, Object?> document, {
   required Uri documentUri,
+  required Uri definitionBase,
   required Map<Uri, Object> documents,
   required bool assertFormats,
   required bool normalizeUnicode,
@@ -50,16 +51,9 @@ String _emitFallback(
   required List<AckJsonSchemaDiagnostic> propertyNameDiagnostics,
 }) {
   final defs = document[r'$defs'] as Map<String, Object?>? ?? const {};
-  const rootAnnotations = {
-    r'$schema',
-    r'$defs',
-    r'$comment',
-    'title',
-    'description',
-  };
   final hasRootModel =
       defs.isEmpty ||
-      document.keys.any((key) => !rootAnnotations.contains(key));
+      document.keys.any((key) => !_bundleKeywords.contains(key));
   final names = <String>{};
   String uniqueName(String key) {
     final words = key
@@ -92,9 +86,7 @@ String _emitFallback(
     ...definitions,
   ];
   final uri = dartStringLiteral(documentUri.toString());
-  final lookupUri = dartStringLiteral(
-    documentUri.resolve('__ack_json_schema_generated__.json').toString(),
-  );
+  final lookupUri = dartStringLiteral(definitionBase.toString());
   final buffer = StringBuffer()
     ..writeln('// GENERATED CODE - DO NOT MODIFY BY HAND')
     ..writeln('// dart format width=80')
@@ -155,7 +147,7 @@ String _emitFallback(
               'if (entry.key != Uri.parse($uri)) entry.key: entry.value}'
               '$importOptions)'
         : 'ack.Ack.fromJsonSchema('
-              "{r'\$ref': ${dartStringLiteral(documentUri.replace(fragment: '/\$defs/${_token(definition)}').toString())}}, "
+              "{r'\$ref': ${dartStringLiteral(_definitionReference(documentUri, definition))}}, "
               'baseUri: Uri.parse($lookupUri), '
               'documents: _jsonSchemaDocuments$importOptions)';
     buffer

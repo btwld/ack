@@ -70,6 +70,15 @@ final class AckJsonSchemaBuilder implements Builder {
           ? null
           : Version(language.major, language.minor, 0),
     );
+    if (library.fallbackDiagnostics.isNotEmpty) {
+      // A valid schema is a successful build. Show one reason per file in
+      // verbose builds, even if several definitions require source validation.
+      final reason = library.fallbackDiagnostics.first;
+      log.info(
+        'Generating validated value models for the entire file '
+        '${input.uri}${reason.pointer}: ${reason.message}',
+      );
+    }
     await buildStep.writeAsString(
       input.changeExtension('.dart'),
       library.source,

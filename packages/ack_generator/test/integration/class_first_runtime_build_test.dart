@@ -106,7 +106,7 @@ environment:
 dependencies:
   ack:
     path: ${p.join(projectRoot.path, 'packages', 'ack')}
-  json_annotation: ^4.11.0
+  json_annotation: ^4.12.0
 dev_dependencies:
   ack_generator:
     path: ${p.join(projectRoot.path, 'packages', 'ack_generator')}
@@ -275,9 +275,12 @@ final class NotNullDefault with _$NotNullDefaultAck {
 
 @Schemable()
 final class NullDefault with _$NullDefaultAck {
-  const NullDefault({this.label = null});
+  const NullDefault({this.label = null, this.note = null});
 
   final String? label;
+
+  @IsNotNull()
+  final String? note;
 }
 
 @Schemable(schemas: [alphaItemSchema, betaItemSchema])
@@ -405,6 +408,42 @@ final class RequiredNotNull with _$RequiredNotNullAck {
   @IsRequired()
   @IsNotNull()
   final String? value;
+}
+
+@Schemable()
+final class RequiredDefault with _$RequiredDefaultAck {
+  const RequiredDefault({this.title = 'fallback'});
+
+  @IsRequired()
+  final String? title;
+}
+
+@Schemable()
+final class Counts with _$CountsAck {
+  const Counts({
+    required this.groups,
+    required this.nested,
+    this.options = const JsonMaybe.absent(),
+  });
+
+  final Set<Map<String, int>> groups;
+  final List<Set<Map<String, int>>> nested;
+  final JsonMaybe<Set<Map<String, int>>> options;
+}
+
+AckSchema<String, NameTag> wrappedTag() =>
+    Ack.string().minLength(2).codec<NameTag>(
+      decode: NameTag.new,
+      encode: (value) => value.value,
+    ).nullable().withDefault(const NameTag('inner'));
+
+@Schemable(schemas: [wrappedTag])
+final class TagGroups with _$TagGroupsAck {
+  const TagGroups({required this.items, required this.byKey, required this.notes});
+
+  final List<NameTag> items;
+  final Map<String, NameTag> byKey;
+  final Map<String, NameTag?> notes;
 }
 
 final class ParameterEntry {
@@ -891,6 +930,67 @@ void main() {
     expect(NullDefaultSchema.parse({'label': null}), nullDefault);
     expect(nullDefault.toJson(), {'label': null});
     expect(NullDefaultSchema.parse(nullDefault.toJson()), nullDefault);
+  });
+
+  test('a null default rejected on the wire stays omitted on round trip', () {
+    final missing = NullDefaultSchema.parse({});
+    expect(missing.note, isNull);
+    expect(missing.toJson(), {'label': null});
+    expect(NullDefaultSchema.safeParse({'note': null}).isFail, isTrue);
+    expect(NullDefaultSchema.parse({'note': 'set'}).toJson(), {
+      'label': null,
+      'note': 'set',
+    });
+  });
+
+  test('required overrides a default but preserves an explicit null', () {
+    expect(RequiredDefaultSchema.safeParse({}).isFail, isTrue);
+    final model = RequiredDefaultSchema.parse({'title': null});
+    expect(model.title, isNull);
+    expect(model.toJson(), {'title': null});
+    expect(const RequiredDefault().title, 'fallback');
+  });
+
+  test('sets of maps narrow only validated values, even when nested', () {
+    final group = [{'a': 1}];
+    final data = {'groups': group, 'nested': [group]};
+    for (final json in [
+      data,
+      {...data, 'options': null},
+      {...data, 'options': group},
+    ]) {
+      final parsed = CountsSchema.parse(json);
+      expect(parsed.groups.single['a'], 1);
+      expect(parsed.nested.single.single['a'], 1);
+      expect(parsed.toJson(), json);
+      expect(() => parsed.nested.single.single.clear(), throwsUnsupportedError);
+    }
+    for (final bad in [
+      [{'a': null}],
+      [{'a': 'bad'}],
+      [{'a': 1}, {'a': 1}],
+    ]) {
+      expect(CountsSchema.safeParse({...data, 'groups': bad}).isFail, isTrue);
+      expect(CountsSchema.safeParse({...data, 'nested': [bad]}).isFail, isTrue);
+      expect(CountsSchema.safeParse({...data, 'options': bad}).isFail, isTrue);
+    }
+  });
+
+  test('custom schema flags cannot override item and map value types', () {
+    final json = {
+      'items': ['aa'],
+      'byKey': {'a': 'bb'},
+      'notes': {'a': null, 'b': 'cc'},
+    };
+    final model = TagGroupsSchema.parse(json);
+    expect(model.items.single, const NameTag('aa'));
+    expect(model.byKey['a'], const NameTag('bb'));
+    expect(model.notes['a'], isNull);
+    expect(model.toJson(), json);
+    for (final bad in [null, 'x']) {
+      expect(TagGroupsSchema.safeParse({...json, 'items': [bad]}).isFail, isTrue);
+      expect(TagGroupsSchema.safeParse({...json, 'byKey': {'a': bad}}).isFail, isTrue);
+    }
   });
 
   test('copyWith distinguishes omitted values from explicit null', () {

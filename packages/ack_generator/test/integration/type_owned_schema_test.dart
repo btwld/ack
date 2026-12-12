@@ -46,11 +46,15 @@ final class Section with _$SectionAck {
 }
 ''',
       allOf(
-        containsCode("'children': Ack.list(Slot.schema),"),
         containsCode(
-          "'unique': Ack.list(WidgetId.schema).unique().codec<Set<WidgetId>>(",
+          "'children': Ack.list(AckSchema.forGeneratedField(Slot.schema)),",
         ),
-        containsCode("'byName': Ack.map(Slot.schema),"),
+        containsCode(
+          "'unique': Ack.list(AckSchema.forGeneratedField(WidgetId.schema)).unique().codec<Set<WidgetId>>(",
+        ),
+        containsCode(
+          "'byName': Ack.map(AckSchema.forGeneratedField(Slot.schema)),",
+        ),
       ),
     );
   });
@@ -71,7 +75,7 @@ final class Menu with _$MenuAck {
         allOf(
           containsCode('Command.schema<CompletionAction>()'),
           containsCode(
-            "'history': Ack.list(Command.schema<CompletionAction>()),",
+            "'history': Ack.list(AckSchema.forGeneratedField(Command.schema<CompletionAction>())),",
           ),
         ),
       );
@@ -227,9 +231,11 @@ final class Screen with _$ScreenAck {
         containsCode('Box.schema<Row>(RowSchema.schema)'),
         containsCode('Box.schema<String>(Ack.string())'),
         containsCode('Box.schema<List<Row>>(Ack.list(RowSchema.schema))'),
-        containsCode("'boxes': Ack.list(Box.schema<Row>(RowSchema.schema)),"),
         containsCode(
-          'Box.schema<Box<String>>(Box.schema<String>(Ack.string()))',
+          "'boxes': Ack.list(AckSchema.forGeneratedField(Box.schema<Row>(RowSchema.schema))),",
+        ),
+        containsCode(
+          'Box.schema<Box<String>>(AckSchema.forGeneratedField(Box.schema<String>(Ack.string())))',
         ),
       ),
     );
@@ -340,7 +346,8 @@ final class Color {
   });
 
   test('a Schemable class may expose its backing schema or facade as a static schema', () async {
-    await expectOutput(r'''
+    await expectOutput(
+      r'''
 @Schemable()
 final class Habit with _$HabitAck {
   const Habit({required this.name});
@@ -356,7 +363,11 @@ final class Routine with _$RoutineAck {
 
   final List<Habit> habits;
 }
-''', containsCode("Ack.object({'habits': Ack.list(Habit.schema)})"));
+''',
+      containsCode(
+        "Ack.object({'habits': Ack.list(AckSchema.forGeneratedField(Habit.schema)),})",
+      ),
+    );
   });
 
   test('a Schemable class rejects a static schema of another type', () async {

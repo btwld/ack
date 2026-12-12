@@ -1,3 +1,30 @@
+## 2.0.0-beta.5
+
+* Inspect `AckJsonSchemaLibrary.outputKind` and `fallbackDiagnostics` to
+  see when automatic generation selects validated value models. Verbose
+  builds report the first reason for each affected file.
+* Report the file, keyword and error code for JSON Schema import failures.
+* Resolve escaped definition names without confusing literal percent signs
+  with spaces or slashes. Avoid collisions with user-defined resource IDs.
+* Validate the root and every generated definition during generation.
+  Preserve boolean schemas and inactive keywords when using supplied or
+  nested dialects. IDs inside examples and defaults remain ordinary data.
+* Generate list-root adapters using the schema's runtime type, including
+  maps with non-nullable model values. Regenerate models after upgrading.
+* Keep generated fields typed as `Role` for `Ack.enumValues<Enum>(Role.values)`.
+  Lists that mix enum types still produce `Enum` fields. Convert broad aliases
+  to typed model fields and avoid identity mappings when copying lists and sets.
+* Apply collection rules such as `@HasMinItems(1)` to lists of models
+  generated from schemas in the same build.
+* Support sets of maps inside lists and `JsonMaybe` fields. Enforce Dart
+  item nullability when a custom schema has its own defaults or null policy.
+* Omit a missing `@IsNotNull()` field with an explicit null constructor
+  default when encoding the model. Keep explicit nulls on nullable
+  `@IsRequired()` fields with a non-null constructor default.
+* Report nonpositive `@IsMultipleOf` divisors, recursive class-first union
+  branches, duplicate discriminator values and reused schema-first branches
+  during generation. Use a separate annotated alias for each discriminator.
+
 ## 2.0.0-beta.4
 
 ### Breaking

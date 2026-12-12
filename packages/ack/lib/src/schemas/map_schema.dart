@@ -35,6 +35,12 @@ final class MapSchema<ValueBoundary extends Object, ValueRuntime extends Object>
     super.refinements,
   });
 
+  Map<String, ValueRuntime?> _readMapSnapshot(JsonMap map) =>
+      UnmodifiableMapView(<String, ValueRuntime?>{
+        for (final MapEntry(:key, :value) in map.entries)
+          key: value == null ? null : _readSnapshot(valueSchema, value),
+      });
+
   SchemaResult<Map<String, ValueRuntime?>> _processEntries(
     Object? value,
     SchemaContext context, {
@@ -112,12 +118,12 @@ final class MapSchema<ValueBoundary extends Object, ValueRuntime extends Object>
   ) => _processEntries(value, context, parse: false);
 
   @override
-  @protected
-  SchemaResult<Map<String, ValueBoundary?>> encodeWithContext(
+  SchemaResult<Map<String, ValueBoundary?>> _encode(
     Object value,
-    SchemaContext context,
-  ) {
-    final validated = validateRuntimeWithContext(value, context);
+    SchemaContext context, {
+    _RuntimeCheck<Map<String, ValueRuntime?>>? checkRuntime,
+  }) {
+    final validated = _validateForEncode(value, context, checkRuntime);
     if (validated.isFail) return SchemaResult.fail(validated.getError());
 
     final encoded = <String, ValueBoundary?>{};

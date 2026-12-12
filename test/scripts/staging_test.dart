@@ -6,6 +6,19 @@ import 'package:yaml/yaml.dart';
 import '../../scripts/src/staging.dart';
 
 void main() {
+  test('staging refuses to replace existing files', () {
+    final output = Directory.systemTemp.createTempSync('ack-staging-');
+    addTearDown(() => output.deleteSync(recursive: true));
+    final previous = File('${output.path}/pubspec.yaml')
+      ..writeAsStringSync('keep me');
+
+    expect(
+      () => stageTrackedFiles(output.path, paths: const ['pubspec.yaml']),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(previous.readAsStringSync(), 'keep me');
+  });
+
   test('a Git failure preserves the previous staging output', () {
     final output = Directory.systemTemp.createTempSync('ack-staging-');
     addTearDown(() => output.deleteSync(recursive: true));

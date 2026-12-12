@@ -344,6 +344,10 @@ void main() {
             'Glyph': {'type': 'string', 'pattern': r'^.$'},
             'Pair': {'type': 'string', 'pattern': r'^[😀]{2}$'},
           },
+          'encoded': {
+            'A%20B': {'type': 'string'},
+            'A B': {'type': 'integer'},
+          },
           'types': {
             'Choice': {
               'type': ['string', 'number'],
@@ -367,11 +371,18 @@ void main() {
 import 'package:ack_json_schema_runtime/bounds.schema.dart';
 import 'package:ack_json_schema_runtime/precision.schema.dart';
 import 'package:ack_json_schema_runtime/patterns.schema.dart';
+import 'package:ack_json_schema_runtime/encoded.schema.dart' as encoded;
 import 'package:ack_json_schema_runtime/types.schema.dart' as types;
 import 'package:ack_json_schema_runtime/anyof.schema.dart' as anyof;
 import 'package:test/test.dart';
 
 void main() {
+  test('a literal percent escape and a space select different schemas', () {
+    expect(encoded.A20B.parse('ok').toJson(), 'ok');
+    expect(encoded.A20B.safeParse(42).isFail, isTrue);
+    expect(encoded.AB.parse(42).toJson(), 42);
+    expect(encoded.AB.safeParse('ok').isFail, isTrue);
+  });
   test('integer number bounds retain precision beyond 2^53', () {
     expect(Precise.safeParse({
       'lower': 9007199254740993,

@@ -7,5 +7,6 @@ export 'src/json_schema/json_schema_library.dart'
         AckJsonSchemaLibrary,
         AckJsonSchemaLibraryOptions,
         AckJsonSchemaModelMode,
+        AckJsonSchemaOutputKind,
         AckUnknownPropertiesMode,
         generateAckSchemaLibrary;

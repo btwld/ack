@@ -1,3 +1,18 @@
+## 2.0.0-beta.5
+
+* Apply the same defaults and optional field omissions when validating nested
+  objects for encoding as when encoding them directly. Lazy refinements now
+  see validated values through collections, defaults, unions and codecs.
+  Parent checks see the selected union branch’s normalized value. Object
+  fields share the child's encoding pass, reducing repeated validation.
+* Preserve nested map and list types when reading structural defaults,
+  including through lazy schemas and fresh copies of mutable defaults.
+  Detect recursive lazy aliases when reading defaults. Retain URI and duration
+  value types in map snapshots. Reading an unsupported opaque default reports
+  `UnsupportedError` with guidance to use a structural schema.
+* Escape lazy definition names in JSON Schema URI fragments and keep the
+  dialect declaration at the root of nullable wrappers.
+
 ## 2.0.0-beta.4
 
 * Document the stable URI, list, string length, date codec, constraint error,

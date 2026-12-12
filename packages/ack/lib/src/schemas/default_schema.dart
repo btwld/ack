@@ -19,7 +19,10 @@ final class DefaultSchema<Boundary extends Object, Runtime extends Object>
   final _DefaultResolution<Runtime> _default;
 
   /// The configured default snapshot, before runtime validation or normalization.
-  Runtime get defaultValue => _default.snapshot.read() as Runtime;
+  ///
+  /// Reading a typed collection can resolve a lazy target. Throws
+  /// [UnsupportedError] if an opaque collection's type cannot be restored.
+  Runtime get defaultValue => _readSnapshot(inner, _default.snapshot.read()!);
 
   DefaultSchema({
     required this.inner,
@@ -68,13 +71,11 @@ final class DefaultSchema<Boundary extends Object, Runtime extends Object>
   }
 
   @override
-  @protected
-  SchemaResult<Boundary> encodeWithContext(
+  SchemaResult<Boundary> _encode(
     Object value,
-    SchemaContext context,
-  ) {
-    return inner.encodeWithContext(value, context);
-  }
+    SchemaContext context, {
+    _RuntimeCheck<Runtime>? checkRuntime,
+  }) => inner._encode(value, context, checkRuntime: checkRuntime);
 
   @override
   DefaultSchema<Boundary, Runtime> copyWithInner(AnyAckSchema newInner) {
@@ -156,6 +157,37 @@ final class DefaultSchema<Boundary extends Object, Runtime extends Object>
   );
 }
 
+// A generic collection copy can widen nested maps to Map<String, Object?>.
+// Restore the schema's type without running validators or normalizers.
+T _readSnapshot<T extends Object>(AckSchema<dynamic, T> schema, Object value) {
+  if (value is T) return value;
+  final visited = Set<Object>.identity();
+  while (true) {
+    switch (schema) {
+      case final MapSchema map:
+        return map._readMapSnapshot(value as JsonMap) as T;
+      case final ListSchema list:
+        return list._readListSnapshot(value as List<Object?>) as T;
+      case CodecSchema():
+        schema = schema.outputSchema;
+      case DefaultSchema():
+        schema = schema.inner;
+      case final LazySchema<dynamic, T> lazy:
+        if (!visited.add(lazy._recursionToken)) {
+          throw UnsupportedError(
+            'Recursive schema alias for a default of type $T.',
+          );
+        }
+        schema = lazy.target;
+      default:
+        throw UnsupportedError(
+          'Cannot restore a default of type $T from its snapshot. '
+          'Use a structural Ack.map or Ack.list schema.',
+        );
+    }
+  }
+}
+
 /// Keeps validation independent of the property path that first needs a default.
 final class _DefaultResolution<Runtime extends Object> {
   _DefaultResolution(this.snapshot, this.schema);
@@ -178,7 +210,9 @@ final class _DefaultResolution<Runtime extends Object> {
 
   SchemaResult<Runtime> resolve(SchemaContext context) => _result.match(
     onOk: (value) => SchemaResult.ok(
-      _copyResult ? copyDefaultCollections(value).value as Runtime? : value,
+      value != null && _copyResult
+          ? _readSnapshot(schema, copyDefaultCollections(value).value!)
+          : value,
     ),
     onFail: (error) =>
         SchemaResult.fail(rebaseSchemaError(error, _context, context)),

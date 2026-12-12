@@ -1,3 +1,8 @@
+## 2.0.0-beta.5
+
+* Escape carriage returns and newlines in validation paths and messages so
+  each failure occupies one line in tool results.
+
 ## 2.0.0-beta.4
 
 ### Breaking

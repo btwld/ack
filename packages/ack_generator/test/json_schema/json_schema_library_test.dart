@@ -1,5 +1,6 @@
-import 'package:ack_generator/src/json_schema/json_schema_generation_exception.dart';
-import 'package:ack_generator/src/json_schema/json_schema_library.dart';
+import 'package:ack_generator/ack_generator.dart';
+import 'package:build/build.dart';
+import 'package:build_test/build_test.dart';
 import 'package:test/test.dart';
 
 final _uri = Uri.parse('package:test_pkg/model.schema.json');
@@ -8,11 +9,12 @@ AckJsonSchemaLibrary _generate(
   Object? document, {
   AckUnknownPropertiesMode unknownProperties = AckUnknownPropertiesMode.schema,
   AckJsonSchemaModelMode modelMode = AckJsonSchemaModelMode.auto,
+  bool includeParts = false,
 }) => generateAckSchemaLibrary(
   document: document,
   documentUri: _uri,
   partStem: 'model.schema',
-  includeParts: false,
+  includeParts: includeParts,
   options: AckJsonSchemaLibraryOptions(
     unknownProperties: unknownProperties,
     modelMode: modelMode,
@@ -59,6 +61,135 @@ Matcher _diagnostic(String pointer, String message) =>
         .having((d) => d.message, 'message', contains(message));
 
 void main() {
+  group('generation diagnostics', () {
+    test('reports the generated form independently of the requested mode', () {
+      final document = _model({
+        'id': {'type': 'integer'},
+      });
+      final typed = _generate(document, includeParts: true);
+      final schema = _generate(document);
+      final validated = _generate(
+        document,
+        modelMode: AckJsonSchemaModelMode.validated,
+      );
+      expect(typed.outputKind, AckJsonSchemaOutputKind.typed);
+      expect(schema.outputKind, AckJsonSchemaOutputKind.schemaOnly);
+      expect(validated.outputKind, AckJsonSchemaOutputKind.validated);
+      for (final library in [typed, schema, validated]) {
+        expect(library.fallbackDiagnostics, isEmpty);
+      }
+    });
+
+    test('the sibling that prevents typed output retains its pointer', () {
+      final result = _generate({
+        r'$defs': {
+          'Ticket': {'type': 'integer'},
+          'Label': {
+            'type': 'object',
+            'properties': {
+              'a/b~c': {'type': 'string', 'pattern': '^[A-Z]'},
+            },
+          },
+        },
+      }, includeParts: true);
+      expect(result.outputKind, AckJsonSchemaOutputKind.validated);
+      final reason = result.fallbackDiagnostics.single;
+      expect(reason.documentUri, _uri);
+      expect(reason.pointer, r'#/$defs/Label/properties/a~1b~0c/pattern');
+      expect(reason.message, contains('Unicode'));
+      expect(result.fallbackDiagnostics.clear, throwsUnsupportedError);
+    });
+
+    test('fragment encoding preserves literal percent signs and hashes', () {
+      final result = _generate({
+        r'$defs': {
+          'A%20#': {'type': 'string'},
+        },
+      });
+      expect(result.fallbackDiagnostics.single.pointer, r'#/$defs/A%2520%23');
+    });
+
+    test('a root-only schema points at the actual input', () {
+      for (final document in <Object>[
+        false,
+        {'type': 'integer'},
+      ]) {
+        final reason = _generate(document).fallbackDiagnostics.single;
+        expect(reason.pointer, '#');
+        expect(reason.message, contains('Typed models'));
+      }
+    });
+
+    test('import failures identify the originating external resource', () {
+      final nested = Uri.parse('https://example.test/nested.json');
+      for (final mode in AckJsonSchemaModelMode.values) {
+        final reference = {r'$ref': nested.toString()};
+        for (final document in [
+          reference,
+          {
+            r'$defs': {'Bad': reference},
+          },
+        ]) {
+          try {
+            generateAckSchemaLibrary(
+              document: document,
+              documentUri: _uri,
+              documents: {
+                nested: {'type': 'integer', 'minimum': 'x'},
+              },
+              partStem: 'model',
+              options: AckJsonSchemaLibraryOptions(modelMode: mode),
+            );
+            fail('Expected an invalid external schema.');
+          } on AckJsonSchemaGenerationException catch (error) {
+            final issue = error.diagnostics.single;
+            expect(error.documentUri, _uri);
+            expect(issue.documentUri, nested);
+            expect(issue.code, 'invalid_schema');
+            expect(issue.keyword, 'minimum');
+            expect(issue.pointer, '#/minimum');
+            expect(error.toString(), contains('$nested#/minimum'));
+            expect(error.toString(), isNot(contains('$_uri#/minimum')));
+          }
+        }
+      }
+    });
+
+    test(
+      'verbose builds explain only automatic fallback, once per file',
+      () async {
+        for (final mode in AckJsonSchemaModelMode.values) {
+          final messages = <String>[];
+          await testBuilder(
+            ackJsonSchemaBuilder(BuilderOptions({'model_mode': mode.name})),
+            {
+              'app|lib/typed.schema.json':
+                  r'{"$defs":{"Id":{"type":"integer"}}}',
+              'app|lib/labels.schema.json': r'''{"$defs":{
+              "Label":{"type":"string","pattern":"abc"},
+              "Email":{"type":"string","format":"email"}
+            }}''',
+            },
+            onLog: (event) {
+              if (event.message.contains('Generating validated value models')) {
+                messages.add(event.message);
+              }
+            },
+            verbose: true,
+          );
+          if (mode == AckJsonSchemaModelMode.auto) {
+            expect(
+              messages.single,
+              contains(r'labels.schema.json#/$defs/Label/pattern'),
+            );
+          } else {
+            expect(messages, isEmpty);
+          }
+        }
+      },
+    );
+  });
+
   test(
     'uses validated value models when Dart property names collide or shadow',
     () {
@@ -581,6 +712,96 @@ void main() {
       expect(library.source, contains('final class MyModel2 '));
       expect(library.source, contains('final class StringModel '));
       expect(_generate(library.effectiveDocument).source, library.source);
+    });
+
+    test('escapes pointer tokens before encoding the fragment once', () {
+      for (final (key, fragment) in [
+        ('A%20B', 'A%2520B'),
+        ('A B', 'A%20B'),
+        ('A%2FB', 'A%252FB'),
+        ('A/B~C#', 'A~1B~0C%23'),
+        ('café', 'caf%C3%A9'),
+      ]) {
+        final result = _generate({
+          r'$defs': {
+            key: {'type': 'string'},
+          },
+        });
+        expect(result.source, contains('defs/$fragment'), reason: key);
+      }
+    });
+
+    test('checks metadata on the source root in both model modes', () {
+      for (final mode in AckJsonSchemaModelMode.values) {
+        for (final key in ['title', 'description', r'$comment']) {
+          expect(
+            () => _generate({..._model({}), key: 42}, modelMode: mode),
+            throwsA(
+              isA<AckJsonSchemaGenerationException>().having(
+                (error) => error.diagnostics.single.pointer,
+                'source pointer',
+                '#/$key',
+              ),
+            ),
+          );
+        }
+      }
+    });
+
+    test('reports a bad definition reached from the root only once', () {
+      final errors = _diagnostics({
+        r'$ref': r'#/$defs/Bad',
+        r'$defs': {
+          'Bad': {'type': 'integer', 'minimum': 'bad'},
+        },
+      });
+      expect(errors.single.pointer, r'#/$defs/Bad/minimum');
+    });
+
+    test('the generated lookup keeps the source URI available', () {
+      final uri = _uri.resolve('__ack_json_schema_generated__.json');
+      final library = generateAckSchemaLibrary(
+        document: {
+          r'$defs': {
+            'Word': {'type': 'string', 'pattern': 'abc'},
+          },
+        },
+        documentUri: uri,
+        partStem: 'word',
+      );
+      expect(library.source, contains('$uri#'));
+      expect(library.source, isNot(contains("baseUri: Uri.parse('$uri')")));
+    });
+
+    test('a lookup cannot overwrite a relative resource ID', () {
+      const file = '__ack_json_schema_generated__.json';
+      final library = _generate({
+        r'$id': file,
+        r'$defs': {
+          'Word': {'type': 'string'},
+        },
+      });
+      expect(library.outputKind, AckJsonSchemaOutputKind.validated);
+      expect(
+        library.source,
+        isNot(contains("baseUri: Uri.parse('${_uri.resolve(file)}')")),
+      );
+    });
+
+    test('a lookup cannot satisfy an unresolved reference', () {
+      final issue = _diagnostics({
+        r'$defs': {
+          'Word': {r'$ref': '__ack_json_schema_generated__.json'},
+        },
+      }).single;
+      expect(issue.code, 'unresolved_reference');
+      expect(issue.pointer, r'#/$defs/Word/$ref');
+    });
+
+    test('cyclic input reports an import failure before copying', () {
+      final input = _model({});
+      input['examples'] = [input];
+      expect(_diagnostics(input).single.message, contains('acyclic'));
     });
 
     test(

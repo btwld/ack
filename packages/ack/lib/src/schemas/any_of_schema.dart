@@ -83,9 +83,12 @@ final class AnyOfSchema extends AckSchema<Object, Object>
   ) => _tryBranches(value, context, parse: false);
 
   @override
-  @protected
-  SchemaResult<Object> encodeWithContext(Object value, SchemaContext context) {
-    final validated = validateRuntimeWithContext(value, context);
+  SchemaResult<Object> _encode(
+    Object value,
+    SchemaContext context, {
+    _RuntimeCheck<Object>? checkRuntime,
+  }) {
+    final validated = _validateForEncode(value, context, checkRuntime);
     if (validated.isFail) {
       return SchemaResult.fail(validated.getError());
     }

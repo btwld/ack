@@ -59,25 +59,24 @@ sealed class AckInferRef {
   const AckInferRef();
 
   /// Renders this structural type reference as a Dart type annotation.
-  String render({String? corePrefix, String? ackPrefix}) {
-    final prefix = ackPrefix ?? corePrefix;
+  String render({String? ackPrefix}) {
     return switch (this) {
       AckNullableTypeRef(:final inner) =>
-        '${inner.render(corePrefix: prefix)}?',
+        '${inner.render(ackPrefix: ackPrefix)}?',
       AckScalarTypeRef(:final dartType) => dartType,
       AckExternalTypeRef(:final visibleName, :final typeArguments) =>
         typeArguments.isEmpty
             ? visibleName
-            : '$visibleName<${typeArguments.map((item) => item.render(corePrefix: prefix)).join(', ')}>',
+            : '$visibleName<${typeArguments.map((item) => item.render(ackPrefix: ackPrefix)).join(', ')}>',
       AckModelTypeRef(:final visibleName) => visibleName,
       AckListTypeRef(:final elementType) =>
-        'List<${elementType.render(corePrefix: prefix)}>',
+        'List<${elementType.render(ackPrefix: ackPrefix)}>',
       AckSetTypeRef(:final elementType) =>
-        'Set<${elementType.render(corePrefix: prefix)}>',
+        'Set<${elementType.render(ackPrefix: ackPrefix)}>',
       AckMapTypeRef(:final valueType) =>
-        'Map<String, ${valueType.render(corePrefix: prefix)}>',
+        'Map<String, ${valueType.render(ackPrefix: ackPrefix)}>',
       AckJsonMaybeTypeRef(:final valueType) =>
-        '${qualifySymbol(prefix, 'JsonMaybe')}<${valueType.render(corePrefix: prefix)}>',
+        '${qualifySymbol(ackPrefix, 'JsonMaybe')}<${valueType.render(ackPrefix: ackPrefix)}>',
     };
   }
 }
@@ -266,11 +265,18 @@ final class AckValueModelNode extends AckModelNode {
     required super.id,
     required super.className,
     required this.boundaryType,
+    required this.schemaRuntimeRef,
     required this.runtimeRef,
     super.description,
   });
 
   final AckInferRef boundaryType;
+
+  /// The schema's declared runtime type, before converting nested models or
+  /// narrowing map values whose schema rejects null.
+  final AckInferRef schemaRuntimeRef;
+
+  /// The type stored in the generated model's `value` field.
   final AckInferRef runtimeRef;
 }
 
