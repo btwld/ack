@@ -79,6 +79,8 @@ abstract base class ModelGraphBuilderBase {
   final AckModelGraph graph = AckModelGraph();
   ResolvedLibraryResult? inputResolved;
   final Map<Uri, ResolvedLibraryResult> _resolvedByUri = {};
+  late final _localFacades = _indexFacades(library.element.classes);
+  final _exportedFacades = <LibraryElement, Map<String, List<ClassElement>>>{};
 
   /// Resolves and caches the input [library] before graph analysis begins.
   Future<ResolvedLibraryResult> initInputLibrary() async {
@@ -545,6 +547,19 @@ abstract base class ModelGraphBuilderBase {
     }
   }
 
+  // Index candidates once per graph. Visibility still depends on the import
+  // route, and multiple classes can generate the same facade name.
+  Map<String, List<ClassElement>> _indexFacades(
+    Iterable<ClassElement> classes,
+  ) {
+    final byName = <String, List<ClassElement>>{};
+    for (final element in classes) {
+      final name = classFirstFacadeName(element);
+      if (name != null) (byName[name] ??= []).add(element);
+    }
+    return byName;
+  }
+
   /// Resolves a `<prefix.>?<FacadeName>.schema` reference to the underlying
   /// class-first `@Schemable` model class, if any.
   AckExternalTypeRef? resolveClassFirstModelReference(
@@ -558,24 +573,13 @@ abstract base class ModelGraphBuilderBase {
     if (match == null) return null;
     final prefix = match.group(1);
     final facadeName = match.group(2)!;
-    final matches = <ClassElement>{};
+    final matches = <ClassElement>{
+      if (prefix == null) ...?_localFacades[facadeName],
+    };
     final candidates = <ClassElement>{};
     final visibleModels = <ClassElement>{};
     String? hiddenModelName;
 
-    void consider(ClassElement element) {
-      final generatedFacade = classFirstFacadeName(element);
-      if (generatedFacade != facadeName) return;
-      candidates.add(element);
-    }
-
-    if (prefix == null) {
-      for (final element in library.element.classes) {
-        if (classFirstFacadeName(element) == facadeName) {
-          matches.add(element);
-        }
-      }
-    }
     final imports = <LibraryImport>[];
     for (final import in library.element.firstFragment.libraryImports) {
       if (import.isSynthetic || (import.prefix?.isDeferred ?? false)) continue;
@@ -584,8 +588,12 @@ abstract base class ModelGraphBuilderBase {
       imports.add(import);
       final importedLibrary = import.importedLibrary;
       if (importedLibrary == null) continue;
-      for (final element in classesInExportClosure(importedLibrary)) {
-        consider(element);
+      final facades = _exportedFacades.putIfAbsent(
+        importedLibrary,
+        () => _indexFacades(classesInExportClosure(importedLibrary)),
+      );
+      for (final element in facades[facadeName] ?? const <ClassElement>[]) {
+        candidates.add(element);
         final modelName = element.name;
         if (modelName == null) continue;
         final visible = prefix == null

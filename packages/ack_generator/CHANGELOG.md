@@ -1,3 +1,9 @@
+## Unreleased
+
+* Resolve repeated references to generated models faster by indexing
+  declarations once per model graph. Import prefixes and visibility still
+  apply to each reference.
+
 ## 2.0.0-beta.5
 
 * Inspect `AckJsonSchemaLibrary.outputKind` and `fallbackDiagnostics` to
