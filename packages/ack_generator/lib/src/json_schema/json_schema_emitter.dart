@@ -93,7 +93,7 @@ String _emitFallback(
   ];
   final uri = dartStringLiteral(documentUri.toString());
   final lookupUri = dartStringLiteral(
-    documentUri.resolve('__ack_json_schema_generated__.json').toString(),
+    _lookupUri(documentUri, documents).toString(),
   );
   final buffer = StringBuffer()
     ..writeln('// GENERATED CODE - DO NOT MODIFY BY HAND')
@@ -155,7 +155,7 @@ String _emitFallback(
               'if (entry.key != Uri.parse($uri)) entry.key: entry.value}'
               '$importOptions)'
         : 'ack.Ack.fromJsonSchema('
-              "{r'\$ref': ${dartStringLiteral(documentUri.replace(fragment: '/\$defs/${_token(definition)}').toString())}}, "
+              "{r'\$ref': ${dartStringLiteral(_definitionReference(documentUri, definition))}}, "
               'baseUri: Uri.parse($lookupUri), '
               'documents: _jsonSchemaDocuments$importOptions)';
     buffer

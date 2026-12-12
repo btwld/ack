@@ -1,5 +1,9 @@
 ## Unreleased
 
+* Keep literal percent escapes distinct from spaces and slashes in JSON
+  Schema definition names. Regenerate models that use these names.
+* Validate the root and every generated definition during generation.
+  Preserve boolean schemas when a supplied dialect disables `allOf`.
 * Generate list-root adapters using the schema's runtime type, including
   maps with non-nullable model values. Regenerate models after upgrading.
 * Keep generated fields typed as `Role` for `Ack.enumValues<Enum>(Role.values)`.

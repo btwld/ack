@@ -583,6 +583,71 @@ void main() {
       expect(_generate(library.effectiveDocument).source, library.source);
     });
 
+    test('escapes pointer tokens before encoding the fragment once', () {
+      for (final (key, fragment) in [
+        ('A%20B', 'A%2520B'),
+        ('A B', 'A%20B'),
+        ('A%2FB', 'A%252FB'),
+        ('A/B~C#', 'A~1B~0C%23'),
+        ('café', 'caf%C3%A9'),
+      ]) {
+        final result = _generate({
+          r'$defs': {
+            key: {'type': 'string'},
+          },
+        });
+        expect(result.source, contains('defs/$fragment'), reason: key);
+      }
+    });
+
+    test('checks metadata on the source root in both model modes', () {
+      for (final mode in AckJsonSchemaModelMode.values) {
+        for (final key in ['title', 'description', r'$comment']) {
+          expect(
+            () => _generate({..._model({}), key: 42}, modelMode: mode),
+            throwsA(
+              isA<AckJsonSchemaGenerationException>().having(
+                (error) => error.diagnostics.single.pointer,
+                'source pointer',
+                '#/$key',
+              ),
+            ),
+          );
+        }
+      }
+    });
+
+    test('reports a bad definition reached from the root only once', () {
+      final errors = _diagnostics({
+        r'$ref': r'#/$defs/Bad',
+        r'$defs': {
+          'Bad': {'type': 'integer', 'minimum': 'bad'},
+        },
+      });
+      expect(errors.single.pointer, r'#/$defs/Bad/minimum');
+    });
+
+    test('the generated lookup keeps the source URI available', () {
+      final uri = _uri.resolve('__ack_json_schema_generated__.json');
+      final library = generateAckSchemaLibrary(
+        document: {
+          r'$defs': {
+            'Word': {'type': 'string', 'pattern': 'abc'},
+          },
+        },
+        documentUri: uri,
+        partStem: 'word',
+      );
+      expect(library.source, contains('$uri#'));
+      expect(library.source, isNot(contains("baseUri: Uri.parse('$uri')")));
+    });
+
+    test('cyclic input reports an import failure before copying', () {
+      final input = _model({});
+      input['examples'] = [input];
+      expect(_diagnostics(input).single.message, contains('acyclic'));
+    });
+
     test(
       'keeps a named Root definition when the document has a root model',
       () {

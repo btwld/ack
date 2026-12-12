@@ -167,58 +167,44 @@ AckJsonSchemaLibrary generateAckSchemaLibrary({
   bool includeParts = true,
   Version? languageVersion,
 }) {
-  var propertyNameDiagnostics = const <AckJsonSchemaDiagnostic>[];
+  final translator = _Translator(documentUri, options, documents);
+  final effective = translator.prepare(document);
+  final formatter = DartFormatter(
+    languageVersion: languageVersion ?? DartFormatter.latestLanguageVersion,
+  );
   if (options.modelMode == AckJsonSchemaModelMode.auto) {
-    final translator = _Translator(documentUri, options, documents);
-    final effective = translator.prepare(document);
-    if (effective != null) translator.translate(effective);
+    translator.translate(effective);
     if (translator.diagnostics.isEmpty) {
-      final unformatted = _emit(
-        translator,
-        documentUri: documentUri,
-        partStem: partStem,
-        includeParts: includeParts,
-      );
       return AckJsonSchemaLibrary._(
-        source: DartFormatter(
-          languageVersion:
-              languageVersion ?? DartFormatter.latestLanguageVersion,
-        ).format(unformatted),
-        effectiveDocument: effective!,
+        source: formatter.format(
+          _emit(
+            translator,
+            documentUri: documentUri,
+            partStem: partStem,
+            includeParts: includeParts,
+          ),
+        ),
+        effectiveDocument: effective,
         widenedPointers: List.unmodifiable(translator.widened),
       );
     }
-    propertyNameDiagnostics = translator.propertyNameDiagnostics;
   }
 
-  // The typed translator is intentionally conservative. A valid document it
-  // cannot lower still generates a value model with the source validator as
-  // its parse/encode boundary, so no 2020-12 assertion is silently dropped.
-  final fallbackDocuments = <Uri, Object>{
-    for (final entry in documents.entries) entry.key: _deepCopy(entry.value)!,
-  };
-  final fallback = _Translator(documentUri, options, fallbackDocuments);
-  final fallbackDocument = fallback.prepareFallback(document);
-  if (fallback.diagnostics.isNotEmpty) {
-    throw AckJsonSchemaGenerationException(documentUri, fallback.diagnostics);
-  }
+  // A valid schema can require source validation for the entire library.
+  final resources = translator.fallbackDocuments();
   return AckJsonSchemaLibrary._(
-    source:
-        DartFormatter(
-          languageVersion:
-              languageVersion ?? DartFormatter.latestLanguageVersion,
-        ).format(
-          _emitFallback(
-            fallbackDocument!,
-            documentUri: documentUri,
-            documents: fallbackDocuments,
-            assertFormats: options.assertFormats,
-            normalizeUnicode: options.normalizeUnicode,
-            widened: fallback.widened,
-            propertyNameDiagnostics: propertyNameDiagnostics,
-          ),
-        ),
-    effectiveDocument: fallbackDocument,
-    widenedPointers: List.unmodifiable(fallback.widened),
+    source: formatter.format(
+      _emitFallback(
+        effective,
+        documentUri: documentUri,
+        documents: resources,
+        assertFormats: options.assertFormats,
+        normalizeUnicode: options.normalizeUnicode,
+        widened: translator.widened,
+        propertyNameDiagnostics: translator.propertyNameDiagnostics,
+      ),
+    ),
+    effectiveDocument: effective,
+    widenedPointers: List.unmodifiable(translator.widened),
   );
 }

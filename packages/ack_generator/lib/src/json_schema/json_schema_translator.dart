@@ -2,8 +2,10 @@ part of 'json_schema_library.dart';
 
 // Typed lowering assumes the standard assertion vocabularies. Custom dialects
 // use validated value models so inactive keywords retain annotation semantics.
+const _standardDialect = 'https://json-schema.org/draft/2020-12/schema';
+
 const _typedDialects = {
-  'https://json-schema.org/draft/2020-12/schema',
+  _standardDialect,
   'https://json-schema.org/draft/2020-12/schema#',
   'http://json-schema.org/draft-07/schema',
   'http://json-schema.org/draft-07/schema#',
@@ -117,17 +119,71 @@ final class _Translator {
     if (explainPropertyNameFallback) propertyNameDiagnostics.add(diagnostic);
   }
 
-  /// Validates the document shape and names, applies widenings, and gates the
-  /// result through `Ack.fromJsonSchema`. Returns `null` on failure.
-  Map<String, Object?>? prepare(Object? document) {
-    if (document is! Map<String, Object?>) {
-      _fail('#', 'Expected a JSON object with a "\$defs" map.');
-      return null;
+  /// Check the source before copying it. In particular, compiling only a set
+  /// of references to definitions would skip assertions on the root itself.
+  Map<String, Object?> prepare(Object? document) {
+    if (document == null) {
+      throw AckJsonSchemaGenerationException(documentUri, const [
+        AckJsonSchemaDiagnostic('#', 'Expected a schema object or boolean.'),
+      ]);
     }
+    _validate(document, documentUri, documents);
+    if (document is bool) {
+      // Keep effectiveDocument map-shaped. An overridden dialect can disable
+      // allOf, but it cannot turn off core references.
+      if (_suppliesDialect(Uri.parse(_standardDialect))) {
+        return {
+          'definitions': {'value': document},
+          r'$ref': '#/definitions/value',
+        };
+      }
+      return {
+        'allOf': [document],
+      };
+    }
+
+    final effective = _deepCopy(document)! as Map<String, Object?>;
+    if (options.unknownProperties == AckUnknownPropertiesMode.preserve) {
+      _widen(effective, '#');
+    }
+    if (effective[r'$defs'] case final Map<String, Object?> defs
+        when defs.isNotEmpty) {
+      _checkDefinitions(effective, defs.keys);
+    }
+    return effective;
+  }
+
+  Map<Uri, Object> fallbackDocuments() {
+    if (options.unknownProperties == AckUnknownPropertiesMode.schema) {
+      return documents;
+    }
+    final copies = <Uri, Object>{};
+    for (final entry in documents.entries) {
+      final copy = _deepCopy(entry.value)!;
+      _widen(copy, '${entry.key}#');
+      copies[entry.key] = copy;
+    }
+    return copies;
+  }
+
+  bool _suppliesDialect(Uri dialect) => documents.entries.any(
+    (entry) => _maySupplyDialect(
+      entry.value,
+      documentUri.resolveUri(entry.key).removeFragment(),
+      dialect,
+    ),
+  );
+
+  void translate(Map<String, Object?> document) {
     if (document[r'$schema'] case final String dialect
         when !_typedDialects.contains(dialect)) {
       _fail(r'#/$schema', 'Custom dialects require source-schema validation.');
-      return null;
+      return;
+    }
+    final defs = document[r'$defs'];
+    if (defs is! Map<String, Object?> || defs.isEmpty) {
+      _fail('#', r'Typed models require named definitions under "$defs".');
+      return;
     }
     const rootKeys = {
       r'$schema',
@@ -140,15 +196,9 @@ final class _Translator {
       if (!rootKeys.contains(key)) {
         _fail(
           '#/${_token(key)}',
-          'Root keyword "$key" is not supported. Put each model under '
-              '"\$defs".',
+          'Root keyword "$key" requires source-schema validation.',
         );
       }
-    }
-    final defs = document[r'$defs'];
-    if (defs is! Map<String, Object?> || defs.isEmpty) {
-      _fail('#/\$defs', 'Expected a non-empty "\$defs" map of models.');
-      return null;
     }
     for (final name in defs.keys) {
       final pointer = '#/\$defs/${_token(name)}';
@@ -161,72 +211,19 @@ final class _Translator {
         _fail(pointer, 'Model name "$name" shadows a dart:core type.');
       }
     }
-    if (diagnostics.isNotEmpty) return null;
+    if (diagnostics.isNotEmpty) return;
 
-    final effective = _deepCopy(document)! as Map<String, Object?>;
-    if (options.unknownProperties == AckUnknownPropertiesMode.preserve) {
-      _widen(effective, '#');
-    }
-    _gate(effective, defs.keys);
-    if (diagnostics.isEmpty) {
-      final dialect = Uri.parse(
-        document[r'$schema'] as String? ??
-            'https://json-schema.org/draft/2020-12/schema',
-      ).removeFragment();
-      if (documents.entries.any(
-        (entry) => _maySupplyDialect(
-          entry.value,
-          documentUri.resolveUri(entry.key).removeFragment(),
-          dialect,
-        ),
-      )) {
-        _fail(
-          r'#/$schema',
-          'Supplied dialects require source-schema validation.',
-        );
-      }
-    }
-    return diagnostics.isEmpty ? effective : null;
-  }
-
-  /// Prepares a 2020-12 schema and its supplied resources for value models.
-  Map<String, Object?>? prepareFallback(Object? document) {
-    if (document is! Map<String, Object?> && document is! bool) {
-      _fail('#', 'Expected a JSON Schema object or boolean.');
-      return null;
-    }
-    final effective = document is bool
-        ? <String, Object?>{
-            'allOf': [document],
-          }
-        : _deepCopy(document)! as Map<String, Object?>;
-    final defs = effective[r'$defs'];
-    if (defs != null && defs is! Map<String, Object?>) {
-      _fail(r'#/$defs', 'Expected a map of schemas.');
-      return null;
-    }
-    if (options.unknownProperties == AckUnknownPropertiesMode.preserve) {
-      _widen(effective, '#');
-      for (final entry in documents.entries) {
-        _widen(entry.value, '${entry.key}#');
-      }
-    }
-    try {
-      Ack.fromJsonSchema(
-        effective,
-        baseUri: documentUri,
-        documents: documents,
-        assertFormats: options.assertFormats,
+    final dialect = document[r'$schema'] as String?;
+    if (_suppliesDialect(
+      Uri.parse(dialect ?? _standardDialect).removeFragment(),
+    )) {
+      _fail(
+        dialect == null ? '#' : r'#/$schema',
+        'Supplied dialects require source-schema validation.',
       );
-    } on JsonSchemaImportException catch (error) {
-      for (final diagnostic in error.diagnostics) {
-        _fail(diagnostic.pointer, '${diagnostic.message} (${diagnostic.code})');
-      }
+      return;
     }
-    if (defs case final Map<String, Object?> schemas when schemas.isNotEmpty) {
-      _gate(effective, schemas.keys);
-    }
-    return diagnostics.isEmpty ? effective : null;
+    _translateDefinitions(defs);
   }
 
   /// Sets `additionalProperties: false` and `unevaluatedProperties: false` to
@@ -279,32 +276,47 @@ final class _Translator {
     }
   }
 
-  void _gate(Map<String, Object?> effective, Iterable<String> names) {
+  void _validate(Object schema, Uri base, Map<Uri, Object> resources) {
     try {
       Ack.fromJsonSchema(
-        {
-          'allOf': [
-            for (final name in names)
-              {
-                r'$ref': documentUri
-                    .replace(fragment: '/\$defs/${_token(name)}')
-                    .toString(),
-              },
-          ],
-        },
-        baseUri: documentUri.resolve('__ack_json_schema_gate__.json'),
-        documents: {...documents, documentUri: effective},
+        schema,
+        baseUri: base,
+        documents: resources,
         assertFormats: options.assertFormats,
       );
     } on JsonSchemaImportException catch (error) {
-      for (final diagnostic in error.diagnostics) {
-        _fail(diagnostic.pointer, '${diagnostic.message} (${diagnostic.code})');
-      }
+      throw AckJsonSchemaGenerationException(documentUri, [
+        for (final d in error.diagnostics)
+          AckJsonSchemaDiagnostic(d.pointer, '${d.message} (${d.code})'),
+      ]);
     }
   }
 
-  void translate(Map<String, Object?> effective) {
-    _defs = effective[r'$defs']! as Map<String, Object?>;
+  void _checkDefinitions(
+    Map<String, Object?> effective,
+    Iterable<String> names,
+  ) {
+    final base = _lookupUri(documentUri, documents);
+    final resources = {...documents, documentUri: effective};
+    final references = [
+      for (final name in names)
+        {r'$ref': _definitionReference(documentUri, name)},
+    ];
+    // A supplied dialect can make allOf an annotation. In that case resolve
+    // each definition through the same core reference as the generated code.
+    final standard = Uri.parse(_standardDialect);
+    if (_suppliesDialect(standard) ||
+        _maySupplyDialect(effective, documentUri, standard)) {
+      for (final reference in references) {
+        _validate(reference, base, resources);
+      }
+    } else {
+      _validate({'allOf': references}, base, resources);
+    }
+  }
+
+  void _translateDefinitions(Map<String, Object?> definitions) {
+    _defs = definitions;
     _modelNames.addAll(_defs.keys);
     for (final MapEntry(key: name, value: node) in _defs.entries) {
       final pointer = '#/\$defs/$name';
@@ -973,6 +985,22 @@ String _num(num value) {
     return '${value.toInt()}';
   }
   return '$value';
+}
+
+// Escape JSON Pointer tokens before encoding the fragment (RFC 6901 section 6).
+// A literal "%20" in a key must not resolve to the key containing a space.
+String _definitionReference(Uri uri, String name) {
+  final token = Uri.encodeComponent(_token(name));
+  return uri.replace(fragment: '/\$defs/$token').toString();
+}
+
+Uri _lookupUri(Uri uri, Map<Uri, Object> documents) {
+  final used = {uri, for (final key in documents.keys) uri.resolveUri(key)};
+  var candidate = uri.resolve('__ack_json_schema_generated__.json');
+  while (used.contains(candidate)) {
+    candidate = candidate.replace(path: '${candidate.path}_');
+  }
+  return candidate;
 }
 
 String _token(String key) => key.replaceAll('~', '~0').replaceAll('/', '~1');

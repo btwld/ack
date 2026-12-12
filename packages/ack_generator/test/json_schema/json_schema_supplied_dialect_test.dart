@@ -16,6 +16,46 @@ void main() {
     r'$vocabulary': {'https://json-schema.org/draft/2020-12/vocab/core': true},
   };
 
+  for (final mode in AckJsonSchemaModelMode.values) {
+    test('$mode preserves false and checks definitions without allOf', () {
+      final uri = Uri.parse('https://example.test/input.json');
+      for (final key in [standard, alias]) {
+        final documents = {key: meta(standard)};
+        AckJsonSchemaLibrary generate(Object input) => generateAckSchemaLibrary(
+          document: input,
+          documentUri: uri,
+          partStem: 'input',
+          documents: documents,
+          options: AckJsonSchemaLibraryOptions(modelMode: mode),
+        );
+        for (final boolean in [false, true]) {
+          final result = generate(boolean);
+          final schema = Ack.fromJsonSchema(
+            result.effectiveDocument,
+            baseUri: uri,
+            documents: documents,
+          );
+          expect(schema.safeParse(42).isOk, boolean);
+        }
+        expect(
+          () => generate({
+            r'$defs': {
+              'Valid': true,
+              'Broken': {r'$ref': 'missing.json'},
+            },
+          }),
+          throwsA(
+            isA<AckJsonSchemaGenerationException>().having(
+              (error) => error.diagnostics.single.pointer,
+              'source pointer',
+              r'#/$defs/Broken/$ref',
+            ),
+          ),
+        );
+      }
+    });
+  }
+
   for (final (name, dialect, retrievalUri, resource, declared) in [
     ('standard retrieval URI', standard, standard, meta(standard), true),
     ('aliased standard resource', standard, alias, meta(standard), true),
