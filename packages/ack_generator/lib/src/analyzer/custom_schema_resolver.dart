@@ -496,27 +496,28 @@ final class CustomSchemaResolver {
         : typeRef(runtimeType, field);
   }
 
+  // Apply Dart field presence to each custom schema, including nested items.
+  // Wrapping a collection instead would hide its list-specific constraints.
+  String _resetPresence(String schema) =>
+      '${_base.ack('AckSchema')}.forGeneratedField($schema)';
+
   Future<String?> namedSchemaForType(
     InterfaceType interfaceType,
     FieldElement field, {
     ClassElement? activeClass,
-    String Function(String)? normalizeFieldSchema,
     required Future<String> Function(DartType type, FieldElement field)
     schemaForType,
     required AckInferRef Function(DartType type, FieldElement field) typeRef,
     required AckInferRef Function(DartType type, FieldElement field)
     typeArgumentRef,
   }) async {
-    String normalize(String schema) =>
-        normalizeFieldSchema?.call(schema) ?? schema;
-
     final registered = registeredSchemaForType(
       interfaceType,
       field,
       activeClass: activeClass,
     );
     if (registered != null) {
-      return normalize(renderRegisteredSchema(registered, field));
+      return _resetPresence(renderRegisteredSchema(registered, field));
     }
     if (isOverridableBuiltInScalar(interfaceType)) {
       return null;
@@ -545,7 +546,7 @@ final class CustomSchemaResolver {
             schemaForType: schemaForType,
             typeArgumentRef: typeArgumentRef,
           );
-          if (typeOwned != null) return normalize(typeOwned);
+          if (typeOwned != null) return _resetPresence(typeOwned);
         }
         _validateClassFirstFacadeImport(
           target,
@@ -562,7 +563,7 @@ final class CustomSchemaResolver {
         path: path,
         context: field,
       );
-      return normalize('$visibleName.\$ack.schema');
+      return _resetPresence('$visibleName.\$ack.schema');
     }
     final typeOwned = await typeOwnedSchema(
       interfaceType,
@@ -571,10 +572,10 @@ final class CustomSchemaResolver {
       schemaForType: schemaForType,
       typeArgumentRef: typeArgumentRef,
     );
-    if (typeOwned != null) return normalize(typeOwned);
+    if (typeOwned != null) return _resetPresence(typeOwned);
     if (target is EnumElement) return null;
     final automatic = await autoDetectedLibrarySchema(interfaceType, field);
-    return automatic == null ? null : normalize(automatic);
+    return automatic == null ? null : _resetPresence(automatic);
   }
 
   /// Resolves [type] through a static `schema` that the type declares.
@@ -856,7 +857,7 @@ final class CustomSchemaResolver {
       }
       final visibleName = qualifySymbol(prefix, name);
       result = (
-        schemaExpression: '$visibleName.\$ack.schema',
+        schemaExpression: _resetPresence('$visibleName.\$ack.schema'),
         runtimeRef: AckModelTypeRef(
           schemaId: AckSchemaId(
             libraryUri: target.library!.uri,

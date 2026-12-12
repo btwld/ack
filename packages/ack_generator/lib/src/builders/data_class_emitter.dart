@@ -370,6 +370,12 @@ ${_ack('SchemaResult')}<Map<String, Object?>> safeToJson() =>
         expression,
       AckNullableTypeRef(:final inner) =>
         '$expression == null ? null : ${immutableCopy(inner, expression)}',
+      AckListTypeRef(:final elementType)
+          when !requiresImmutableCopy(elementType) =>
+        'List<${_type(elementType)}>.unmodifiable($expression)',
+      AckSetTypeRef(:final elementType)
+          when !requiresImmutableCopy(elementType) =>
+        'Set<${_type(elementType)}>.unmodifiable($expression)',
       AckListTypeRef(:final elementType) =>
         'List<${_type(elementType)}>.unmodifiable($expression.map((item) => ${immutableCopy(elementType, 'item')}))',
       AckSetTypeRef(:final elementType) =>
@@ -396,15 +402,17 @@ ${_ack('SchemaResult')}<Map<String, Object?>> safeToJson() =>
               (inner is AckScalarTypeRef || inner is AckExternalTypeRef) =>
         '$expression as ${_type(type)}',
       AckNullableTypeRef(:final inner) =>
-        '$expression == null ? null : ${fromRuntime(inner, wrapImmutableCollections ? expression : '$expression!', wrapImmutableCollections: wrapImmutableCollections)}',
+        '$expression == null ? null : ${fromRuntime(inner, expression, wrapImmutableCollections: wrapImmutableCollections)}',
       AckModelTypeRef(:final runtimeRef, :final visibleName) =>
         '$visibleName.\$ack.fromRuntime($expression as ${_type(runtimeRef)})',
-      AckListTypeRef(:final elementType) => _listFromRuntime(
+      AckListTypeRef(:final elementType) => _itemsFromRuntime(
+        'List',
         elementType,
         expression,
         wrapImmutableCollections: wrapImmutableCollections,
       ),
-      AckSetTypeRef(:final elementType) => _setFromRuntime(
+      AckSetTypeRef(:final elementType) => _itemsFromRuntime(
+        'Set',
         elementType,
         expression,
         wrapImmutableCollections: wrapImmutableCollections,
@@ -418,38 +426,29 @@ ${_ack('SchemaResult')}<Map<String, Object?>> safeToJson() =>
     };
   }
 
-  String _listFromRuntime(
+  String _itemsFromRuntime(
+    String collection,
     AckInferRef elementType,
     String expression, {
     required bool wrapImmutableCollections,
   }) {
-    final elementTypeName = _type(elementType);
-    if (wrapImmutableCollections) {
-      return 'List<$elementTypeName>.unmodifiable(($expression as List).map('
-          '(item) => ${fromRuntime(elementType, 'item', wrapImmutableCollections: true)}))';
-    }
+    final element = _type(elementType);
+    final source = '($expression as $collection<Object?>)';
     if (!requiresRuntimeConversion(elementType)) {
-      return '($expression as List).cast<$elementTypeName>()';
+      final typed = '$source.cast<$element>()';
+      return wrapImmutableCollections
+          ? '$collection<$element>.unmodifiable($typed)'
+          : typed;
     }
-    return '($expression as List).map('
-        '(item) => ${fromRuntime(elementType, 'item')}).toList()';
-  }
-
-  String _setFromRuntime(
-    AckInferRef elementType,
-    String expression, {
-    required bool wrapImmutableCollections,
-  }) {
-    final elementTypeName = _type(elementType);
-    if (wrapImmutableCollections) {
-      return 'Set<$elementTypeName>.unmodifiable(($expression as Set).map('
-          '(item) => ${fromRuntime(elementType, 'item', wrapImmutableCollections: true)}))';
-    }
-    if (!requiresRuntimeConversion(elementType)) {
-      return '($expression as Set).cast<$elementTypeName>()';
-    }
-    return '($expression as Set).map('
-        '(item) => ${fromRuntime(elementType, 'item')}).toSet()';
+    final item = fromRuntime(
+      elementType,
+      'item',
+      wrapImmutableCollections: wrapImmutableCollections,
+    );
+    final mapped = '$source.map((item) => $item)';
+    return wrapImmutableCollections
+        ? '$collection<$element>.unmodifiable($mapped)'
+        : '$mapped.to$collection()';
   }
 
   String _mapFromRuntime(
@@ -459,14 +458,14 @@ ${_ack('SchemaResult')}<Map<String, Object?>> safeToJson() =>
   }) {
     final valueTypeName = _type(valueType);
     if (wrapImmutableCollections) {
-      return 'Map<String, $valueTypeName>.unmodifiable(($expression as Map).map('
+      return 'Map<String, $valueTypeName>.unmodifiable(($expression as Map<Object?, Object?>).map('
           '(key, item) => MapEntry(key as String, '
           '${fromRuntime(valueType, 'item', wrapImmutableCollections: true)})))';
     }
     if (!requiresRuntimeConversion(valueType)) {
-      return '($expression as Map).cast<String, $valueTypeName>()';
+      return '($expression as Map<Object?, Object?>).cast<String, $valueTypeName>()';
     }
-    return '($expression as Map).map((key, item) => MapEntry('
+    return '($expression as Map<Object?, Object?>).map((key, item) => MapEntry('
         'key as String, ${fromRuntime(valueType, 'item')}))';
   }
 
@@ -486,6 +485,12 @@ ${_ack('SchemaResult')}<Map<String, Object?>> safeToJson() =>
         '$expression == null ? null : ${toRuntime(inner, expression)}',
       AckModelTypeRef(:final visibleName) =>
         '$visibleName.\$ack.toRuntime($expression)',
+      AckListTypeRef(:final elementType)
+          when !requiresRuntimeConversion(elementType) =>
+        '$expression.toList(growable: false)',
+      AckSetTypeRef(:final elementType)
+          when !requiresRuntimeConversion(elementType) =>
+        '$expression.toSet()',
       AckListTypeRef(:final elementType) =>
         '$expression.map((item) => ${toRuntime(elementType, 'item')}).toList(growable: false)',
       AckSetTypeRef(:final elementType) =>

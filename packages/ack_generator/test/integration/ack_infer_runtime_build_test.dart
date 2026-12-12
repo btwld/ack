@@ -161,12 +161,15 @@ final extrasSchema = Ack.object({
 final catSchema = Ack.object({'lives': Ack.integer()});
 
 @Schemable()
+final kittenSchema = catSchema;
+
+@Schemable()
 final dogSchema = Ack.object({'friendly': Ack.boolean()}).passthrough();
 
 @Schemable()
 final petSchema = Ack.discriminated(
   discriminatorKey: 'kind',
-  schemas: {'cat': catSchema, 'dog': dogSchema},
+  schemas: {'cat': catSchema, 'kitten': kittenSchema, 'dog': dogSchema},
 );
 
 @Schemable(name: 'MemberType')
@@ -177,6 +180,38 @@ final emptySchema = Ack.object({});
 
 @Schemable()
 final scoresSchema = Ack.list(Ack.integer());
+
+@Schemable()
+final groupedLabelsSchema = Ack.list(Ack.map(Ack.string()));
+
+@Schemable()
+final wireLabelsSchema = Ack.list(Ack.preserveBoundary(Ack.map(Ack.string())));
+
+@Schemable()
+final groupedMembersSchema = Ack.list(Ack.map(memberSchema));
+
+@Schemable()
+final bucketsSchema = Ack.list(Ack.map(Ack.list(memberSchema).nullable()));
+
+final AckSchema<Object, Object> broadList = Ack.list(Ack.map(Ack.string()));
+final AckSchema<Object, Object> broadScalar = Ack.string();
+
+@Schemable()
+final wideTagsSchema = broadList;
+
+@Schemable()
+final wideLabelSchema = broadScalar;
+
+@Schemable()
+final statusValueSchema = Ack.enumValues<Enum>(WireStatus.values);
+
+@Schemable()
+final statusGroupSchema = Ack.object({
+  'status': Ack.enumValues(WireStatus.values),
+  'explicit': Ack.enumValues<Enum>(WireStatus.values),
+  'byKey': Ack.map(Ack.enumValues<Enum>(WireStatus.values)),
+  'mixed': Ack.enumValues<Enum>([WireStatus.active, OtherStatus.pending]),
+});
 
 final looseAny = Ack.any();
 
@@ -494,6 +529,8 @@ final boundaryAliasesSchema = Ack.object({
 });
 
 enum WireStatus { active, archived }
+
+enum OtherStatus { pending }
 
 @Schemable()
 final nativeBoundarySchema = Ack.object({
@@ -1317,10 +1354,79 @@ void main() {
     expect(dog.toJson(), {'lives': 9, 'kind': 'dog', 'friendly': true});
   });
 
+  test('list roots narrow validated map entries and wrap nested models', () {
+    final json = [{'role': 'admin'}];
+    final labels = GroupedLabels.parse(json);
+    final List<Map<String, String>> values = labels.value;
+    expect(values, json);
+    expect(labels.toJson(), json);
+    expect(() => values.single['role'] = 'guest', throwsUnsupportedError);
+    expect(GroupedLabels.safeParse([{'role': null}]).isFail, isTrue);
+
+    final wire = WireLabels.parse(json);
+    final List<Map<String, String>> wireValues = wire.value;
+    expect(wireValues, json);
+    expect(wire.toJson(), json);
+
+    final members = GroupedMembers.parse(json);
+    final List<Map<String, MemberType>> groups = members.value;
+    expect(groups.single['role']!.value, 'admin');
+    expect(members.toJson(), json);
+  });
+
+  test('list/map/list models keep nullable entries and reject null items', () {
+    final json = [{'team': ['admin'], 'vacant': null}];
+    final model = Buckets.parse(json);
+    final List<Map<String, List<MemberType>?>> buckets = model.value;
+    expect(buckets.single['team']!.single.value, 'admin');
+    expect(buckets.single['vacant'], isNull);
+    expect(model.toJson(), json);
+    expect(() => buckets.single['team']!.clear(), throwsUnsupportedError);
+    expect(Buckets.safeParse([{'team': [null]}]).isFail, isTrue);
+  });
+
+  test('broad schema aliases retain precise model fields', () {
+    final json = [{'role': 'admin'}];
+    final model = WideTags.parse(json);
+    final List<Map<String, String>> tags = model.value;
+    expect(tags, json);
+    expect(model.toJson(), json);
+    expect(WideTags.safeParse([{'role': 1}]).isFail, isTrue);
+    final String label = WideLabel.parse('admin').value;
+    expect(label, 'admin');
+  });
+
+  test('enum models preserve concrete values even with a broad schema', () {
+    final explicit = StatusValue.parse('active');
+    final WireStatus value = explicit.value;
+    expect(value, WireStatus.active);
+    expect(explicit.toJson(), 'active');
+    final wire = {
+      'status': 'active',
+      'explicit': 'archived',
+      'byKey': {'a': 'archived'},
+      'mixed': 'pending',
+    };
+    final group = StatusGroup.parse(wire);
+    final WireStatus status = group.status;
+    expect(status, WireStatus.active);
+    final WireStatus archived = group.explicit;
+    expect(archived, WireStatus.archived);
+    final Map<String, WireStatus> statuses = group.byKey;
+    expect(statuses['a'], WireStatus.archived);
+    expect(group.mixed, OtherStatus.pending);
+    expect(group.copyWith(mixed: WireStatus.active).mixed, WireStatus.active);
+    expect(group.toJson(), wire);
+  });
+
   test('unions and exact value-root names round-trip', () {
     final pet = Pet.parse({'kind': 'cat', 'lives': 9});
     expect(pet, isA<Cat>());
     expect(pet.toJson(), {'kind': 'cat', 'lives': 9});
+
+    final kitten = Pet.parse({'kind': 'kitten', 'lives': 9});
+    expect(kitten, isA<Kitten>());
+    expect(kitten.toJson(), {'kind': 'kitten', 'lives': 9});
 
     final member = MemberType.parse('admin');
     expect(member.value, 'admin');

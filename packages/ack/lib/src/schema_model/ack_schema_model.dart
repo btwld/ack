@@ -81,6 +81,11 @@ final class _AckSchemaModelCommon {
   /// schema renders as a nullable wrapper (e.g. `{'description': ..., 'anyOf':
   /// [...]}`). Constraint-derived keywords stay inside the inner branch.
   Map<String, Object?> toHoistedJson() => {
+    // A dialect declaration belongs to the resource root, not the non-null
+    // branch of the wrapper.
+    if (extensions.containsKey(r'$schema')) r'$schema': extensions[r'$schema'],
+    if (extensions['definitions'] != null)
+      'definitions': extensions['definitions'],
     if (title != null) 'title': title,
     if (description != null) 'description': description,
     if (defaultValue != null) 'default': defaultValue,
@@ -90,11 +95,10 @@ final class _AckSchemaModelCommon {
   /// keywords flow through here) to embed inside the inner branch.
   Map<String, Object?> toEmbeddedJson() {
     final embedded = {...extensions};
+    embedded.remove(r'$schema');
     embedded.remove('definitions');
     return embedded;
   }
-
-  Object? get definitions => extensions['definitions'];
 }
 
 @immutable
@@ -320,7 +324,6 @@ sealed class AckSchemaModel {
     // branch so consumers see them next to the `type` they constrain.
     return {
       ..._common.toHoistedJson(),
-      if (_common.definitions != null) 'definitions': _common.definitions,
       'anyOf': [
         {...typeJson, ..._common.toEmbeddedJson()},
         _nullSchemaJson,
@@ -347,7 +350,6 @@ sealed class AckSchemaModel {
       // composed union.
       return {
         ..._common.toHoistedJson(),
-        if (_common.definitions != null) 'definitions': _common.definitions,
         'anyOf': [
           {..._common.toEmbeddedJson(), keyword: branches},
           _nullSchemaJson,
@@ -577,9 +579,10 @@ final class AckRefSchemaModel extends AckSchemaModel {
 
   @override
   Map<String, Object?> toJsonSchema() {
-    final refJson = {
-      r'$ref': '#/definitions/${escapeJsonPointerToken(refName)}',
-    };
+    // A $ref is a URI fragment. Escape the pointer token before encoding it
+    // so a literal percent escape in the name survives URI decoding.
+    final token = Uri.encodeComponent(escapeJsonPointerToken(refName));
+    final refJson = {r'$ref': '#/definitions/$token'};
     if (nullable) return _finishTypeJson(refJson);
 
     final commonJson = _common.toJson();

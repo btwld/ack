@@ -49,7 +49,9 @@ final class Order with _$OrderAck {
         containsCode('hexColorSchema()'),
         containsCode('importedMoneySchema()'),
         containsCode('epochDateTimeSchema()'),
-        containsCode("'timestamps': Ack.list(epochDateTimeSchema()),"),
+        containsCode(
+          "'timestamps': Ack.list(AckSchema.forGeneratedField(epochDateTimeSchema())),",
+        ),
         containsCode('cellValueSchema()'),
         containsCode("'anyJson': Ack.any().optional().nullable()"),
       ),

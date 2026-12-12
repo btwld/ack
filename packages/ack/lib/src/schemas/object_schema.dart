@@ -157,6 +157,12 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
     final nullResult = handleNullInput(value, context);
     if (nullResult != null) return nullResult;
 
+    // Collections and codecs can validate an object before encoding it.
+    // Their refinements need the same defaults and omissions as direct encode.
+    if (context.operation == SchemaOperation.encode) {
+      return _encode(value!, context, validateOnly: true);
+    }
+
     final mapValue = jsonMapOrNull(value);
     if (mapValue == null) {
       return SchemaResult.fail(
@@ -173,7 +179,6 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
     final depthFailure = _checkCollectionDepth<JsonMap>(context);
     if (depthFailure != null) return depthFailure;
 
-    final isEncode = context.operation == SchemaOperation.encode;
     var changed = false;
 
     for (final entry in properties.entries) {
@@ -182,30 +187,19 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
       final hasValue = mapValue.containsKey(key);
 
       if (!hasValue) {
-        if (schema.isOptional || (isEncode && schema.parseDefault != null)) {
-          continue;
-        }
+        if (schema.isOptional) continue;
         final propertyCtx = context.createChild(
           name: key,
           schema: schema,
           value: null,
           pathSegment: key,
         );
-        if (isEncode) {
+        final ce = ObjectRequiredPropertiesConstraint(missingPropertyKey: key)
+            .validate(mapValue);
+        if (ce != null) {
           errors.add(
-            SchemaEncodeError.missingRequiredProperty(
-              propertyKey: key,
-              context: propertyCtx,
-            ),
+            SchemaConstraintsError(constraints: [ce], context: propertyCtx),
           );
-        } else {
-          final ce = ObjectRequiredPropertiesConstraint(missingPropertyKey: key)
-              .validate(mapValue);
-          if (ce != null) {
-            errors.add(
-              SchemaConstraintsError(constraints: [ce], context: propertyCtx),
-            );
-          }
         }
         continue;
       }
@@ -219,20 +213,15 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
       );
 
       if (propertyValue == null) {
-        if (schema.acceptsNull ||
-            (isEncode && (schema.isOptional || schema.parseDefault != null))) {
+        if (schema.acceptsNull) {
           validatedMap[key] = null;
           continue;
         }
-        if (isEncode) {
-          errors.add(SchemaEncodeError.nonNullable(context: propertyCtx));
-        } else {
-          final ce = NonNullableConstraint().validate(null);
-          if (ce != null) {
-            errors.add(
-              SchemaConstraintsError(constraints: [ce], context: propertyCtx),
-            );
-          }
+        final ce = NonNullableConstraint().validate(null);
+        if (ce != null) {
+          errors.add(
+            SchemaConstraintsError(constraints: [ce], context: propertyCtx),
+          );
         }
         continue;
       }
@@ -252,7 +241,6 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
       context,
       errors,
       validated: validatedMap,
-      isEncode: isEncode,
     );
 
     if (errors.isNotEmpty) {
@@ -266,7 +254,7 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
       context,
     );
     // Preserve codec decode results when validation left their values unchanged.
-    if (isEncode || changed || validated.isFail) return validated;
+    if (changed || validated.isFail) return validated;
     return SchemaResult.ok(mapValue);
   }
 
@@ -314,16 +302,11 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
   }
 
   @override
-  @protected
-  SchemaResult<JsonMap> encodeWithContext(
-    Object value,
-    SchemaContext context,
-  ) => _encodeObject(value, context);
-
-  SchemaResult<JsonMap> _encodeObject(
+  SchemaResult<JsonMap> _encode(
     Object value,
     SchemaContext context, {
-    SchemaError? Function(JsonMap)? checkRuntime,
+    _RuntimeCheck<JsonMap>? checkRuntime,
+    bool validateOnly = false,
   }) {
     final mapValue = jsonMapOrNull(value);
     if (mapValue == null) {
@@ -339,7 +322,7 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
     if (depthFailure != null) return depthFailure;
 
     final validatedMap = <String, Object?>{};
-    final encoded = <String, Object?>{};
+    final encoded = validateOnly ? null : <String, Object?>{};
     final errors = <SchemaError>[];
 
     for (final entry in properties.entries) {
@@ -387,17 +370,28 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
       if (propertyValue == null) {
         if (schema.acceptsNull) {
           validatedMap[key] = null;
-          encoded[key] = null;
+          encoded?[key] = null;
         } else if (!schema.isOptional) {
           errors.add(SchemaEncodeError.nonNullable(context: propertyCtx));
         }
         continue;
       }
-      // Objects validate their children and refinements as they encode. Do not
-      // prevalidate subtrees or reuse checks across sibling encoder callbacks.
-      final SchemaResult<Object> r;
-      if (valueSchema is ObjectSchema) {
-        r = valueSchema._encodeObject(
+      // Let the child supply the runtime value it actually encoded. This
+      // avoids a separate validation pass and preserves sibling callback order.
+      if (encoded == null) {
+        final result = schema.validateRuntimeWithContext(
+          propertyValue,
+          propertyCtx,
+        );
+        if (result.isFail) {
+          errors.add(result.getError());
+        } else {
+          validatedMap[key] = result.getOrNull();
+        }
+        continue;
+      }
+      try {
+        final result = schema._encode(
           propertyValue,
           propertyCtx,
           checkRuntime: (runtime) {
@@ -405,35 +399,21 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
             return null;
           },
         );
-      } else {
-        final validated = schema.validateRuntimeWithContext(
-          propertyValue,
-          propertyCtx,
+        if (result.isFail) {
+          errors.add(result.getError());
+        } else {
+          encoded[key] = result.getOrNull();
+        }
+      } catch (e, st) {
+        _rethrowIfError(e, st);
+        errors.add(
+          SchemaEncodeError.encoderThrew(
+            message: 'Property "$key" encoder failed.',
+            context: propertyCtx,
+            cause: e,
+            stackTrace: st,
+          ),
         );
-        if (validated.isFail) {
-          errors.add(validated.getError());
-          continue;
-        }
-        validatedMap[key] = validated.getOrNull();
-        try {
-          r = schema.encodeWithContext(propertyValue, propertyCtx);
-        } catch (e, st) {
-          _rethrowIfError(e, st);
-          errors.add(
-            SchemaEncodeError.encoderThrew(
-              message: 'Property "$key" encoder failed.',
-              context: propertyCtx,
-              cause: e,
-              stackTrace: st,
-            ),
-          );
-          continue;
-        }
-      }
-      if (r.isFail) {
-        errors.add(r.getError());
-      } else {
-        encoded[key] = r.getOrNull();
       }
     }
 
@@ -454,7 +434,7 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
 
     final runtime = UnmodifiableMapView(validatedMap);
     final validated = applyConstraintsAndRefinements(runtime, context);
-    if (validated.isFail) return SchemaResult.fail(validated.getError());
+    if (validated.isFail || encoded == null) return validated;
     final error = checkRuntime?.call(runtime);
     if (error != null) return SchemaResult.fail(error);
     return SchemaResult.ok(UnmodifiableMapView(encoded));

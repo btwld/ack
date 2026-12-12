@@ -157,11 +157,6 @@ final class StringSchema extends AckSchema<String, String>
   }
 
   @override
-  @protected
-  SchemaResult<String> encodeWithContext(Object value, SchemaContext context) =>
-      validateRuntimeWithContext(value, context);
-
-  @override
   StringSchema copyWith({
     bool? isNullable,
     bool? isOptional,

@@ -30,6 +30,11 @@ final class ListSchema<ItemBoundary extends Object, ItemRuntime extends Object>
     }
   }
 
+  List<ItemRuntime> _readListSnapshot(List<Object?> items) =>
+      List<ItemRuntime>.unmodifiable(
+        items.map((item) => _readSnapshot(itemSchema, item!)),
+      );
+
   SchemaResult<List<ItemRuntime>> _processItems(
     Object? value,
     SchemaContext context, {
@@ -106,12 +111,12 @@ final class ListSchema<ItemBoundary extends Object, ItemRuntime extends Object>
   ) => _processItems(value, context, parse: false);
 
   @override
-  @protected
-  SchemaResult<List<ItemBoundary>> encodeWithContext(
+  SchemaResult<List<ItemBoundary>> _encode(
     Object value,
-    SchemaContext context,
-  ) {
-    final validated = validateRuntimeWithContext(value, context);
+    SchemaContext context, {
+    _RuntimeCheck<List<ItemRuntime>>? checkRuntime,
+  }) {
+    final validated = _validateForEncode(value, context, checkRuntime);
     if (validated.isFail) return SchemaResult.fail(validated.getError());
 
     final items = value as List<Object?>;

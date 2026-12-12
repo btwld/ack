@@ -52,41 +52,34 @@ final class AckSchemaInference {
       return await resolveNamed(type) ??
           '${_ack('Ack')}.enumValues(${visibleTypeName(type)}.values)';
     }
-    if (type.isDartCoreList && type.typeArguments.length == 1) {
+    Future<String> inferChild(DartType child) => inferType(
+      child,
+      visibleTypeName: visibleTypeName,
+      renderType: renderType,
+      resolveNamed: resolveNamed,
+      unsupported: unsupported,
+      rejectNullableCollectionElement: rejectNullableCollectionElement,
+      validateMapKey: validateMapKey,
+    );
+
+    if ((type.isDartCoreList || type.isDartCoreSet) &&
+        type.typeArguments.length == 1) {
       final item = type.typeArguments.single;
       if (_nullable(item)) rejectNullableCollectionElement(item);
-      return '${_ack('Ack')}.list(${await inferType(item, visibleTypeName: visibleTypeName, renderType: renderType, resolveNamed: resolveNamed, unsupported: unsupported, rejectNullableCollectionElement: rejectNullableCollectionElement, validateMapKey: validateMapKey)})';
-    }
-    if (type.isDartCoreSet && type.typeArguments.length == 1) {
-      final item = type.typeArguments.single;
-      if (_nullable(item)) rejectNullableCollectionElement(item);
-      final itemSchema = await inferType(
-        item,
-        visibleTypeName: visibleTypeName,
-        renderType: renderType,
-        resolveNamed: resolveNamed,
-        unsupported: unsupported,
-        rejectNullableCollectionElement: rejectNullableCollectionElement,
-        validateMapKey: validateMapKey,
-      );
+      final list = '${_ack('Ack')}.list(${await inferChild(item)})';
+      if (type.isDartCoreList) return list;
       final runtimeType = type.element.instantiate(
         typeArguments: type.typeArguments,
         nullabilitySuffix: NullabilitySuffix.none,
       );
-      return '${_ack('Ack')}.list($itemSchema).unique().codec<${renderType(runtimeType)}>(decode: (list) => list.toSet(), encode: (set) => set.toList(growable: false),)';
+      return '$list.unique().codec<${renderType(runtimeType)}>('
+          'decode: (list) => list.toSet(), '
+          'encode: (set) => set.toList(growable: false),)';
     }
     if (type.isDartCoreMap) {
       validateMapKey(type);
       final value = type.typeArguments[1];
-      final valueSchema = await inferType(
-        value,
-        visibleTypeName: visibleTypeName,
-        renderType: renderType,
-        resolveNamed: resolveNamed,
-        unsupported: unsupported,
-        rejectNullableCollectionElement: rejectNullableCollectionElement,
-        validateMapKey: validateMapKey,
-      );
+      final valueSchema = await inferChild(value);
       return '${_ack('Ack')}.map($valueSchema${_nullable(value) ? '.nullable()' : ''})';
     }
     return await resolveNamed(type) ?? unsupported(type);
@@ -149,9 +142,21 @@ final class AckSchemaInference {
           );
         case 'IsMultipleOf':
           _require(declaration, type, annotation, isNumeric, 'numeric field');
-          addScalarConstraint(
-            '.multipleOf(${_number(declaration, annotation, value, 'divisor', requireInteger: isInteger)})',
+          final divisor = _number(
+            declaration,
+            annotation,
+            value,
+            'divisor',
+            requireInteger: isInteger,
           );
+          if (divisor <= 0) {
+            throw InvalidGenerationSource(
+              '${_qualifiedName(declaration)} has $annotation($divisor). '
+              'The divisor must be greater than zero.',
+              element: declaration,
+            );
+          }
+          addScalarConstraint('.multipleOf($divisor)');
         case 'IsPositive':
           _require(declaration, type, annotation, isNumeric, 'numeric field');
           addScalarConstraint('.positive()');
@@ -378,7 +383,7 @@ final class AckSchemaInference {
     return argument;
   }
 
-  String _number(
+  num _number(
     Element declaration,
     String annotation,
     DartObject value,
@@ -401,7 +406,7 @@ final class AckSchemaInference {
         element: declaration,
       );
     }
-    return number.toString();
+    return number;
   }
 
   void _require(

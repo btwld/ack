@@ -40,18 +40,18 @@ SchemaResult<R> parseMcpToolArguments<R extends Object>(
 /// Describes validation leaves as JSON Pointer `path: message` lines.
 ///
 /// Nested errors are unwrapped recursively. Empty nested errors retain their
-/// own message. Cause-backed messages are replaced with a generic message
-/// because ACK may include exception details in them. Other messages are
-/// preserved verbatim and should themselves avoid including sensitive data.
+/// own message. Cause-backed messages are replaced with a generic message.
+/// Carriage returns and newlines in paths and messages are escaped so each
+/// failure stays on one line. Keys and custom messages can contain input data.
 List<String> describeAckValidationError(SchemaError error) {
   if (error is SchemaNestedError && error.errors.isNotEmpty) {
     return error.errors.expand(describeAckValidationError).toList();
   }
-  // ACK can embed exception text (and its input) in a cause-backed message.
   final message = error.cause == null
       ? error.message
       : 'Argument validation failed.';
-  return ['${error.path}: $message'];
+  final line = '${error.path}: $message';
+  return [line.replaceAll('\r', r'\r').replaceAll('\n', r'\n')];
 }
 
 /// Returns a tool error containing only leaf validation paths and messages.

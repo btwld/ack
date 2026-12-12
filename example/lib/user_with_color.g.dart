@@ -221,7 +221,7 @@ final class UserWithColor {
     this.favoriteColor,
     required this.pet,
     required List<Pet> pets,
-  }) : pets = List<Pet>.unmodifiable(pets.map((item) => item));
+  }) : pets = List<Pet>.unmodifiable(pets);
 
   /// Validates [input] and creates the model.
   ///
@@ -327,7 +327,7 @@ final class UserWithColor {
           final fieldValue => ColorModel.$ack.fromRuntime(fieldValue as Color),
         },
         pet: Pet.$ack.fromRuntime(value['pet'] as Map<String, Object?>),
-        pets: (value['pets'] as List)
+        pets: (value['pets'] as List<Object?>)
             .map((item) => Pet.$ack.fromRuntime(item as Map<String, Object?>))
             .toList(),
       );

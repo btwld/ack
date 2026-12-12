@@ -82,6 +82,22 @@ void main() {
     expect(properties['node'], {r'$ref': '#/definitions/Tree~1Node~01'});
   });
 
+  test('round trips distinct lazy names containing URI escapes', () {
+    final schema = Ack.object({
+      'value': Ack.lazy('Tree%20Node /~#', () => Ack.string()),
+      'count': Ack.lazy('Tree Node /~#', () => Ack.integer()),
+    });
+
+    final exported = schema.toJsonSchema();
+    expect(exported['properties'], {
+      'value': {r'$ref': '#/definitions/Tree%2520Node%20~1~0%23'},
+      'count': {r'$ref': '#/definitions/Tree%20Node%20~1~0%23'},
+    });
+    final restored = Ack.fromJsonSchema(exported);
+    expect(restored.safeParse({'value': 'ok', 'count': 2}).isOk, isTrue);
+    expect(restored.safeParse({'value': 1, 'count': 2}).isFail, isTrue);
+  });
+
   test('merges custom root definitions with lazy definitions', () {
     late final AckSchema<JsonMap, JsonMap> categorySchema;
     categorySchema =
@@ -272,13 +288,13 @@ void main() {
     expect(first, isNot(equals(second)));
   });
 
-  test('encode runs lazy refinement once per nested node (no double '
-      'validation)', () {
-    var calls = 0;
+  test('objects avoid revalidating nested lists during encoding', () {
+    final visits = <String, int>{};
     late final ObjectSchema categorySchema;
     final lazy = Ack.lazy<JsonMap, JsonMap>('Category', () => categorySchema)
         .refine((value) {
-          calls++;
+          final name = value['name'] as String;
+          visits.update(name, (n) => n + 1, ifAbsent: () => 1);
           return true;
         });
     categorySchema = Ack.object({
@@ -304,15 +320,13 @@ void main() {
     };
 
     final parsed = categorySchema.parse(json);
-    calls = 0;
+    visits.clear();
     final encoded = categorySchema.encode(parsed);
     expect(encoded, equals(json));
 
-    // Parent ObjectSchema/ListSchema validate-then-encode passes already drive
-    // a fixed number of refinement runs per lazy edge. The double-validation
-    // bug added an extra recursive validate inside LazySchema.encodeWithContext
-    // on top of that, inflating this count. Locks in the fixed call profile.
-    expect(calls, 15);
+    // Each enclosing list validates its subtree before encoding it.
+    // The object and lazy wrapper share the child's own encoding pass.
+    expect(visits, {'a': 2, 'b': 3, 'c': 4});
   });
 
   group('maxDepth', () {

@@ -48,6 +48,8 @@ part 'schema_type.dart';
 part 'string_schema.dart';
 part 'wrapper_schema.dart';
 
+typedef _RuntimeCheck<T> = SchemaError? Function(T value);
+
 typedef Refinement<T> = ({bool Function(T value) validate, String message});
 
 /// Type-erased ACK schema used when traversing heterogeneous schema graphs.
@@ -77,8 +79,8 @@ enum SchemaOperation { parse, encode }
 ///
 /// The public [parse]/[safeParse] and [encode]/[safeEncode] APIs are thin
 /// wrappers that build a root [SchemaContext] and delegate to these three
-/// methods. Subclasses override the three methods; they should not override
-/// the public wrappers.
+/// methods. Subclasses specialize parsing, validation, and the internal
+/// encoding step. They should not override the public wrappers.
 @immutable
 sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   final bool isNullable;
@@ -172,15 +174,33 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   ///
   /// The base class strips `null` before calling this. Subclasses validate
   /// and coerce the non-null [value] to their runtime type as needed.
-  ///
-  /// The default delegates to [encodeAsBoundary], which is correct for schemas
-  /// where `Boundary == Runtime`. Schemas where the two types differ (codecs,
-  /// objects, lists, enums, …) override this to implement encoding logic.
   @protected
   SchemaResult<Boundary> encodeWithContext(
     Object value,
     SchemaContext context,
-  ) => encodeAsBoundary(value, context);
+  ) => _encode(value, context);
+
+  // Wrappers inspect the validated runtime, before conversion to the boundary.
+  // The target owns validation. A type check alone cannot establish that
+  // nested defaults or numeric coercions have been applied.
+  SchemaResult<Boundary> _encode(
+    Object value,
+    SchemaContext context, {
+    _RuntimeCheck<Runtime>? checkRuntime,
+  }) => _asBoundary(_validateForEncode(value, context, checkRuntime));
+
+  SchemaResult<Runtime> _validateForEncode(
+    Object value,
+    SchemaContext context,
+    _RuntimeCheck<Runtime>? checkRuntime,
+  ) {
+    final result = validateRuntimeWithContext(value, context);
+    if (checkRuntime == null || result.isFail) return result;
+    final runtime = result.getOrNull();
+    if (runtime == null) return result;
+    final error = checkRuntime(runtime);
+    return error == null ? result : SchemaResult.fail(error);
+  }
 
   // ---------------------------------------------------------------------------
   // Shared helpers used by subclasses
@@ -273,8 +293,12 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   ///
   /// Only safe to call when [Boundary] and [Runtime] are the same type.
   @protected
-  SchemaResult<Boundary> encodeAsBoundary(Object value, SchemaContext context) {
-    final validated = validateRuntimeWithContext(value, context);
+  SchemaResult<Boundary> encodeAsBoundary(
+    Object value,
+    SchemaContext context,
+  ) => _asBoundary(validateRuntimeWithContext(value, context));
+
+  SchemaResult<Boundary> _asBoundary(SchemaResult<Runtime> validated) {
     if (validated.isFail) return SchemaResult.fail(validated.getError());
     return SchemaResult.ok(validated.getOrNull() as Boundary?);
   }

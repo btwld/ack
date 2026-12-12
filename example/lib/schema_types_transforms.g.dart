@@ -116,11 +116,9 @@ final class Profile {
     required List<ColorModel> colors,
     required List<Color> customColors,
     required this.tagList,
-  }) : links = List<Uri>.unmodifiable(links.map((item) => item)),
-       colors = List<ColorModel>.unmodifiable(colors.map((item) => item)),
-       customColors = List<Color>.unmodifiable(
-         customColors.map((item) => item),
-       );
+  }) : links = List<Uri>.unmodifiable(links),
+       colors = List<ColorModel>.unmodifiable(colors),
+       customColors = List<Color>.unmodifiable(customColors);
 
   /// Validates [input] and creates the model.
   ///
@@ -228,14 +226,14 @@ final class Profile {
     birthday: value['birthday'] as DateTime,
     lastLogin: value['lastLogin'] as DateTime,
     timeout: value['timeout'] as Duration,
-    links: (value['links'] as List).cast<Uri>(),
+    links: (value['links'] as List<Object?>).cast<Uri>(),
     favoriteColor: value['favoriteColor'] as Color,
     slug: value['slug'] as String,
     accent: ColorModel.$ack.fromRuntime(value['accent'] as Color),
-    colors: (value['colors'] as List)
+    colors: (value['colors'] as List<Object?>)
         .map((item) => ColorModel.$ack.fromRuntime(item as Color))
         .toList(),
-    customColors: (value['customColors'] as List).cast<Color>(),
+    customColors: (value['customColors'] as List<Object?>).cast<Color>(),
     tagList: value['tagList'] as TagList,
   );
 
@@ -244,16 +242,14 @@ final class Profile {
     'birthday': this.birthday,
     'lastLogin': this.lastLogin,
     'timeout': this.timeout,
-    'links': this.links.map((item) => item).toList(growable: false),
+    'links': this.links.toList(growable: false),
     'favoriteColor': this.favoriteColor,
     'slug': this.slug,
     'accent': ColorModel.$ack.toRuntime(this.accent),
     'colors': this.colors
         .map((item) => ColorModel.$ack.toRuntime(item))
         .toList(growable: false),
-    'customColors': this.customColors
-        .map((item) => item)
-        .toList(growable: false),
+    'customColors': this.customColors.toList(growable: false),
     'tagList': this.tagList,
   };
 }

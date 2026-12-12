@@ -93,13 +93,6 @@ final class BoundarySchema extends AckSchema<JsonMap, JsonMap>
   ) => _validateBoundary(value, context);
 
   @override
-  @protected
-  SchemaResult<JsonMap> encodeWithContext(
-    Object value,
-    SchemaContext context,
-  ) => _validateBoundary(value, context);
-
-  @override
   BoundarySchema copyWithInner(AnyAckSchema newInner) {
     return BoundarySchema(
       newInner as AckSchema<JsonMap, Object>,
