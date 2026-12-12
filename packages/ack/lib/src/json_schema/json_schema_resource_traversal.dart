@@ -37,6 +37,10 @@ extension _JsonSchemaResourceTraversal on _JsonSchemaCompiler {
       }
       dialect = resolved.removeFragment();
     }
+    if (identical(base, provisional.baseUri) &&
+        identical(dialect, provisional.dialectUri)) {
+      return provisional;
+    }
     return _ImportedNode(source, document, pointer, base, dialect);
   }
 
@@ -277,6 +281,14 @@ extension _JsonSchemaResourceTraversal on _JsonSchemaCompiler {
         'Unsupported or unsupplied dialect: ${node.dialectUri}.',
         code: 'unsupported_dialect',
       );
+    }
+    // The node defaults match the bundled 2020-12 dialect. Caller-supplied
+    // replacements at the same URI must still interpret their vocabulary.
+    if (bundledDialect == null &&
+        dialect.documentUri == _JsonSchemaCompiler.standardDialect &&
+        _fallbackDocumentUris.contains(dialect.documentUri)) {
+      node.formatAssertion = assertFormats;
+      return;
     }
     final vocabulary = switch (dialect.source) {
       final Map<String, Object?> source => source[r'$vocabulary'],
