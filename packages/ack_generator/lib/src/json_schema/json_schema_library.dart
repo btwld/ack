@@ -163,8 +163,8 @@ final class AckJsonSchemaLibrary {
 
   /// The input document with the option widenings applied.
   ///
-  /// Validated value models use `Ack.fromJsonSchema` directly. Typed models
-  /// retain the documented integer-range and string-length edge cases.
+  /// Validated value models use `Ack.fromJsonSchema` directly. Typed integer
+  /// fields require values that fit in a Dart `int`.
   final Map<String, Object?> effectiveDocument;
 
   /// Pointers of objects whose unknown-property rule an option widened.

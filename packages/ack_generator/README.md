@@ -67,8 +67,14 @@ final class const Account({@HasMinLength(2) required final String name})
 }
 ```
 
-Run `dart run build_runner build`. `Account.schema`, the public `AccountSchema`
-facade, and the model JSON methods share one Ack codec boundary.
+Run `dart run build_runner build`. Call `AccountSchema.parse(input)` to
+validate input and construct an `Account`. The static aliases in this example
+are optional.
+
+If you add a custom rule, build `Account.schema` from
+`AccountSchema.schema.refine(...)`. Use `Ack.list(Account.schema)` to apply
+the rule to each item. `AccountSchema.schema` is the generated base and
+skips the class’s custom rule.
 
 ## Naming and unions
 
@@ -111,6 +117,13 @@ Set these values under `options`.
 | `normalize_unicode` | Applies NFKC to international hostnames and emails. Needs `unorm_dart`. |
 | `model_mode` | `auto` or `validated`. Use `validated` for exact source-schema parity. |
 | `documents` | Maps retrieval URIs to package asset paths for offline resources. |
+
+In `auto` mode, a rule in one definition can make every model in that file
+expose `value` instead of typed fields. To see the first reason, run
+`dart run build_runner build --verbose` on a new or changed file. If your tool
+calls `generateAckSchemaLibrary`, check `outputKind` before saving `source`.
+The [JSON Schema guide](https://docs.page/btwld/ack/guides/json-schema-integration#find-out-why-a-model-has-no-typed-fields)
+shows how to read `fallbackDiagnostics`.
 
 String length bounds count Unicode code points in both typed output and
 imported schemas. One numeric edge case remains: `Ack.fromJsonSchema` can

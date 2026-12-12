@@ -5,11 +5,10 @@ import 'package:pub_semver/pub_semver.dart';
 
 import 'json_schema_library.dart';
 
-/// Generates `<name>.schema.dart` `@Schemable` declarations from each
-/// `<name>.schema.json` draft 2020-12 bundle.
+/// Generates `<name>.schema.dart` from each Draft 2020-12 `<name>.schema.json`.
 ///
-/// The generated library declares the `.schema.g.dart` part that
-/// `ack_generator` fills in the same build.
+/// Typed libraries declare a `.schema.g.dart` part that `ack_generator` fills
+/// in the same build. Validated value models need no part.
 final class AckJsonSchemaBuilder implements Builder {
   /// Creates the builder with its `build.yaml` [options].
   AckJsonSchemaBuilder(this.options);

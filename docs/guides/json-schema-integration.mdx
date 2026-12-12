@@ -243,10 +243,35 @@ validators assert international hostname and email formats. Add `unorm_dart`
 to the consuming package's runtime `dependencies` with
 `dart pub add unorm_dart` before building.
 
-`ack_generator:ack_json_schema` emits `<name>.schema.dart`. When the file has
-typed models, it declares `part '<name>.schema.g.dart';`, which
-`ack_generator:ack_generator` compiles in the same `dart run build_runner build`
-pass:
+For example, save this document as `lib/person.schema.json`. The name
+`Person` under `$defs` supplies the Dart class name.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Person": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "age": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "age"
+      ]
+    }
+  }
+}
+```
+
+Run `dart run build_runner build`. The builder writes `person.schema.dart`
+and `person.schema.g.dart` in one pass. Import `person.schema.dart` from
+another file in `lib`.
 
 ```dart compile=person-schema
 import 'person.schema.dart';
@@ -263,7 +288,7 @@ print(person.toJson()); // {'name': 'Ada', 'age': 36}
   automatically for shapes that Dart classes cannot represent faithfully
   without changing validation semantics (such as regex `pattern` assertions,
   named scalar unions, recursive/dynamic `$dynamicRef` references, `oneOf`/`allOf`/`not`
-  composition, `multipleOf`, `unevaluatedProperties`, or `assert_formats: true`).
+  composition, `multipleOf`, `unevaluatedProperties`, or a `format` keyword).
 - For programmatic code generation outside `build_runner`, call
   `generateAckSchemaLibrary()` from `package:ack_generator/ack_generator.dart`.
 
@@ -275,6 +300,61 @@ no `.g.dart` file. `Model.parse(value)` returns a wrapper whose immutable
 validate it again on output. Value models have no typed fields or typed
 `copyWith`. The [`ack_generator` README](https://pub.dev/packages/ack_generator)
 lists every builder option.
+
+#### Find out why a model has no typed fields
+
+In `auto` mode, the generator chooses one output for the entire file. A
+standalone object with `"title": "Person"` produces `Root.value`. The named
+`$defs.Person` above produces `Person.name` and `Person.age`. Moving the
+object under `$defs` changes what the root validates, so keep root assertions
+when the document also serves as a validation contract.
+
+A rule in a different definition can change the result for every model.
+For example, a `pattern` on `Label` requires Unicode validation. The generator
+keeps the original rules and emits validated value models for the file.
+Use `dart run build_runner build --verbose` on the first build or after
+a schema change to see the first reason for each affected file. The builder
+skips unchanged files, so a second run can be silent.
+
+For a tool that needs typed models, check `outputKind` before writing
+`source`. The example below prints the location of the pattern.
+
+```dart
+import 'package:ack_generator/ack_generator.dart';
+
+void main() {
+  final library = generateAckSchemaLibrary(
+    document: {
+      r'$defs': {
+        'Ticket': {'type': 'integer'},
+        'Label': {'type': 'string', 'pattern': '^[A-Z]'},
+      },
+    },
+    documentUri: Uri.parse('https://example.org/ticket.schema.json'),
+    partStem: 'ticket.schema',
+  );
+
+  if (library.outputKind != AckJsonSchemaOutputKind.typed) {
+    for (final reason in library.fallbackDiagnostics) {
+      print('${reason.documentUri}$reason');
+    }
+    return;
+  }
+  print(library.source);
+}
+```
+
+| `outputKind` | What the library contains |
+| --- | --- |
+| `typed` | Annotated schemas with a part directive. Run the model generator to get typed classes. |
+| `schemaOnly` | Annotated schemas without a part, requested with `includeParts: false`. |
+| `validated` | Models with a validated `Object? value` and no generated part. |
+
+`fallbackDiagnostics` lists reasons for automatic fallback. It stays empty
+when you request `model_mode: validated`. If the source schema is invalid,
+generation throws `AckJsonSchemaGenerationException`. Use each diagnostic’s
+`documentUri` and `pointer` to locate the problem in the correct file.
+The importer also supplies a `code` and `keyword` when available.
 
 ### Validation errors
 
