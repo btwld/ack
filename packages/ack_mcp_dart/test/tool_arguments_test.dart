@@ -69,6 +69,29 @@ void main() {
     expect(text, isNot(contains('StackTrace')));
   });
 
+  test('keeps each failure on one line for map keys and custom messages', () {
+    final schema = Ack.object({
+      'labels': Ack.map(
+        Ack.string().refine((_) => false, message: 'Invalid\r\nlabel'),
+      ),
+      'codes': Ack.map(Ack.string().transform(int.parse)),
+    });
+    final error = parseMcpToolArguments(schema, {
+      'labels': {'a/~\r\nb': 'x'},
+      'codes': {'c\nd': 'not a number'},
+    }).getError();
+    const expected = [
+      r'#/labels/a~1~0\r\nb: Invalid\r\nlabel',
+      r'#/codes/c\nd: Argument validation failed.',
+    ];
+    expect(describeAckValidationError(error), expected);
+    final result = ackValidationErrorToCallToolResult(error, toolName: 'save');
+    expect((result.content.single as TextContent).text.split('\n'), [
+      "Invalid arguments for tool 'save':",
+      ...expected,
+    ]);
+  });
+
   test('never includes cause, stack trace or context value', () {
     final error = SchemaValidationError(
       message: 'Invalid input',
