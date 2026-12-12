@@ -48,12 +48,18 @@ final class Theme with _$ThemeAck {
 ''',
       allOf([
         containsCode('colorSchema'),
-        containsCode("'palette': Ack.list(colorSchema),"),
         containsCode(
-          "'swatches': Ack.list(colorSchema).unique().codec<Set<Color>>(",
+          "'palette': Ack.list(AckSchema.forGeneratedField(colorSchema)),",
         ),
-        containsCode("'namedColors': Ack.map(colorSchema),"),
-        containsCode('Box.schema<Color>(colorSchema)'),
+        containsCode(
+          "'swatches': Ack.list(AckSchema.forGeneratedField(colorSchema)).unique().codec<Set<Color>>(",
+        ),
+        containsCode(
+          "'namedColors': Ack.map(AckSchema.forGeneratedField(colorSchema)),",
+        ),
+        containsCode(
+          'Box.schema<Color>(AckSchema.forGeneratedField(colorSchema))',
+        ),
         containsCode('centsSchema'),
         containsCode('slugSchema()'),
       ]),

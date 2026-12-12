@@ -398,8 +398,19 @@ void main() {
           .readAsStringSync();
       expect(generated, contains('Command.schema<CompletionAction>()'));
       expect(generated, contains('Trigger.schema<void>()'));
-      expect(generated, contains('Box.schema<Habit>(Habit.schema)'));
-      expect(generated, contains('Ack.map(Slot.schema)'));
+      final compact = generated
+          .replaceAll(RegExp(r'\s+'), '')
+          .replaceAll(',)', ')');
+      expect(
+        compact,
+        contains(
+          'Box.schema<Habit>(AckSchema.forGeneratedField(Habit.schema))',
+        ),
+      );
+      expect(
+        compact,
+        contains('Ack.map(AckSchema.forGeneratedField(Slot.schema))'),
+      );
       _expectSuccess(
         await _run(temporary, ['analyze', '--fatal-infos']),
         'dart analyze --fatal-infos',

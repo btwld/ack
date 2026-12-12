@@ -86,8 +86,14 @@ final class AckModelEmitter {
 
   Class _value(AckValueModelNode node) {
     final runtimeRef = _type(node.runtimeRef);
-    final schemaRuntimeRef = _schemaRuntimeType(node.runtimeRef);
+    final schemaRuntimeRef = _type(node.schemaRuntimeRef);
     final boundaryType = _type(node.boundaryType);
+    // A schema alias may have a broader type than the inferred model.
+    // Convert these values just like a field read from a runtime map.
+    final needsConversion = schemaRuntimeRef != runtimeRef;
+    final fromRuntime = needsConversion
+        ? _dataClasses.fromRuntime(node.runtimeRef, 'value')
+        : 'value';
     return Class(
       (b) => b
         ..name = node.className
@@ -141,13 +147,13 @@ final class AckModelEmitter {
                 Parameter(
                   (p) => p
                     ..name = 'value'
-                    ..type = refer(schemaRuntimeRef),
+                    ..type = refer(
+                      needsConversion ? 'Object' : schemaRuntimeRef,
+                    ),
                 ),
               )
               ..lambda = true
-              ..body = Code(
-                '${node.className}(${_valueFromRuntime(node.runtimeRef, 'value')})',
-              ),
+              ..body = Code('${node.className}($fromRuntime)'),
           ),
           Method(
             (m) => m
@@ -552,21 +558,16 @@ ${_ack('AckModelAdapter')}(
     return Code(
       _dataClasses.copyWithContract(
         className: className,
-        parameters: [
-          for (final parameter in data.constructorParameters)
-            AckCopyWithParameter(
-              name: parameter.name,
-              fieldName: parameter.fieldName,
-              type: _fieldType(
-                byField[parameter.fieldName] ?? _syntheticField(parameter),
-              ),
-              nullable: switch (byField[parameter.fieldName]) {
-                final field? => !field.isRequired || field.nullable,
-                null => parameter.typeRef is AckNullableTypeRef,
-              },
-              positional: parameter.kind != AckConstructorParameterKind.named,
-            ),
-        ],
+        parameters: data.constructorParameters.map((parameter) {
+          final field = byField[parameter.fieldName]!;
+          return AckCopyWithParameter(
+            name: parameter.name,
+            fieldName: field.dartName,
+            type: _fieldType(field),
+            nullable: !field.isRequired || field.nullable,
+            positional: parameter.kind != AckConstructorParameterKind.named,
+          );
+        }).toList(),
       ),
     );
   }
@@ -584,15 +585,6 @@ ${_ack('AckModelAdapter')}(
         className: className,
         fields: data.fields,
         hasParameters: data.constructorParameters.isNotEmpty,
-      );
-
-  AckFieldNode _syntheticField(AckConstructorParameter parameter) =>
-      AckFieldNode(
-        dartName: parameter.fieldName,
-        jsonKey: parameter.fieldName,
-        presence: AckSchemaFieldPresence.required,
-        nullable: parameter.typeRef is AckNullableTypeRef,
-        runtimeRef: parameter.typeRef,
       );
 
   Method _objectToJson() => Method(
@@ -765,44 +757,6 @@ return $_runtimeMapLiteral{
       AckSetTypeRef(:final elementType) =>
         'Set<${_type(elementType)}>.of(\$ack.encode(this))',
       _ => r'$ack.encode(this)',
-    };
-  }
-
-  bool _containsModelRef(AckInferRef type) => switch (type) {
-    AckNullableTypeRef(:final inner) => _containsModelRef(inner),
-    AckModelTypeRef() => true,
-    AckListTypeRef(:final elementType) ||
-    AckSetTypeRef(:final elementType) => _containsModelRef(elementType),
-    AckMapTypeRef(:final valueType) => _containsModelRef(valueType),
-    _ => false,
-  };
-
-  String _schemaRuntimeType(AckInferRef type) => switch (type) {
-    AckNullableTypeRef(:final inner) => '${_schemaRuntimeType(inner)}?',
-    AckModelTypeRef(:final runtimeRef) => _schemaRuntimeType(runtimeRef),
-    AckListTypeRef(:final elementType) =>
-      'List<${_schemaRuntimeType(elementType)}>',
-    AckSetTypeRef(:final elementType) =>
-      'Set<${_schemaRuntimeType(elementType)}>',
-    AckMapTypeRef(:final valueType) =>
-      'Map<String, ${_schemaRuntimeType(valueType)}>',
-    _ => _type(type),
-  };
-
-  String _valueFromRuntime(AckInferRef type, String expression) {
-    if (!_containsModelRef(type)) return expression;
-    return switch (type) {
-      AckNullableTypeRef(:final inner) =>
-        '$expression == null ? null : ${_valueFromRuntime(inner, expression)}',
-      AckModelTypeRef(:final visibleName) =>
-        '$visibleName.\$ack.fromRuntime($expression)',
-      AckListTypeRef(:final elementType) =>
-        '$expression.map((item) => ${_valueFromRuntime(elementType, 'item')}).toList()',
-      AckSetTypeRef(:final elementType) =>
-        '$expression.map((item) => ${_valueFromRuntime(elementType, 'item')}).toSet()',
-      AckMapTypeRef(:final valueType) =>
-        '$expression.map((key, item) => MapEntry(key, ${_valueFromRuntime(valueType, 'item')}))',
-      _ => expression,
     };
   }
 

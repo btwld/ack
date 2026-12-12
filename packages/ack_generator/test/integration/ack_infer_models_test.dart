@@ -154,7 +154,7 @@ final metricsSchema = Ack.object({
               contains('required this.state'),
               contains('required this.role'),
               contains('required List<List<DateTime>> dates'),
-              contains('(item) => List<DateTime>.unmodifiable(item.map'),
+              contains('(item) => List<DateTime>.unmodifiable(item)'),
             ]),
           ),
         },

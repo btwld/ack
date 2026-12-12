@@ -20,9 +20,9 @@ final class Product {
     required List<String> tags,
     required List<int> scores,
     required List<bool> flags,
-  }) : tags = List<String>.unmodifiable(tags.map((item) => item)),
-       scores = List<int>.unmodifiable(scores.map((item) => item)),
-       flags = List<bool>.unmodifiable(flags.map((item) => item));
+  }) : tags = List<String>.unmodifiable(tags),
+       scores = List<int>.unmodifiable(scores),
+       flags = List<bool>.unmodifiable(flags);
 
   /// Validates [input] and creates the model.
   ///
@@ -99,16 +99,16 @@ final class Product {
 
   static Product _fromAckRuntime(Map<String, Object?> value) => Product(
     name: value['name'] as String,
-    tags: (value['tags'] as List).cast<String>(),
-    scores: (value['scores'] as List).cast<int>(),
-    flags: (value['flags'] as List).cast<bool>(),
+    tags: (value['tags'] as List<Object?>).cast<String>(),
+    scores: (value['scores'] as List<Object?>).cast<int>(),
+    flags: (value['flags'] as List<Object?>).cast<bool>(),
   );
 
   Map<String, Object?> _toAckRuntime() => <String, Object?>{
     'name': this.name,
-    'tags': this.tags.map((item) => item).toList(growable: false),
-    'scores': this.scores.map((item) => item).toList(growable: false),
-    'flags': this.flags.map((item) => item).toList(growable: false),
+    'tags': this.tags.toList(growable: false),
+    'scores': this.scores.toList(growable: false),
+    'flags': this.flags.toList(growable: false),
   };
 }
 
@@ -153,7 +153,7 @@ final class Grid {
   /// the model while encoding it.
   Grid({required this.name, required List<List<int>> matrix})
     : matrix = List<List<int>>.unmodifiable(
-        matrix.map((item) => List<int>.unmodifiable(item.map((item) => item))),
+        matrix.map((item) => List<int>.unmodifiable(item)),
       );
 
   /// Validates [input] and creates the model.
@@ -218,15 +218,15 @@ final class Grid {
 
   static Grid _fromAckRuntime(Map<String, Object?> value) => Grid(
     name: value['name'] as String,
-    matrix: (value['matrix'] as List)
-        .map((item) => (item as List).cast<int>())
+    matrix: (value['matrix'] as List<Object?>)
+        .map((item) => (item as List<Object?>).cast<int>())
         .toList(),
   );
 
   Map<String, Object?> _toAckRuntime() => <String, Object?>{
     'name': this.name,
     'matrix': this.matrix
-        .map((item) => item.map((item) => item).toList(growable: false))
+        .map((item) => item.toList(growable: false))
         .toList(growable: false),
   };
 }
@@ -816,20 +816,14 @@ final class TaggedItem {
     required List<String> requiredTags,
     List<String>? optionalTags,
     required List<String>? nullableTags,
-  }) : requiredTags = List<String>.unmodifiable(
-         requiredTags.map((item) => item),
-       ),
+  }) : requiredTags = List<String>.unmodifiable(requiredTags),
        optionalTags = switch (optionalTags) {
          null => null,
-         final fieldValue => List<String>.unmodifiable(
-           fieldValue.map((item) => item),
-         ),
+         final fieldValue => List<String>.unmodifiable(fieldValue),
        },
        nullableTags = switch (nullableTags) {
          null => null,
-         final fieldValue => List<String>.unmodifiable(
-           fieldValue.map((item) => item),
-         ),
+         final fieldValue => List<String>.unmodifiable(fieldValue),
        };
 
   /// Validates [input] and creates the model.
@@ -907,28 +901,22 @@ final class TaggedItem {
 
   static TaggedItem _fromAckRuntime(Map<String, Object?> value) => TaggedItem(
     name: value['name'] as String,
-    requiredTags: (value['requiredTags'] as List).cast<String>(),
+    requiredTags: (value['requiredTags'] as List<Object?>).cast<String>(),
     optionalTags: switch (value['optionalTags']) {
       null => null,
-      final fieldValue => (fieldValue as List).cast<String>(),
+      final fieldValue => (fieldValue as List<Object?>).cast<String>(),
     },
     nullableTags: switch (value['nullableTags']) {
       null => null,
-      final fieldValue => (fieldValue as List).cast<String>(),
+      final fieldValue => (fieldValue as List<Object?>).cast<String>(),
     },
   );
 
   Map<String, Object?> _toAckRuntime() => <String, Object?>{
     'name': this.name,
-    'requiredTags': this.requiredTags
-        .map((item) => item)
-        .toList(growable: false),
-    'optionalTags': ?this.optionalTags
-        ?.map((item) => item)
-        .toList(growable: false),
-    'nullableTags': this.nullableTags
-        ?.map((item) => item)
-        .toList(growable: false),
+    'requiredTags': this.requiredTags.toList(growable: false),
+    'optionalTags': ?this.optionalTags?.toList(growable: false),
+    'nullableTags': this.nullableTags?.toList(growable: false),
   };
 }
 
@@ -983,7 +971,7 @@ final class ContactList {
   /// Use `parse` or `fromJson` for untrusted input. `toJson` validates
   /// the model while encoding it.
   ContactList({required this.name, required List<Address> addresses})
-    : addresses = List<Address>.unmodifiable(addresses.map((item) => item));
+    : addresses = List<Address>.unmodifiable(addresses);
 
   /// Validates [input] and creates the model.
   ///
@@ -1051,7 +1039,7 @@ final class ContactList {
 
   static ContactList _fromAckRuntime(Map<String, Object?> value) => ContactList(
     name: value['name'] as String,
-    addresses: (value['addresses'] as List)
+    addresses: (value['addresses'] as List<Object?>)
         .map((item) => Address.$ack.fromRuntime(item as Map<String, Object?>))
         .toList(),
   );

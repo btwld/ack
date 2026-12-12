@@ -368,8 +368,7 @@ final class Tags {
   ///
   /// Use `parse` or `fromJson` for untrusted input. `toJson` validates
   /// the model while encoding it.
-  Tags(List<String> value)
-    : value = List<String>.unmodifiable(value.map((item) => item));
+  Tags(List<String> value) : value = List<String>.unmodifiable(value);
 
   /// Validates [input] and creates the model.
   ///
@@ -430,8 +429,7 @@ final class Tags {
 
   static Tags _fromAckRuntime(List<String> value) => Tags(value);
 
-  List<String> _toAckRuntime() =>
-      value.map((item) => item).toList(growable: false);
+  List<String> _toAckRuntime() => value.toList(growable: false);
 }
 
 /// Creates copies of [Tags] with selected fields replaced.
@@ -458,8 +456,7 @@ final class Scores {
   ///
   /// Use `parse` or `fromJson` for untrusted input. `toJson` validates
   /// the model while encoding it.
-  Scores(List<int> value)
-    : value = List<int>.unmodifiable(value.map((item) => item));
+  Scores(List<int> value) : value = List<int>.unmodifiable(value);
 
   /// Validates [input] and creates the model.
   ///
@@ -520,8 +517,7 @@ final class Scores {
 
   static Scores _fromAckRuntime(List<int> value) => Scores(value);
 
-  List<int> _toAckRuntime() =>
-      value.map((item) => item).toList(growable: false);
+  List<int> _toAckRuntime() => value.toList(growable: false);
 }
 
 /// Creates copies of [Scores] with selected fields replaced.

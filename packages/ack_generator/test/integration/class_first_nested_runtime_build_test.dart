@@ -234,7 +234,7 @@ final class Holder with _$HolderAck {
   const Holder({
     required this.primary,
     this.optional,
-    required this.history,
+    @HasMinItems(1) required this.history,
     required this.matrix,
     required this.unique,
   });
@@ -491,6 +491,7 @@ void main() {
     expect(holder.primary.city, 'Rome');
     expect(holder.optional, isNull);
     expect(holder.history.single.city, 'Oslo');
+    expect(HolderSchema.safeParse({...holder.toJson(), 'history': []}).isFail, isTrue);
     expect(holder.matrix.single.single.city, 'Tokyo');
     expect(holder.unique.single.city, 'Lima');
 
