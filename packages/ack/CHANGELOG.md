@@ -1,4 +1,4 @@
-## Unreleased
+## 2.0.0-beta.5
 
 * Apply the same defaults and optional field omissions when validating nested
   objects for encoding as when encoding them directly. Lazy refinements now

@@ -1,13 +1,14 @@
-## Unreleased
+## 2.0.0-beta.5
 
 * Inspect `AckJsonSchemaLibrary.outputKind` and `fallbackDiagnostics` to
   see when automatic generation selects validated value models. Verbose
   builds report the first reason for each affected file.
-* Report the source resource, keyword and code for JSON Schema import errors.
-* Keep literal percent escapes distinct from spaces and slashes in JSON
-  Schema definition names. Regenerate models that use these names.
+* Report the file, keyword and error code for JSON Schema import failures.
+* Resolve escaped definition names without confusing literal percent signs
+  with spaces or slashes. Avoid collisions with user-defined resource IDs.
 * Validate the root and every generated definition during generation.
-  Preserve boolean schemas when a supplied dialect disables `allOf`.
+  Preserve boolean schemas and inactive keywords when using supplied or
+  nested dialects. IDs inside examples and defaults remain ordinary data.
 * Generate list-root adapters using the schema's runtime type, including
   maps with non-nullable model values. Regenerate models after upgrading.
 * Keep generated fields typed as `Role` for `Ack.enumValues<Enum>(Role.values)`.
