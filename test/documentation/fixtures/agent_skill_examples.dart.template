@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:ack/ack.dart';
+import 'package:ack_mcp_dart/ack_mcp_dart.dart';
 import 'package:ack_skill_examples/firebase.dart' as firebase;
 import 'package:ack_skill_examples/gemini.dart' as gemini;
 import 'package:ack_skill_examples/mcp.dart' as mcp;
@@ -33,6 +34,28 @@ void main() {
     expect(errors, ['#/name']);
   });
 
+  test('boundary check delivers an explicit null as a success', () {
+    final values = <String?>[];
+    validate(
+      Ack.string().nullable(),
+      'null',
+      values.add,
+      (path, message) => fail('$path: $message'),
+    );
+    expect(values, [null]);
+  });
+
+  test('boundary check reports malformed JSON at the root', () {
+    final errors = <String>[];
+    validate(
+      Ack.string().nullable(),
+      '{',
+      (_) => fail('expected malformed JSON'),
+      (path, message) => errors.add('$path: $message'),
+    );
+    expect(errors, ['#: Invalid JSON.']);
+  });
+
   test('generated class and schema examples use typed values', () {
     final invoice = Invoice.schema.parse({
       'invoice_id': '1',
@@ -55,6 +78,27 @@ void main() {
       custom.ThemeSchema.parse({'primary': '#abcdef'}).primary.hex,
       '#abcdef',
     );
+  });
+
+  test('MCP accepts a generated facade and respects class-owned rules', () {
+    final themeSchema = custom.ThemeSchema.schema;
+    expect(
+      themeSchema.toMcpToolInputSchema().toJson(),
+      themeSchema.toJsonSchema(),
+    );
+    final theme = parseMcpToolArguments(themeSchema, {'primary': '#abcdef'});
+    expect(theme.getOrThrow()!.primary.hex, '#abcdef');
+
+    final earlyDueDate = {
+      'invoice_id': '1',
+      'customer_email': 'customer@example.com',
+      'amount': 1,
+      'due': '2026-05-31T00:00:00Z',
+      'issued_at': '2026-06-01T00:00:00Z',
+    };
+    expect(InvoiceSchema.schema.safeParse(earlyDueDate).isOk, isTrue);
+    final invoice = parseMcpToolArguments(Invoice.schema, earlyDueDate);
+    expect(invoice.getError().message, 'due must not be before issued_at');
   });
 
   test('MCP example applies defaults over an in-memory connection', () async {

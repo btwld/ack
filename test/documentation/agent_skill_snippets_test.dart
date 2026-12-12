@@ -85,22 +85,7 @@ dependency_overrides:
         .split('\n')
         .map((line) => line.trim().isEmpty ? line : line.substring(3))
         .join('\n'),
-    'lib/validation.dart':
-        '''
-import 'dart:convert';
-$_ackImport
-
-void validate(
-  AckSchema<Object, Object> schema,
-  String body,
-  void Function(Object) use,
-  void Function(String, String) log,
-) {
-$parse
-}
-
-$leafErrors
-''',
+    'lib/validation.dart': '$parse\n$leafErrors',
     'lib/models/invoice.dart': invoice,
     'lib/models/payment.dart': '$_ackImport\n$payment',
     'lib/models/custom.dart':

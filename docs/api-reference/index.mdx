@@ -61,7 +61,7 @@ String and boolean schemas require their exact Dart runtime type. Numeric schema
 - `nullable({bool value = true})`: Returns a copy that also accepts `null`.
 - `optional({bool value = true})`: Returns a copy marked optional as an object field. It does not allow `null`; combine it with `.nullable()` for that. See [Optional vs nullable](../core-concepts/schemas.mdx#optional-vs-nullable).
 - `describe(String description)`: Returns a copy with a description for documentation and JSON Schema export.
-- `withDefault(Runtime value)`: Returns a `DefaultSchema` that supplies `value` when the input is `null`. See [Defaults](../core-concepts/schemas.mdx#defaults).
+- `withDefault(Runtime value)`: Supplies `value` for a missing object key or a direct `parse(null)` call. A present null in an object requires a nullable field. See [Defaults](../core-concepts/schemas.mdx#defaults) for encoding and map values.
 - `refine(bool Function(Runtime) validate, {String message})`: Returns a copy with a custom predicate. See [Cross-field rules with `.refine()`](../guides/custom-validation.mdx#cross-field-rules-with-refine).
 - `constrain(Constraint<Runtime> constraint, {String? message})`: Returns a copy with a custom constraint. The constraint must mix in `Validator<Runtime>`, or `constrain` throws `ArgumentError`. See [Creating a value constraint](../guides/custom-validation.mdx#creating-a-value-constraint).
 - `transform<R>(R Function(Runtime) transformer)`: Returns a one-way `CodecSchema` that converts the parsed value. Encoding fails. This is an extension method. See [Transforming values with `transform`](../guides/custom-validation.mdx#transforming-values-with-transform).
@@ -192,7 +192,7 @@ Run `dart run build_runner build` after you add a `part` directive. The `ack_gen
 | `@Schemable()` on a top-level schema | An immutable model class backed by the schema | [Schema-first models](../core-concepts/typesafe-schemas.mdx) |
 | `@Schemable()` on a class | A `<ClassName>Schema` facade and the `_$ClassAck` mixin (`toJson`, `copyWith`, equality) | [Class-first models](../core-concepts/typesafe-schemas.mdx) |
 | Sealed class with `@Schemable(discriminatorKey: ...)` | A discriminated union of its same-library branches | [Model Code Generation](../core-concepts/typesafe-schemas.mdx) |
-| `lib/**/*.schema.json` with `ack_generator:ack_json_schema` | `<name>.schema.dart`, compiled into typed models | [Generating Dart models from `.schema.json` files](../guides/json-schema-integration.mdx#generating-dart-models-from-schemajson-files) |
+| `lib/**/*.schema.json` with `ack_generator:ack_json_schema` | `<name>.schema.dart` with typed models or validated value models | [Generating Dart models from `.schema.json` files](../guides/json-schema-integration.mdx#generating-dart-models-from-schemajson-files) |
 
 ### `generateAckSchemaLibrary`
 

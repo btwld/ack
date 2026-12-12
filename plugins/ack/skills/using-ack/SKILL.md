@@ -48,14 +48,35 @@ Done when `dart pub deps` resolves to the baseline or a later 2.x release, or th
 
 ## 3. Parse at the boundary
 
-Use `safeParse` for untrusted JSON; neither model constructors nor schema export validate it.
+Decode untrusted JSON text with `dart:convert` and handle malformed input before calling `safeParse`. Use both helpers below in the same library. The `use` callback accepts `T?` because a nullable schema can return `Ok(null)`.
 
 ```dart
-final result = schema.safeParse(jsonDecode(body));
-switch (result) {
-  case Ok(:final value): use(value!); // value is Runtime?
-  case Fail(:final error):
-    for (final leaf in leafErrors(error)) log(leaf.path, leaf.message); // #/address/city
+import 'dart:convert';
+
+import 'package:ack/ack.dart';
+
+void validate<T extends Object>(
+  AckSchema<Object, T> schema,
+  String body,
+  void Function(T?) use,
+  void Function(String, String) log,
+) {
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(body);
+  } on FormatException {
+    log('#', 'Invalid JSON.');
+    return;
+  }
+
+  switch (schema.safeParse(decoded)) {
+    case Ok(:final value):
+      use(value);
+    case Fail(:final error):
+      for (final leaf in leafErrors(error)) {
+        log(leaf.path, leaf.message);
+      }
+  }
 }
 ```
 
@@ -72,7 +93,7 @@ Iterable<SchemaError> leafErrors(SchemaError error) sync* {
 
 A failing field comes back wrapped: the top error is a `SchemaNestedError` at `#`, and the field errors (`#/address/city`, `#/tags/1`, `#/secret` for an unknown key) sit in `.errors`. Report leaf paths and messages. A built-in constraint failure has a message such as `Constraints not met: Invalid email format...`. `toString()` prints one `path: message` line per failure, using `#:` at the root.
 
-- `parse` throws `AckException`. `safeParse` returns the sealed `SchemaResult<T>` (one type argument, the `Runtime` type): `isOk`, `getOrThrow()`, `getOrNull()`, `getError()` (throws on success), `match(onOk:, onFail:)`. `Ok.value`, raw `AckSchema.parse`, and `getOrThrow()` are typed `Runtime?`, hence the `!`.
+- `parse` throws `AckException` on failure. `safeParse` returns the sealed `SchemaResult<T>` with `isOk`, `getOrThrow()`, `getOrNull()`, `getError()` (throws on success), and `match(onOk:, onFail:)`. `Ok.value`, raw `AckSchema.parse`, and `getOrThrow()` return `Runtime?`. Only use `!` when the schema rules out null.
 - `SchemaError` is sealed: `TypeMismatchError`, `SchemaConstraintsError` (`.constraints`), `SchemaNestedError` (`.errors`, one child per failing field), `SchemaValidationError` (a `refine` failure, at the path of the refined schema), `SchemaTransformError` (`.cause`, a codec decoder threw; a malformed `Ack.date()` / `Ack.datetime()` string fails its format check first, as a `SchemaConstraintsError`), `SchemaEncodeError` (`.kind`). Switch on them exhaustively.
 - Validate outgoing data with `encode` / `safeEncode`.
 

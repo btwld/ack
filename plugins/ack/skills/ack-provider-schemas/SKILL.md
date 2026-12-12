@@ -17,6 +17,11 @@ You send the provider a JSON Schema exported from an Ack schema. The provider us
 
 So every payload coming in from a provider or client goes through `safeParse` on **the same Ack schema** you exported, before any of your code uses it. Treat a `Fail` as an expected outcome: return a tool error, retry, or report it. Never cast it away.
 
+## Choosing a model schema
+
+- **Class-first** models get a generated facade. Use `ModelSchema.schema` unless the class declares its own static `Model.schema`. In that case, use `Model.schema` so the provider's data goes through the class's refinements.
+- **Schema-first** models expose `Model.schema`. If a name collision suppresses that shorthand, use `Model.$ack.modelSchema`.
+
 ## Steps
 
 1. **Pick the service and read its reference.** Read only the one that matches:
@@ -25,17 +30,17 @@ So every payload coming in from a provider or client goes through `safeParse` on
    - Gemini API over REST or another SDK, with function declarations or a response schema: [references/gemini-api.md](references/gemini-api.md)
 
    Done when you have read the matching reference.
-2. **Shape the schema for the provider.** The root is an `Ack.object` (tools and function parameters require an object root, and a discriminated or nullable root exports as `anyOf`). Keep it focused, because schema size costs input tokens. Add `.describe(...)` or `/// @description` on fields the model has to fill in. A `@Schemable` class's `Model.schema` works anywhere a schema does. Confirm that `schema.toJsonSchema()['type'] == 'object'` and review [export warnings](../using-ack/references/json-schema.md#export) across the schema, including lazy targets, with `schema.toSchemaModel().allWarnings`.
+2. **Shape the schema for the provider.** For tools and function parameters, use `Ack.object` or a [model schema](#choosing-a-model-schema) and confirm that `schema.toJsonSchema()['type'] == 'object'`. A discriminated or nullable root exports as `anyOf`. Add `.describe(...)` or `/// @description` on fields the model has to fill in. Review [export warnings](../using-ack/references/json-schema.md#export) across the schema, including lazy targets, with `schema.toSchemaModel().allWarnings`.
 3. **Export it the way the reference says, and send it.** Use the adapter call or the `toJsonSchema()` map unchanged. Don't hand-edit the map to fit a provider unless the reference says to.
-4. **Gate what comes back.** Decode the JSON, then call `schema.safeParse(decoded)` (for a generated class, use `Model.schema.safeParse`). Use the parsed value. On `Fail`, `SchemaError.toString()` provides one `path: message` line per failure, using `#:` at the root. Use [`leafErrors`](../using-ack/SKILL.md#3-parse-at-the-boundary) when you need individual fields. `ack_mcp_dart` already reports leaf lines.
+4. **Gate what comes back.** Decode the JSON, then call `schema.safeParse(decoded)` on the schema you chose. Use the parsed value. On `Fail`, `SchemaError.toString()` provides one `path: message` line per failure, using `#:` at the root. Use [`leafErrors`](../using-ack/SKILL.md#3-parse-at-the-boundary) when you need individual fields. `ack_mcp_dart` already reports leaf lines.
 
 ## Done when
 
 - A test stubs the provider or client (no network) and asserts that the request carries `schema.toJsonSchema()` (or the adapter's output) in the right field.
-- A test feeds a payload that **matches the exported JSON Schema but breaks an Ack-only rule** (a refine, a `minLength` the provider ignores, a codec) and asserts that the gate rejects it. You watched that test fail before the gate existed.
+- A test feeds a payload that **matches the exported JSON Schema but breaks an Ack-only rule** (a refinement or a codec check) and asserts that the gate rejects it. Test ignored provider keywords such as `minLength` separately.
 - A valid stubbed payload parses to the typed value your code uses.
 - `dart analyze` is clean, and the model id comes from the caller or config, not a literal in library code.
 
 Adding a service means adding one file under `references/` and one line to step 1.
 
-Siblings: `using-ack` (schemas, errors, JSON Schema export), `build-data-classes-with-ack` (`@Schemable` models to pass as `Model.schema`).
+Siblings: `using-ack` (schemas, errors, JSON Schema export), `build-data-classes-with-ack` (`@Schemable` models).

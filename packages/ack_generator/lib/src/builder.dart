@@ -15,8 +15,9 @@ Builder ackModelBuilder(BuilderOptions options) {
   return PartBuilder([AckModelGenerator()], '.g.dart', options: options);
 }
 
-/// Creates the opt-in builder that generates `@Schemable` schema declarations
-/// from `*.schema.json` JSON Schema bundles.
+/// Creates the opt-in builder for `*.schema.json` files.
+///
+/// It emits typed schema declarations or validated value models for each file.
 ///
 /// Enable it in a consumer's `build.yaml` as `ack_generator:ack_json_schema`.
 Builder ackJsonSchemaBuilder(BuilderOptions options) => AckJsonSchemaBuilder(

@@ -93,8 +93,10 @@ References: [Melos versioning](https://melos.invertase.dev/commands/version),
    The workflow requires stable tags to be reachable from `origin/main`. For
    prerelease tags, it also accepts commits on the matching
    `origin/release/<major>.<minor>` branch.
-   CI also runs minimum Dart/Flutter SDK checks, deterministic generation, and
-   staged hosted-dependency analysis; all must pass on the release merge commit.
+   Preflight also checks the minimum Dart and Flutter SDKs separately and
+   verifies deterministic generation. Hosted dependency analysis runs during
+   publication, after approval, once each package's dependencies are on pub.dev.
+   Use a new or empty output directory for each local staging command.
 8. Review and merge the release PR before creating the tag.
 
 ## First publication of a new package
