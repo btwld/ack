@@ -211,7 +211,6 @@ final class _CollectionWalker {
       items?.add(result);
     }
     if (items == null) return value;
-    if (jsonOnly) return UnmodifiableListView(items);
     if (defaultTypes) {
       // Runtime instance schemas can require the collection's element type.
       // Structural list schemas recover their item type during validation.
