@@ -773,6 +773,31 @@ void main() {
       expect(library.source, isNot(contains("baseUri: Uri.parse('$uri')")));
     });
 
+    test('a lookup cannot overwrite a relative resource ID', () {
+      const file = '__ack_json_schema_generated__.json';
+      final library = _generate({
+        r'$id': file,
+        r'$defs': {
+          'Word': {'type': 'string'},
+        },
+      });
+      expect(library.outputKind, AckJsonSchemaOutputKind.validated);
+      expect(
+        library.source,
+        isNot(contains("baseUri: Uri.parse('${_uri.resolve(file)}')")),
+      );
+    });
+
+    test('a lookup cannot satisfy an unresolved reference', () {
+      final issue = _diagnostics({
+        r'$defs': {
+          'Word': {r'$ref': '__ack_json_schema_generated__.json'},
+        },
+      }).single;
+      expect(issue.code, 'unresolved_reference');
+      expect(issue.pointer, r'#/$defs/Word/$ref');
+    });
+
     test('cyclic input reports an import failure before copying', () {
       final input = _model({});
       input['examples'] = [input];

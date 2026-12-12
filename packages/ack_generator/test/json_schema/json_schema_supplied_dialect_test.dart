@@ -220,6 +220,63 @@ void main() {
     expect(jsonDecode(result.stdout as String), expected);
   });
 
+  for (final bundled in [true, false]) {
+    final location = bundled ? 'bundled' : 'nested';
+    test('ignores inactive type assertions in a $location dialect', () {
+      final uri = Uri.parse('https://example.test/input.json');
+      final document = {
+        r'$defs': {
+          if (bundled) 'Meta': meta(standard),
+          'Value': {if (!bundled) r'$schema': alias.toString(), 'type': 42},
+        },
+      };
+      final documents = <Uri, Object>{if (!bundled) alias: meta(alias)};
+      final oracle = Ack.fromJsonSchema(
+        {r'$ref': uri.replace(fragment: r'/$defs/Value').toString()},
+        documents: {...documents, uri: document},
+      );
+      expect(oracle.safeParse('ok').isOk, isTrue);
+      for (final mode in AckJsonSchemaModelMode.values) {
+        final library = generateAckSchemaLibrary(
+          document: document,
+          documentUri: uri,
+          documents: documents,
+          partStem: 'input',
+          options: AckJsonSchemaLibraryOptions(modelMode: mode),
+        );
+        expect(library.outputKind, AckJsonSchemaOutputKind.validated);
+        if (mode == AckJsonSchemaModelMode.auto) {
+          expect(
+            library.fallbackDiagnostics.single.pointer,
+            bundled ? '#' : r'#/$defs/Value/$schema',
+          );
+        } else {
+          expect(library.fallbackDiagnostics, isEmpty);
+        }
+      }
+    });
+  }
+
+  test('IDs in examples are data, even in supplied documents', () {
+    final example = {r'$id': standard.toString()};
+    final library = generateAckSchemaLibrary(
+      document: {
+        r'$defs': {
+          'Model': {
+            'type': 'string',
+            'examples': [example],
+          },
+        },
+      },
+      documentUri: Uri.parse('https://example.test/model.schema.json'),
+      partStem: 'model.schema',
+      documents: {
+        alias: {'default': example},
+      },
+    );
+    expect(library.outputKind, AckJsonSchemaOutputKind.typed);
+  });
+
   test('unrelated custom vocabularies retain standard typed models', () {
     final document = <String, Object?>{
       r'$schema': standard.toString(),

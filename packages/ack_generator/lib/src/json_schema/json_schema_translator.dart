@@ -13,6 +13,15 @@ const _typedDialects = {
   'https://json-schema.org/draft-07/schema#',
 };
 
+// Only these root keywords can be represented by named models alone.
+const _bundleKeywords = {
+  r'$schema',
+  r'$defs',
+  r'$comment',
+  'title',
+  'description',
+};
+
 const _annotations = {
   'title',
   'description',
@@ -104,6 +113,10 @@ final class _Translator {
   final declarations = <_Declaration>[];
   final widened = <String>[];
 
+  final _resourceUris = <Uri>{};
+  final _referenceUris = <Uri>{};
+  late final Uri lookupUri = _chooseLookupUri();
+
   final _modelNames = <String>{};
   final _edges = <String, Set<String>>{};
   final _edgePointers = <(String, String), String>{};
@@ -141,10 +154,14 @@ final class _Translator {
       ]);
     }
     _validate(document, documentUri, documents);
+    _indexDocument(document, documentUri);
+    for (final entry in documents.entries) {
+      _indexDocument(entry.value, documentUri.resolveUri(entry.key));
+    }
     if (document is bool) {
       // Keep effectiveDocument map-shaped. An overridden dialect can disable
       // allOf, but it cannot turn off core references.
-      if (_suppliesDialect(Uri.parse(_standardDialect))) {
+      if (_resourceUris.contains(Uri.parse(_standardDialect))) {
         return {
           'definitions': {'value': document},
           r'$ref': '#/definitions/value',
@@ -179,13 +196,45 @@ final class _Translator {
     return copies;
   }
 
-  bool _suppliesDialect(Uri dialect) => documents.entries.any(
-    (entry) => _maySupplyDialect(
-      entry.value,
-      documentUri.resolveUri(entry.key).removeFragment(),
-      dialect,
-    ),
-  );
+  void _indexDocument(Object document, Uri uri) {
+    final base = uri.removeFragment();
+    _resourceUris.add(base);
+    _indexSchema(document, base);
+  }
+
+  // IDs in examples and defaults are ordinary data. Consider only locations
+  // that can contain schemas, leaving vocabulary checks to the importer.
+  void _indexSchema(Object? node, Uri base) {
+    if (node is! Map<Object?, Object?>) return;
+    if (node[r'$id'] case final String id) {
+      final parsed = Uri.tryParse(id);
+      if (parsed != null) {
+        base = base.resolveUri(parsed).removeFragment();
+        _resourceUris.add(base);
+      }
+    }
+    for (final key in const [r'$ref', r'$dynamicRef', r'$schema']) {
+      if (node[key] case final String reference) {
+        final parsed = Uri.tryParse(reference);
+        if (parsed != null) {
+          _referenceUris.add(base.resolveUri(parsed).removeFragment());
+        }
+      }
+    }
+    for (final (child, _) in _schemaChildren(node)) {
+      _indexSchema(child, base);
+    }
+  }
+
+  // The document used to look up a definition must neither shadow a resource
+  // nor satisfy a missing reference. Reuse its URI in the emitted validator.
+  Uri _chooseLookupUri() {
+    var uri = documentUri.resolve('__ack_json_schema_generated__.json');
+    while (_resourceUris.contains(uri) || _referenceUris.contains(uri)) {
+      uri = uri.replace(path: '${uri.path}_');
+    }
+    return uri;
+  }
 
   void translate(Map<String, Object?> document) {
     if (document[r'$schema'] case final String dialect
@@ -198,15 +247,8 @@ final class _Translator {
       _fail('#', r'Typed models require named definitions under "$defs".');
       return;
     }
-    const rootKeys = {
-      r'$schema',
-      r'$defs',
-      r'$comment',
-      'title',
-      'description',
-    };
     for (final key in document.keys) {
-      if (!rootKeys.contains(key)) {
+      if (!_bundleKeywords.contains(key)) {
         _fail(
           '#/${_token(key)}',
           'Root keyword "$key" requires source-schema validation.',
@@ -227,7 +269,7 @@ final class _Translator {
     if (diagnostics.isNotEmpty) return;
 
     final dialect = document[r'$schema'] as String?;
-    if (_suppliesDialect(
+    if (_resourceUris.contains(
       Uri.parse(dialect ?? _standardDialect).removeFragment(),
     )) {
       _fail(
@@ -253,39 +295,8 @@ final class _Translator {
       didWiden = true;
     }
     if (didWiden) widened.add(pointer);
-    for (final keyword in const [
-      r'$defs',
-      'definitions',
-      'properties',
-      'patternProperties',
-      'dependentSchemas',
-    ]) {
-      if (node[keyword] case final Map<String, Object?> schemas) {
-        for (final MapEntry(:key, :value) in schemas.entries) {
-          _widen(value, '$pointer/$keyword/${_token(key)}');
-        }
-      }
-    }
-    for (final keyword in const [
-      'items',
-      'additionalProperties',
-      'propertyNames',
-      'contains',
-      'not',
-      'if',
-      'then',
-      'else',
-      'unevaluatedProperties',
-      'unevaluatedItems',
-    ]) {
-      _widen(node[keyword], '$pointer/$keyword');
-    }
-    for (final keyword in const ['anyOf', 'allOf', 'oneOf', 'prefixItems']) {
-      if (node[keyword] case final List<Object?> schemas) {
-        for (var i = 0; i < schemas.length; i++) {
-          _widen(schemas[i], '$pointer/$keyword/$i');
-        }
-      }
+    for (final (child, suffix) in _schemaChildren(node)) {
+      _widen(child, '$pointer/$suffix');
     }
   }
 
@@ -315,7 +326,6 @@ final class _Translator {
     Map<String, Object?> effective,
     Iterable<String> names,
   ) {
-    final base = _lookupUri(documentUri, documents);
     final resources = {...documents, documentUri: effective};
     final references = [
       for (final name in names)
@@ -323,14 +333,12 @@ final class _Translator {
     ];
     // A supplied dialect can make allOf an annotation. In that case resolve
     // each definition through the same core reference as the generated code.
-    final standard = Uri.parse(_standardDialect);
-    if (_suppliesDialect(standard) ||
-        _maySupplyDialect(effective, documentUri, standard)) {
+    if (_resourceUris.contains(Uri.parse(_standardDialect))) {
       for (final reference in references) {
-        _validate(reference, base, resources);
+        _validate(reference, lookupUri, resources);
       }
     } else {
-      _validate({'allOf': references}, base, resources);
+      _validate({'allOf': references}, lookupUri, resources);
     }
   }
 
@@ -380,6 +388,13 @@ final class _Translator {
     }
     if (node is! Map<String, Object?>) {
       _fail(pointer, 'Expected a schema object.');
+      return null;
+    }
+    if (node.containsKey(r'$schema')) {
+      _fail(
+        '$pointer/\$schema',
+        'Nested dialects require source-schema validation.',
+      );
       return null;
     }
     final keywords = node.keys.where((key) => !_annotations.contains(key));
@@ -1013,33 +1028,43 @@ String _definitionReference(Uri uri, String name) {
   return uri.replace(fragment: '/\$defs/$token').toString();
 }
 
-Uri _lookupUri(Uri uri, Map<Uri, Object> documents) {
-  final used = {uri, for (final key in documents.keys) uri.resolveUri(key)};
-  var candidate = uri.resolve('__ack_json_schema_generated__.json');
-  while (used.contains(candidate)) {
-    candidate = candidate.replace(path: '${candidate.path}_');
-  }
-  return candidate;
-}
-
 String _token(String key) => key.replaceAll('~', '~0').replaceAll('/', '~1');
 
-// Conservatively find supplied dialect resources, including bundled resources
-// and relative IDs. Accept the same map types as the importer's JSON copier.
-// The importer remains responsible for deciding which locations are schemas
-// and which vocabularies they activate.
-bool _maySupplyDialect(Object? node, Uri base, Uri dialect) {
-  if (base == dialect) return true;
-  if (node is Map<Object?, Object?>) {
-    if (node[r'$id'] case final String id) {
-      final parsed = Uri.tryParse(id);
-      if (parsed != null) base = base.resolveUri(parsed).removeFragment();
+Iterable<(Object?, String)> _schemaChildren(Map<Object?, Object?> node) sync* {
+  for (final keyword in const [
+    r'$defs',
+    'definitions',
+    'properties',
+    'patternProperties',
+    'dependentSchemas',
+  ]) {
+    if (node[keyword] case final Map<Object?, Object?> schemas) {
+      for (final MapEntry(:key, :value) in schemas.entries) {
+        if (key is String) yield (value, '$keyword/${_token(key)}');
+      }
     }
-    return base == dialect ||
-        node.values.any((child) => _maySupplyDialect(child, base, dialect));
   }
-  return node is List<Object?> &&
-      node.any((child) => _maySupplyDialect(child, base, dialect));
+  for (final keyword in const [
+    'items',
+    'additionalProperties',
+    'propertyNames',
+    'contains',
+    'not',
+    'if',
+    'then',
+    'else',
+    'unevaluatedProperties',
+    'unevaluatedItems',
+  ]) {
+    if (node[keyword] case final child?) yield (child, keyword);
+  }
+  for (final keyword in const ['anyOf', 'allOf', 'oneOf', 'prefixItems']) {
+    if (node[keyword] case final List<Object?> schemas) {
+      for (var i = 0; i < schemas.length; i++) {
+        yield (schemas[i], '$keyword/$i');
+      }
+    }
+  }
 }
 
 Object? _deepCopy(Object? value) => switch (value) {

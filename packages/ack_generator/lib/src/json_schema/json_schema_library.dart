@@ -225,6 +225,7 @@ AckJsonSchemaLibrary generateAckSchemaLibrary({
       _emitFallback(
         effective,
         documentUri: documentUri,
+        definitionBase: translator.lookupUri,
         documents: resources,
         assertFormats: options.assertFormats,
         normalizeUnicode: options.normalizeUnicode,
