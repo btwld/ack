@@ -101,9 +101,12 @@ final class EnumSchema<T extends Enum> extends AckSchema<String, T>
   }
 
   @override
-  @protected
-  SchemaResult<String> encodeWithContext(Object value, SchemaContext context) {
-    final validated = validateRuntimeWithContext(value, context);
+  SchemaResult<String> _encode(
+    Object value,
+    SchemaContext context, {
+    _RuntimeCheck<T>? checkRuntime,
+  }) {
+    final validated = _validateForEncode(value, context, checkRuntime);
     if (validated.isFail) return SchemaResult.fail(validated.getError());
 
     return SchemaResult.ok(validated.getOrNull()!.name);

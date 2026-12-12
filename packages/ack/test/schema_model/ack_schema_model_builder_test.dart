@@ -171,6 +171,22 @@ void main() {
       },
     );
 
+    test('nullable wrappers keep the resource dialect at the root', () {
+      final imported = Ack.fromJsonSchema({'type': 'string'});
+      for (final schema in <AnyAckSchema>[
+        Ack.object({'x': imported}).nullable(),
+        Ack.anyOf([imported, Ack.integer()]).nullable(),
+      ]) {
+        final json = schema.toJsonSchema();
+        expect(
+          json[r'$schema'],
+          'https://json-schema.org/draft/2020-12/schema',
+        );
+        expect((json['anyOf'] as List).first, isNot(contains(r'$schema')));
+        expect(Ack.fromJsonSchema(json).safeParse(null).isOk, isTrue);
+      }
+    });
+
     test('uses existing composition models for Draft-7 lowered imported JSON Schema', () {
       final schema = Ack.fromJsonSchema({'type': 'string', 'minLength': 2});
 
