@@ -1,3 +1,8 @@
+## Unreleased
+
+* Format nested argument errors in one pass while preserving their order,
+  escaped line breaks and redaction of exceptions.
+
 ## 2.0.0-beta.5
 
 * Escape carriage returns and newlines in validation paths and messages so

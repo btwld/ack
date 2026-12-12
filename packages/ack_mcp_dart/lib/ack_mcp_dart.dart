@@ -44,14 +44,23 @@ SchemaResult<R> parseMcpToolArguments<R extends Object>(
 /// Carriage returns and newlines in paths and messages are escaped so each
 /// failure stays on one line. Keys and custom messages can contain input data.
 List<String> describeAckValidationError(SchemaError error) {
+  final lines = <String>[];
+  _appendValidationError(error, lines);
+  return lines;
+}
+
+void _appendValidationError(SchemaError error, List<String> lines) {
   if (error is SchemaNestedError && error.errors.isNotEmpty) {
-    return error.errors.expand(describeAckValidationError).toList();
+    for (final child in error.errors) {
+      _appendValidationError(child, lines);
+    }
+    return;
   }
   final message = error.cause == null
       ? error.message
       : 'Argument validation failed.';
   final line = '${error.path}: $message';
-  return [line.replaceAll('\r', r'\r').replaceAll('\n', r'\n')];
+  lines.add(line.replaceAll('\r', r'\r').replaceAll('\n', r'\n'));
 }
 
 /// Returns a tool error containing only leaf validation paths and messages.
