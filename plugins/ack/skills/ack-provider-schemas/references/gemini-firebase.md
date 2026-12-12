@@ -45,7 +45,7 @@ GenerativeModel reportModel(String modelName) =>
 
 - Gemini sees the shape, `minimum`/`maximum`, `format`, and `enum`. It never sees the refine, and it ignores `minLength` / `maxLength` / `uniqueItems`. Only `safeParse` enforces those.
 - `responseSchema` (Firebase's `Schema` class) and `responseJsonSchema` are mutually exclusive. Use `responseJsonSchema`.
-- A generated class works too: `Report.schema.toFirebaseAiResponseJsonSchema()`, then `Report.schema.safeParse(decoded)`.
+- To receive a typed `Report`, use the [model schema](../SKILL.md#choosing-a-model-schema) as `reportSchema` for both export and parsing, and change the return type to `Future<Report>`.
 - **Function calling** through `firebase_ai`'s `FunctionDeclaration` takes Firebase `Schema` objects, not a raw map, and `ack_firebase_ai` doesn't convert to them. If the user needs tools, say so and choose with them. One option is a small `FunctionDeclaration` subclass whose `toJson()` emits `'parametersJsonSchema': schema.toJsonSchema()` (an app-side workaround, not an Ack API). Gate `functionCall.args` with `safeParse` either way.
 
 ## Testing without a network

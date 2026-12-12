@@ -18,8 +18,8 @@ dart pub add ack:^2.0.0-beta.4 dev:ack_generator:^2.0.0-beta.4 dev:build_runner
 
 ## Schema-first
 
-Annotate a top-level schema. A declaration ending in `Schema` loses that suffix,
-so `userSchema` generates `User`.
+In `lib/user_schema.dart`, annotate a top-level schema. The generator
+removes the trailing `Schema` from `userSchema` to name the class `User`.
 
 ```dart compile=model
 import 'package:ack/ack.dart';
@@ -33,7 +33,7 @@ final userSchema = Ack.object({
 });
 ```
 
-Run `dart run build_runner build`, then use the typed model:
+Run `dart run build_runner build`. Add this function to the same file to try the generated model.
 
 ```dart compile=readme-user-parse
 void main() {
@@ -86,7 +86,23 @@ facade, and the model JSON methods share one Ack codec boundary.
 
 ## `.schema.json` builder options
 
-Set these under `ack_generator:ack_json_schema` in `build.yaml`.
+The JSON Schema builder is opt-in. To generate Dart from files such as
+`lib/person.schema.json`, enable the builder in `build.yaml`.
+
+```yaml
+targets:
+  $default:
+    builders:
+      ack_generator:ack_json_schema:
+        enabled: true
+        options:
+          model_mode: auto
+```
+
+Run `dart run build_runner build`. Import `person.schema.dart` from a
+neighboring Dart file. The generated library manages any `.g.dart` part.
+
+Set these values under `options`.
 
 | Option | Purpose |
 | --- | --- |

@@ -216,64 +216,42 @@ final settingsSchema = Ack.object({
 });
 ```
 
-Map values may be `null` only when the value schema is nullable. Use
-`Ack.object(...)` when the object has declared properties.
+Use `.nullable()` on the value schema to store null entries. A defaulted
+value schema can replace a null entry during parsing. Use `Ack.object(...)`
+when you know the property names.
 
 ## Optional vs nullable
 
-**`.nullable()`** — Field must be present but can be `null`:
+Choose whether the key must exist and whether its value can be null.
+The two decisions are independent.
+
+| Schema for `bio` | `{}` | `{'bio': null}` | `{'bio': 'Hi'}` |
+| --- | --- | --- | --- |
+| `Ack.string()` | Fails | Fails | Accepted |
+| `Ack.string().optional()` | Accepted | Fails | Accepted |
+| `Ack.string().nullable()` | Fails | Accepted | Accepted |
+| `Ack.string().optional().nullable()` | Accepted | Accepted | Accepted |
+
+Use both modifiers when a PATCH request can leave a field unchanged or clear it.
 
 ```dart compile=body
-final userSchema = Ack.object({
-  'name': Ack.string(),
-  'middleName': Ack.string().nullable(),
-});
+final patch = Ack.object({'bio': Ack.string().optional().nullable()});
 
-// ✅ Valid
-userSchema.safeParse({'name': 'John', 'middleName': null});
-userSchema.safeParse({'name': 'John', 'middleName': 'Robert'});
-
-// ❌ Invalid - middleName missing
-userSchema.safeParse({'name': 'John'});
+final unchanged = patch.parse({})!;
+final cleared = patch.parse({'bio': null})!;
+print(unchanged.containsKey('bio')); // false
+print(cleared.containsKey('bio'));   // true
 ```
 
-**`.optional()`** — Field can be omitted (but is still validated when present):
-
-```dart compile=body
-final userSchema = Ack.object({
-  'name': Ack.string(),
-  'age': Ack.integer().optional(),
-});
-
-// ✅ Valid
-userSchema.safeParse({'name': 'John'}); // age omitted
-userSchema.safeParse({'name': 'John', 'age': 30});
-
-// ❌ Invalid
-userSchema.safeParse({'name': 'John', 'age': null}); // Use .nullable() if null should be allowed
-```
-
-**Combining both** — Field can be missing or `null`:
-
-```dart compile=body
-final userSchema = Ack.object({
-  'name': Ack.string(),
-  'bio': Ack.string().optional().nullable(),
-});
-
-// All valid:
-userSchema.safeParse({'name': 'John'});
-userSchema.safeParse({'name': 'John', 'bio': null});
-userSchema.safeParse({'name': 'John', 'bio': 'Developer'});
-```
-
-> **Distinguishing omitted vs. `null` in generated models (`JsonMaybe<T>`):** In raw map schemas (`Ack.object`), `map.containsKey('bio')` tells you whether `'bio'` was omitted or set to `null`. In class-first `@Schemable()` models, declare the field as `JsonMaybe<String>` (`JsonAbsent` when omitted, `JsonValue(null)` when explicitly `null`, `JsonValue('...')` when present) so `PATCH` requests round-trip both states accurately. See [Model Code Generation](./typesafe-schemas.mdx).
+In a class-first model, use [`JsonMaybe<String>`](./typesafe-schemas.mdx#inferred-field-types)
+to keep these states separate. `JsonAbsent` preserves an omitted key.
+`JsonValue(null)` sends an explicit null.
 
 ## Defaults
 
-Use `.withDefault(value)` when a missing object field should receive a runtime value during parsing. A present `null` is a value, not a missing key. It fails unless the field is also nullable. `.nullable().withDefault(value)` parses a present `null` as the default. Parsing `null` with a `withDefault` schema directly returns the default.
-
-`withDefault` does not validate the default when you call it. Ack validates the default the first time it is used and caches the result. An invalid default fails validation at that point. A valid default with a JSON-safe encoded representation exports as the JSON Schema `default`.
+Use `withDefault` to fill a missing key. If the key is present, Ack first
+checks whether the field accepts null. A nullable field with a default
+replaces an explicit null with that default.
 
 ```dart compile=body
 final userSchema = Ack.object({
@@ -281,37 +259,50 @@ final userSchema = Ack.object({
   'theme': Ack.string().nullable().withDefault('light'),
 });
 
-userSchema.parse({});              // {'role': 'member', 'theme': 'light'}
-userSchema.parse({'theme': null}); // {'role': 'member', 'theme': 'light'}
-userSchema.safeParse({'role': null}); // ❌ role is not nullable
-userSchema.encode({'role': null, 'theme': null}); // defaults: member and light
+userSchema.parse({});                 // {'role': 'member', 'theme': 'light'}
+userSchema.parse({'theme': null});    // {'role': 'member', 'theme': 'light'}
+userSchema.safeParse({'role': null}); // Fails at #/role.
+userSchema.encode({'role': null});    // {'role': 'member', 'theme': 'light'}
 ```
 
-```dart compile=settings
-final settingsSchema = Ack.object({
-  'theme': Ack.enumString(['light', 'dark']).withDefault('light'),
-  'pageSize': Ack.integer().min(1).max(100).withDefault(20),
-});
-```
+The position of the schema matters. These results use `Ack.string().withDefault('x')`.
 
-```dart compile=use-settings
-settingsSchema.parse({});                  // {'theme': 'light', 'pageSize': 20}
-settingsSchema.safeParse({'theme': null}); // fails: theme is not nullable
-```
-
-Defaults change the parsed result. `.optional()` only changes whether an object field is required.
-
-During object encoding, both a missing defaulted field and a field holding `null` encode as the validated default, through the field's encoder. A nullable field without a default still encodes as `null`. For a non-nullable schema such as `Ack.string().withDefault('x')`:
-
-| Position | Parse `null` | Encode `null` |
+| Position | Parse null | Encode null |
 | --- | --- | --- |
 | Root | Returns `'x'` | Fails |
-| Object field | Fails. An omitted key returns `'x'`. | Encodes `'x'` |
+| Object field | Fails for a present null. A missing key gets `'x'`. | Writes `'x'` for a missing key or a null value. |
 | `Ack.map` value | Returns `'x'` | Fails |
 
-A `transform()` or `codec()` applied after `withDefault()` receives that default as input. For example, an omitted object field declared as `Ack.string().withDefault('5').transform(int.parse)` parses as the integer `5`. During object encoding, a codec decodes and then encodes its input default for an omitted or null field. For an optional one-way transform, encoding leaves an omitted field absent. A nullable one-way transform encodes explicit `null` as `null`.
+### When Ack validates a default
 
-Ack takes a detached snapshot of collection defaults when you call `withDefault`. `DefaultSchema.defaultValue` reads that snapshot before validation. A resolved default keeps the typed, unmodifiable collections produced by its runtime schema. Opaque collection types that require a mutable copy receive a fresh copy each time. Collection defaults compare by contents in schema equality.
+Ack validates the default on first use and caches the result. An invalid
+default fails at that point. If the validated default encodes as JSON,
+Ack includes it in the exported JSON Schema.
+
+A `transform()` or `codec()` after `withDefault()` receives the default as
+input. For example, `Ack.string().withDefault('5').transform(int.parse)`
+produces the integer `5` for a missing object key.
+
+During object encoding, a codec decodes and then encodes the input default
+for a missing or null field. An optional one-way transform leaves a missing
+field absent. A nullable one-way transform preserves an explicit null.
+
+Keep refinements free of side effects. A containing collection can
+validate the same item more than once.
+
+### Collection defaults
+
+`withDefault` takes a detached copy of the collection. `DefaultSchema.defaultValue`
+reads the snapshot before validation. A resolved default returns an
+unmodifiable collection or a fresh copy for a type that requires mutation.
+Ack compares collection defaults by their contents.
+
+If your default contains typed maps or lists, test the result of parsing
+an omitted key. For a map of roles, use `Ack.map(Ack.enumValues(Role.values))`.
+Read the validated default with `schema.parse(null)`. In beta.4, reading
+`schema.defaultValue` directly can throw a `TypeError` for a typed collection.
+An instance check such as `Ack.instance<Map<String, Role>>()` gives Ack
+no value schema to restore the enum type when it copies a map.
 
 ## Object schema operations
 

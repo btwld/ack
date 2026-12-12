@@ -2,7 +2,13 @@
 title: Error Handling
 ---
 
-When validation fails, you want to know what went wrong and where. `safeParse()` hands back a `SchemaResult` holding either the validated value or a `SchemaError`, so you can inspect failures without try/catch.
+Use `safeParse()` to check external data and `safeEncode()` to check outgoing
+values. Both return a `SchemaResult`. On failure, read the `SchemaError`
+to find the failing field and the reason.
+
+If a schema accepts null, `getOrNull()` alone cannot tell you whether
+validation succeeded. Check `isOk` or use `match`. A [codec callback that
+throws an `Error`](./codecs.mdx#callback-failures) can still interrupt the call.
 
 ## The `SchemaResult` object
 
@@ -180,9 +186,9 @@ if (result.isFail) {
 
 ### `SchemaTransformError`
 
-Raised when a `.transform()` callback throws an exception.
-
-Callbacks receive the non-null validated runtime value; null handling belongs to the surrounding `nullable`/`withDefault` configuration. `SchemaTransformError` fires when the callback itself throws — for example, when the input passes validation but the conversion fails:
+Ack reports `SchemaTransformError` if a transform or decoder throws an
+exception such as `FormatException`. The callback receives a validated,
+non-null input. The schema handles nulls and defaults before the callback runs.
 
 ```dart compile=body
 final schema = Ack.string().transform((value) {

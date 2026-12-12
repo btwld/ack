@@ -2,9 +2,12 @@
 title: Overview
 ---
 
-External data can't be trusted. APIs change, users mistype, and JSON drifts from what your code expects. Ack is a schema validation library for Dart and Flutter that puts a guardrail at those boundaries: describe the shape you expect once, then check untrusted data against it. You get a clear error when it doesn't match — and your data, validated, when it does.
+Ack validates external data in Dart and Flutter. Define a schema for the
+values your app accepts. Use `safeParse()` to get validated data or an
+error that identifies the failing field.
 
-("Ack" is short for "acknowledge.")
+To try the examples, [install the Ack 2.0 prerelease](/getting-started/installation)
+or [upgrade from 1.x](/getting-started/migration-guide).
 
 ```dart compile=body
 import 'package:ack/ack.dart';
@@ -28,18 +31,12 @@ if (result.isOk) {
 }
 ```
 
-On success, `getOrThrow()` returns your **validated data** as a `Map<String, Object?>`. Ack checks and shapes the data — opt into [model code generation](/core-concepts/typesafe-schemas) when you'd rather have typed getters than map access or want a schema generated from an existing class.
-
-## Why Ack?
-
-- **Guard your boundaries.** Catch bad API responses, user input, and config before they reach your logic.
-- **Define each shape once.** Reuse one schema for validation, JSON Schema export, and typed models.
-- **Errors you can act on.** Every failure points at the exact field and the reason it failed.
-- **Just Dart.** A fluent API with no required build step — reach for code generation only when you want it.
+On success, `getOrThrow()` returns a `Map<String, Object?>`. The `email` key
+must be present, but its value can be null. For a typed `User`,
+[generate a model](/core-concepts/typesafe-schemas) from the schema.
 
 ## What do you want to do?
 
-- **Install Ack** — [Installation](/getting-started/installation)
 - **Validate an API response** — [Quickstart Tutorial](/getting-started/quickstart-tutorial), then [JSON Serialization](/core-concepts/json-serialization)
 - **Make a field optional or nullable** — [Optional vs nullable](/core-concepts/schemas#optional-vs-nullable)
 - **Reuse and compose schemas** — [Common Recipes](/guides/common-recipes)
@@ -49,7 +46,5 @@ On success, `getOrThrow()` returns your **validated data** as a `Map<String, Obj
 - **Generate models or schemas** — [Model Code Generation](/core-concepts/typesafe-schemas)
 - **Use Ack with MCP, Firebase AI (Gemini), or JSON Schema Builder** — [Ecosystem Integrations](/guides/ecosystem-integrations)
 - **Upgrade from Ack 1.x or see what changed** — [What's New & Migration Guide](/getting-started/migration-guide)
-
-To install Ack, see [Installation](/getting-started/installation).
 
 *Building with an AI agent? Start at [`llms.txt`](https://docs.page/btwld/ack/llms.txt) for a compact, machine-readable index.*
