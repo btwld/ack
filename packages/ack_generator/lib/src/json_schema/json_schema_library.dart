@@ -25,6 +25,18 @@ enum AckUnknownPropertiesMode {
 /// Whether to prefer typed fields or exact source-schema value wrappers.
 enum AckJsonSchemaModelMode { auto, validated }
 
+/// The actual output of [generateAckSchemaLibrary] for the whole document.
+enum AckJsonSchemaOutputKind {
+  /// Annotated schemas with a part for the typed model generator.
+  typed,
+
+  /// Annotated schemas without a model part (`includeParts: false`).
+  schemaOnly,
+
+  /// Value models that use the source schema for parsing and encoding.
+  validated,
+}
+
 /// Options for [generateAckSchemaLibrary].
 final class AckJsonSchemaLibraryOptions {
   /// Creates generation options.
@@ -133,7 +145,18 @@ final class AckJsonSchemaLibrary {
     required this.source,
     required this.effectiveDocument,
     required this.widenedPointers,
+    required this.outputKind,
+    this.fallbackDiagnostics = const [],
   });
+
+  /// The generated form, which can differ from the requested model mode.
+  final AckJsonSchemaOutputKind outputKind;
+
+  /// Why automatic generation used validated value models for the whole file.
+  ///
+  /// This read-only list is empty for typed schemas and explicitly requested
+  /// [AckJsonSchemaModelMode.validated] output. Invalid schemas still throw.
+  final List<AckJsonSchemaDiagnostic> fallbackDiagnostics;
 
   /// The formatted Dart source.
   final String source;
@@ -176,6 +199,9 @@ AckJsonSchemaLibrary generateAckSchemaLibrary({
     translator.translate(effective);
     if (translator.diagnostics.isEmpty) {
       return AckJsonSchemaLibrary._(
+        outputKind: includeParts
+            ? AckJsonSchemaOutputKind.typed
+            : AckJsonSchemaOutputKind.schemaOnly,
         source: formatter.format(
           _emit(
             translator,
@@ -193,6 +219,8 @@ AckJsonSchemaLibrary generateAckSchemaLibrary({
   // A valid schema can require source validation for the entire library.
   final resources = translator.fallbackDocuments();
   return AckJsonSchemaLibrary._(
+    outputKind: AckJsonSchemaOutputKind.validated,
+    fallbackDiagnostics: List.unmodifiable(translator.diagnostics),
     source: formatter.format(
       _emitFallback(
         effective,

@@ -1,5 +1,9 @@
 ## Unreleased
 
+* Inspect `AckJsonSchemaLibrary.outputKind` and `fallbackDiagnostics` to
+  see when automatic generation selects validated value models. Verbose
+  builds report the first reason for each affected file.
+* Report the source resource, keyword and code for JSON Schema import errors.
 * Keep literal percent escapes distinct from spaces and slashes in JSON
   Schema definition names. Regenerate models that use these names.
 * Validate the root and every generated definition during generation.

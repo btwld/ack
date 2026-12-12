@@ -114,7 +114,15 @@ final class _Translator {
     String message, {
     bool explainPropertyNameFallback = false,
   }) {
-    final diagnostic = AckJsonSchemaDiagnostic(pointer, message);
+    // Internal locations use JSON Pointer tokens. Only public fragments
+    // need URI encoding. Importer diagnostics are already encoded.
+    final fragment = Uri.encodeFull(pointer.substring(1))
+        .replaceAll('#', '%23');
+    final diagnostic = AckJsonSchemaDiagnostic(
+      '#$fragment',
+      message,
+      documentUri: documentUri,
+    );
     diagnostics.add(diagnostic);
     if (explainPropertyNameFallback) propertyNameDiagnostics.add(diagnostic);
   }
@@ -123,8 +131,13 @@ final class _Translator {
   /// of references to definitions would skip assertions on the root itself.
   Map<String, Object?> prepare(Object? document) {
     if (document == null) {
-      throw AckJsonSchemaGenerationException(documentUri, const [
-        AckJsonSchemaDiagnostic('#', 'Expected a schema object or boolean.'),
+      throw AckJsonSchemaGenerationException(documentUri, [
+        AckJsonSchemaDiagnostic(
+          '#',
+          'Expected a schema object or boolean.',
+          documentUri: documentUri,
+          code: 'invalid_schema',
+        ),
       ]);
     }
     _validate(document, documentUri, documents);
@@ -286,8 +299,14 @@ final class _Translator {
       );
     } on JsonSchemaImportException catch (error) {
       throw AckJsonSchemaGenerationException(documentUri, [
-        for (final d in error.diagnostics)
-          AckJsonSchemaDiagnostic(d.pointer, '${d.message} (${d.code})'),
+        for (final diagnostic in error.diagnostics)
+          AckJsonSchemaDiagnostic(
+            diagnostic.pointer,
+            '${diagnostic.message} (${diagnostic.code})',
+            documentUri: diagnostic.documentUri,
+            code: diagnostic.code,
+            keyword: diagnostic.keyword,
+          ),
       ]);
     }
   }
