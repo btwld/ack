@@ -13,13 +13,13 @@ When keeping build_runner 2.16, use a compatible Analyzer 13.x release from
 ## Installation
 
 ```sh
-dart pub add ack:^2.0.0-beta.4 dev:ack_generator:^2.0.0-beta.4 dev:build_runner
+dart pub add ack:^2.0.0-beta.5 dev:ack_generator:^2.0.0-beta.5 dev:build_runner
 ```
 
 ## Schema-first
 
-Annotate a top-level schema. A declaration ending in `Schema` loses that suffix,
-so `userSchema` generates `User`.
+In `lib/user_schema.dart`, annotate a top-level schema. The generator
+removes the trailing `Schema` from `userSchema` to name the class `User`.
 
 ```dart compile=model
 import 'package:ack/ack.dart';
@@ -33,7 +33,7 @@ final userSchema = Ack.object({
 });
 ```
 
-Run `dart run build_runner build`, then use the typed model:
+Run `dart run build_runner build`. Add this function to the same file to try the generated model.
 
 ```dart compile=readme-user-parse
 void main() {
@@ -67,8 +67,14 @@ final class const Account({@HasMinLength(2) required final String name})
 }
 ```
 
-Run `dart run build_runner build`. `Account.schema`, the public `AccountSchema`
-facade, and the model JSON methods share one Ack codec boundary.
+Run `dart run build_runner build`. Call `AccountSchema.parse(input)` to
+validate input and construct an `Account`. The static aliases in this example
+are optional.
+
+If you add a custom rule, build `Account.schema` from
+`AccountSchema.schema.refine(...)`. Use `Ack.list(Account.schema)` to apply
+the rule to each item. `AccountSchema.schema` is the generated base and
+skips the class’s custom rule.
 
 ## Naming and unions
 
@@ -86,7 +92,23 @@ facade, and the model JSON methods share one Ack codec boundary.
 
 ## `.schema.json` builder options
 
-Set these under `ack_generator:ack_json_schema` in `build.yaml`.
+The JSON Schema builder is opt-in. To generate Dart from files such as
+`lib/person.schema.json`, enable the builder in `build.yaml`.
+
+```yaml
+targets:
+  $default:
+    builders:
+      ack_generator:ack_json_schema:
+        enabled: true
+        options:
+          model_mode: auto
+```
+
+Run `dart run build_runner build`. Import `person.schema.dart` from a
+neighboring Dart file. The generated library manages any `.g.dart` part.
+
+Set these values under `options`.
 
 | Option | Purpose |
 | --- | --- |
@@ -95,6 +117,13 @@ Set these under `ack_generator:ack_json_schema` in `build.yaml`.
 | `normalize_unicode` | Applies NFKC to international hostnames and emails. Needs `unorm_dart`. |
 | `model_mode` | `auto` or `validated`. Use `validated` for exact source-schema parity. |
 | `documents` | Maps retrieval URIs to package asset paths for offline resources. |
+
+In `auto` mode, a rule in one definition can make every model in that file
+expose `value` instead of typed fields. To see the first reason, run
+`dart run build_runner build --verbose` on a new or changed file. If your tool
+calls `generateAckSchemaLibrary`, check `outputKind` before saving `source`.
+The [JSON Schema guide](https://docs.page/btwld/ack/guides/json-schema-integration#find-out-why-a-model-has-no-typed-fields)
+shows how to read `fallbackDiagnostics`.
 
 String length bounds count Unicode code points in both typed output and
 imported schemas. One numeric edge case remains: `Ack.fromJsonSchema` can

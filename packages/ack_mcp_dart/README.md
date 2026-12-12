@@ -15,8 +15,8 @@ Transport, negotiation, cancellation, and lifecycle remain in `mcp_dart`.
 
 ```yaml
 dependencies:
-  ack: ^2.0.0-beta.4
-  ack_mcp_dart: ^2.0.0-beta.4
+  ack: ^2.0.0-beta.5
+  ack_mcp_dart: ^2.0.0-beta.5
   mcp_dart: ^2.4.2
 ```
 
@@ -59,10 +59,11 @@ void registerTools() {
 `description`, `annotations`, and `meta`. Callbacks may be synchronous or
 asynchronous and receive the original `RequestHandlerExtra`.
 
-Pass a model-valued schema such as `Search.schema` (from a `@Schemable()` model
-or class) to `server.registerAckTool('search', input: Search.schema,
-callback: (args, extra) { ... })` to receive a typed `Search` instead of a map.
-The model is constructed after Ack parses defaults and codecs.
+To receive a typed `Search` in the callback, pass a model-valued schema as
+`input`. For a schema-first model, use `Search.schema` (or
+`Search.$ack.modelSchema` if the name is taken). For a class annotated with
+`@Schemable()`, use `SearchSchema.schema` or the class's own `Search.schema`
+if you declared it. Ack applies defaults and codecs before building the model.
 
 ## Bare conversion and parsing
 
@@ -95,14 +96,14 @@ Invalid arguments for tool 'search':
 ## Error messages and sensitive input
 
 The helpers do not append input values, error causes, or stack traces.
-Cause-backed messages (for example a codec throwing `FormatException`) become
-`Argument validation failed.` because exception text can contain input data.
-Other messages from Ack and your refinements are preserved verbatim and may
-contain values; use safe custom messages or `onInvalidArguments` when inputs
-are sensitive. Pass `onInvalidArguments`
-to `registerAckTool` to customize Ack failures. It receives the full
-`SchemaError` and can inspect its `cause` for the original exception. Its
-returned `CallToolResult` is used unchanged.
+For errors with a cause, such as a codec throwing `FormatException`, the
+helpers use the generic message `Argument validation failed.`
+
+Map keys in paths and custom messages can still contain sensitive data
+or line breaks. Check them before you display or log an error.
+Pass `onInvalidArguments` to `registerAckTool` to customize Ack failures.
+The handler receives the full `SchemaError` and can inspect its `cause` for
+the original exception. Its returned `CallToolResult` is used unchanged.
 
 ## Advertised schema vs runtime validation
 
@@ -125,9 +126,10 @@ Structural failures produce an error tool result on MCP 2025-11-25 and
 
 ### JSON Schema dialect
 
-Ack renders Draft-7 keywords without a `$schema` declaration. `mcp_dart` uses
-2020-12 when that declaration is absent. The adapter does not stamp `$schema`
-or strip extensions: the tested Ack keyword subset works in both dialects.
+Native Ack schemas render Draft-7 keywords without a `$schema` declaration.
+`mcp_dart` uses 2020-12 when that declaration is absent. The tested Ack keyword
+subset works in both dialects. Imported schemas can carry their own dialects,
+which must be supported by `mcp_dart`.
 Recursive `definitions` and local `$ref` are retained, and annotated references
 are wrapped by Ack in `allOf`. Schema maps round-trip exactly; JSON object key
 order may change when `mcp_dart` serializes them.
@@ -140,7 +142,7 @@ For the keyword mapping, see [JSON Schema Integration](https://concepta.dev/docu
 | Component | Supported / exercised |
 | --- | --- |
 | Dart | `>=3.13.0 <4.0.0` |
-| Ack | `^2.0.0-beta.4` |
+| Ack | `^2.0.0-beta.5` |
 | mcp_dart | `^2.4.2` |
 | MCP stable discovery | `2026-07-28` |
 | MCP initialization | `2025-11-25`, `2025-06-18` |

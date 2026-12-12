@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 2.0.0-beta.5
+
+* Keep nested defaults, collection rules and generated model types consistent
+  through parsing and encoding.
+* Generate the correct validator for escaped JSON Schema definition names and
+  custom dialects. Use `outputKind` and `fallbackDiagnostics` to see when a
+  schema requires validated value models and why.
+* Report invalid schemas and unresolved references during generation. Escape
+  newlines in MCP validation errors so each failure stays on one line.
+* Upgrade the Ack packages you use together. Regenerate models with
+  `dart run build_runner build` after updating `ack` and `ack_generator`.
+
 ## 2.0.0-beta.4
 
 * **Breaking:** Remove the deprecated beta validation annotation aliases and

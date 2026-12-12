@@ -1,6 +1,6 @@
 # MCP tools with ack_mcp_dart
 
-Source: [MCP adapter README](https://github.com/btwld/ack/blob/v2.0.0-beta.4/packages/ack_mcp_dart/README.md) (examples use `mcp_dart` 2.4.x).
+Source: [MCP adapter README](https://github.com/btwld/ack/blob/v2.0.0-beta.5/packages/ack_mcp_dart/README.md) (examples use `mcp_dart` 2.4.x).
 
 Replace `<constraint>` with the matching 2.x constraint from [the Ack version check](../../using-ack/SKILL.md#1-check-the-installed-version-first).
 
@@ -27,7 +27,7 @@ void registerSearch(McpServer server) {
   server.registerAckTool(
     'search',
     description: 'Search documents',
-    input: searchInput, // or Search.schema for a typed `args`
+    input: searchInput,
     callback: (args, extra) => CallToolResult(
       content: [TextContent(text: 'limit ${args['limit']}')],
     ),
@@ -35,10 +35,10 @@ void registerSearch(McpServer server) {
 }
 ```
 
-- It advertises `input.toMcpToolInputSchema()` and runs `safeParse` before your callback. The callback receives parsed values (defaults filled, codecs decoded, typed model when `input` is `Model.schema`).
+- It advertises `input.toMcpToolInputSchema()` and runs `safeParse` before your callback. The callback receives parsed values with defaults filled and codecs decoded. Pass a [model schema](../SKILL.md#choosing-a-model-schema) as `input` to receive a typed model.
 - What comes back in each case:
   - **Ack failure:** `CallToolResult(isError: true)` with text `Invalid arguments for tool 'search':` followed by one `#/path: message` line per error. The callback is skipped and the session stays usable.
-  - **Exception text:** a failure message built from an exception (for example a codec throwing `FormatException`) becomes `Argument validation failed.`. Other messages, including your refine messages, are passed through as written, so keep them free of input values.
+  - **Errors with a cause** such as a codec throwing `FormatException` use the message `Argument validation failed.` Map keys and custom messages can contain line breaks or reveal sensitive input. Check both before logging them.
   - **Custom error result:** `onInvalidArguments: (SchemaError e) => CallToolResult(...)` replaces the default.
 - `mcp_dart` checks the advertised schema **first**. A structural failure (say `limit: 0` against `minimum: 1`) never reaches Ack or `onInvalidArguments`. Test Ack-only rules (refines, codecs, defaults) through Ack, and structural rules through the client.
 - The root has to render `type: object`. A discriminated, nullable, primitive, or list root throws `ArgumentError` at registration. Unions, nullables, and codecs work as **fields**.
@@ -76,7 +76,7 @@ server.registerTool(
 
 ## Client side
 
-Check results with the same schema: `reportOutput.safeParse(result.structuredContent)` (or `Model.schema.safeParse`). Check `result.isError` first.
+Check `result.isError` first. Validate successful results with the same output schema using `reportOutput.safeParse(result.structuredContent)`.
 
 ## Testing without a network
 
@@ -111,4 +111,4 @@ Assert:
 
 ## Dialect note
 
-Ack emits Draft-7 keywords without `$schema`, and `mcp_dart` assumes 2020-12. The keywords Ack emits mean the same in both, so don't stamp `$schema` or rewrite the map. If a particular MCP host rejects a shape, transform a **copy** of the exported map for that host and keep validating with the Ack schema.
+Native Ack schemas emit Draft-7 keywords without `$schema`, and `mcp_dart` assumes 2020-12 when it is absent. The adapter tests cover the shared keyword subset. Imported schemas can retain their original dialect, so check the host's support before using one. If a particular MCP host rejects a shape, transform a **copy** of the exported map for that host and keep validating with the Ack schema.

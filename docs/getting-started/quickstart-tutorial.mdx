@@ -2,60 +2,69 @@
 title: Quickstart Tutorial
 ---
 
-This tutorial validates a Dart map — the kind you get from `jsonDecode()` of an API response or a form submission — and handles every outcome. [Install Ack](./installation.mdx) in your Dart or Flutter project first.
+Validate a user record before you use it in a Dart app. Start with a map.
+If you want typed fields, generate a `User` class from the same schema.
 
-## 1. Define a schema
+[Install Ack](./installation.mdx) before you begin.
 
-Describe the shape you expect. Fields are required unless you mark them `.optional()`.
+## 1. Validate a record
 
-```dart compile=quickstart-schema
+Save this program as `lib/user.dart`. The `name` key is required.
+You can omit `age`. If you supply it, use a non-negative integer.
+
+```dart title="lib/user.dart" compile=quickstart
 import 'package:ack/ack.dart';
 
 final userSchema = Ack.object({
-  'name': Ack.string().minLength(2),      // required, min 2 chars
-  'age': Ack.integer().min(0).optional(), // optional, non-negative
+  'name': Ack.string().minLength(2),
+  'age': Ack.integer().min(0).optional(),
 });
-```
 
-See [Schema Types](../core-concepts/schemas.mdx) and [Validation Rules](../core-concepts/validation.mdx) for everything you can express.
-
-## 2. Validate data
-
-Call `safeParse()` with the data you received — for example
-`jsonDecode(response.body)`. It returns a `SchemaResult`, so expected validation
-failures stay in normal control flow instead of throwing.
-
-```dart compile=quickstart-parse
-final result = userSchema.safeParse({'name': 'Alice', 'age': 30});
-
-if (result.isOk) {
-  final user = result.getOrThrow();       // validated Map<String, Object?>
-  print('Valid: $user');
-} else {
-  print(result.getError()); // e.g. #/age: Expected integer, got string
+void main() {
+  final result = userSchema.safeParse({'name': 'Alice', 'age': 30});
+  if (result.isFail) {
+    print(result.getError());
+    return;
+  }
+  final user = result.getOrThrow()!;
+  print(user['name']); // Alice
 }
 ```
 
-Prefer exceptions? Use `parse()` instead — it returns the value or throws `AckException`.
+Run the program from your project root.
 
-## 3. Handle every outcome
+```bash
+dart run lib/user.dart
+```
 
-A schema accepts valid data and rejects each way it can be wrong. Run the same `safeParse()` call on four inputs:
+`safeParse()` returns a `SchemaResult`. Check for failure before you read the
+validated map. If you prefer to catch an `AckException`, call `parse()`.
 
-| Input | Outcome |
+## 2. Try missing, null and invalid values
+
+Replace the map passed to `safeParse()` and run the program again.
+
+| Input | Result |
 | --- | --- |
-| `{'name': 'Alice', 'age': 30}` | OK |
-| `{'name': 'Bob'}` | OK: `age` is optional |
-| `{'name': 'X', 'age': 25}` | Fails: `name` is shorter than 2 characters |
-| `{'age': 40}` | Fails: `name` is missing |
+| `{'name': 'Alice', 'age': 30}` | Prints `Alice`. |
+| `{'name': 'Bob'}` | Prints `Bob`. The map has no `age` key. |
+| `{'name': 'Bob', 'age': null}` | Fails at `#/age`. The key is present, so Ack checks its value. |
+| `{'name': 'X', 'age': 25}` | Fails at `#/name`. The name needs at least two characters. |
+| `{'age': 40}` | Fails at `#/name`. The name is missing. |
 
-Each failure prints one `path: message` line. See [Error Handling](../core-concepts/error-handling.mdx) to read and display errors.
+To accept both a missing key and an explicit null, use
+`Ack.integer().min(0).optional().nullable()`. See
+[Optional vs nullable](../core-concepts/schemas.mdx#optional-vs-nullable)
+for the other combinations. [Error Handling](../core-concepts/error-handling.mdx)
+explains how to display each failure.
 
-## 4. Generate a typed model (optional)
+## 3. Generate a typed model (optional)
 
-To get typed fields instead of map access, add `ack_generator` and `build_runner` ([Installation](./installation.mdx#optional-code-generator)). Put `@Schemable()` on a top-level schema and add the generated part:
+[Install the generator](./installation.mdx#optional-code-generator).
+Replace the contents of `lib/user.dart` with this version. The schema
+still checks the same fields. The generated class lets you read `user.name`.
 
-```dart compile=model
+```dart title="lib/user.dart" compile=quickstart-model
 import 'package:ack/ack.dart';
 
 part 'user.g.dart';
@@ -63,28 +72,28 @@ part 'user.g.dart';
 @Schemable()
 final userSchema = Ack.object({
   'name': Ack.string().minLength(2),
-  'email': Ack.string().email(),
+  'age': Ack.integer().min(0).optional(),
 });
 
 void main() {
-  final user = User.parse({'name': 'Ada', 'email': 'ada@example.com'});
-  print(user.name); // typed String
+  final user = User.parse({'name': 'Alice', 'age': 30});
+  print(user.name); // Alice
 }
 ```
 
-Run the generator:
+Generate `lib/user.g.dart` and run the program again. It prints `Alice`.
 
 ```bash
 dart run build_runner build
+dart run lib/user.dart
 ```
 
-See [Model Code Generation](../core-concepts/typesafe-schemas.mdx) for details, including class-first models.
+Use `User.parse` or `User.safeParse` for external data. The generated
+constructor accepts trusted values without validating them.
 
 ## Next steps
 
-- [Schema Types](../core-concepts/schemas.mdx) — all available schema types
-- [Validation Rules](../core-concepts/validation.mdx) — built-in constraints
-- [Custom Validation](../guides/custom-validation.mdx) — add your own logic
-- [JSON Serialization](../core-concepts/json-serialization.mdx) — parse and encode JSON
-- [Flutter Form Validation](../guides/flutter-form-validation.mdx) — show field errors in a form
-- [Codecs](../core-concepts/codecs.mdx) — parse dates, URIs, and durations
+- [Model Code Generation](../core-concepts/typesafe-schemas.mdx) shows how to start from an existing Dart class.
+- [JSON Serialization](../core-concepts/json-serialization.mdx) shows how to read and write JSON.
+- [Validation Rules](../core-concepts/validation.mdx) lists built-in constraints.
+- [Custom Validation](../guides/custom-validation.mdx) covers rules that compare several fields.

@@ -1,3 +1,8 @@
+## 2.0.0-beta.5
+
+* Require `ack: ^2.0.0-beta.5` to pick up the fixes for nested validation,
+  defaults and JSON Schema references.
+
 ## 2.0.0-beta.4
 
 ### Changed

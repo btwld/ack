@@ -111,20 +111,23 @@ schemas validate untyped nested lists and maps, including those produced by
 values first when they need a codec's decoder, such as a date-time string that
 must become a `DateTime`.
 
-Errors surface as typed [`SchemaError`](./error-handling.mdx) values:
+### Callback failures
 
-- `SchemaTransformError` — a `decode` function threw during parsing.
-- `SchemaEncodeError` — encoding failed, for example through a one-way
-  `transform`.
-- `SchemaValidationError` — a codec runtime rule failed, such as passing a
-  non-UTC `DateTime` to `Ack.datetime()`.
+If a callback throws a Dart `Error`, Ack propagates it with its original
+stack trace. This applies to `parse`, `safeParse`, `encode` and `safeEncode`,
+including inside objects, lists, maps and unions.
 
-An `Error` thrown by a `decode` (or `transform`) or `encode` function is a
-programming bug, not bad data, so it propagates out of `parse` / `safeParse` and
-`encode` / `safeEncode` with its original stack trace at every nesting level —
-inside an object, list, map, or union, too. Throw an `Exception` (or express the
-rule with an `input:` or `output:` schema) to signal a value the codec cannot
-decode or encode.
+For an expected conversion failure, throw an `Exception` such as
+`FormatException`. The input schema checks data before decoding. The output
+schema checks the decoded value and runs again before encoding.
+
+| Failure | What Ack reports |
+| --- | --- |
+| A transform or decoder throws a value other than an `Error` | `SchemaTransformError` |
+| An encoder throws a value other than an `Error`, or a transform has no encoder | `SchemaEncodeError` |
+| A codec rejects a runtime value, such as a non-UTC `DateTime` for `Ack.datetime()` | `SchemaValidationError` |
+
+See [Error Handling](./error-handling.mdx) to inspect the cause and path.
 
 ## Codecs and JSON Schema
 

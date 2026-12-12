@@ -8,8 +8,8 @@ Firebase AI (Gemini) structured-output adapter for [Ack](https://pub.dev/package
 
 ```yaml
 dependencies:
-  ack: ^2.0.0-beta.4
-  ack_firebase_ai: ^2.0.0-beta.4
+  ack: ^2.0.0-beta.5
+  ack_firebase_ai: ^2.0.0-beta.5
   firebase_ai: ^3.12.2
 ```
 

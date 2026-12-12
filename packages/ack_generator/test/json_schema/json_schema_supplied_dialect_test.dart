@@ -16,6 +16,46 @@ void main() {
     r'$vocabulary': {'https://json-schema.org/draft/2020-12/vocab/core': true},
   };
 
+  for (final mode in AckJsonSchemaModelMode.values) {
+    test('$mode preserves false and checks definitions without allOf', () {
+      final uri = Uri.parse('https://example.test/input.json');
+      for (final key in [standard, alias]) {
+        final documents = {key: meta(standard)};
+        AckJsonSchemaLibrary generate(Object input) => generateAckSchemaLibrary(
+          document: input,
+          documentUri: uri,
+          partStem: 'input',
+          documents: documents,
+          options: AckJsonSchemaLibraryOptions(modelMode: mode),
+        );
+        for (final boolean in [false, true]) {
+          final result = generate(boolean);
+          final schema = Ack.fromJsonSchema(
+            result.effectiveDocument,
+            baseUri: uri,
+            documents: documents,
+          );
+          expect(schema.safeParse(42).isOk, boolean);
+        }
+        expect(
+          () => generate({
+            r'$defs': {
+              'Valid': true,
+              'Broken': {r'$ref': 'missing.json'},
+            },
+          }),
+          throwsA(
+            isA<AckJsonSchemaGenerationException>().having(
+              (error) => error.diagnostics.single.pointer,
+              'source pointer',
+              r'#/$defs/Broken/$ref',
+            ),
+          ),
+        );
+      }
+    });
+  }
+
   for (final (name, dialect, retrievalUri, resource, declared) in [
     ('standard retrieval URI', standard, standard, meta(standard), true),
     ('aliased standard resource', standard, alias, meta(standard), true),
@@ -178,6 +218,63 @@ void main() {
     ]);
     expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
     expect(jsonDecode(result.stdout as String), expected);
+  });
+
+  for (final bundled in [true, false]) {
+    final location = bundled ? 'bundled' : 'nested';
+    test('ignores inactive type assertions in a $location dialect', () {
+      final uri = Uri.parse('https://example.test/input.json');
+      final document = {
+        r'$defs': {
+          if (bundled) 'Meta': meta(standard),
+          'Value': {if (!bundled) r'$schema': alias.toString(), 'type': 42},
+        },
+      };
+      final documents = <Uri, Object>{if (!bundled) alias: meta(alias)};
+      final oracle = Ack.fromJsonSchema(
+        {r'$ref': uri.replace(fragment: r'/$defs/Value').toString()},
+        documents: {...documents, uri: document},
+      );
+      expect(oracle.safeParse('ok').isOk, isTrue);
+      for (final mode in AckJsonSchemaModelMode.values) {
+        final library = generateAckSchemaLibrary(
+          document: document,
+          documentUri: uri,
+          documents: documents,
+          partStem: 'input',
+          options: AckJsonSchemaLibraryOptions(modelMode: mode),
+        );
+        expect(library.outputKind, AckJsonSchemaOutputKind.validated);
+        if (mode == AckJsonSchemaModelMode.auto) {
+          expect(
+            library.fallbackDiagnostics.single.pointer,
+            bundled ? '#' : r'#/$defs/Value/$schema',
+          );
+        } else {
+          expect(library.fallbackDiagnostics, isEmpty);
+        }
+      }
+    });
+  }
+
+  test('IDs in examples are data, even in supplied documents', () {
+    final example = {r'$id': standard.toString()};
+    final library = generateAckSchemaLibrary(
+      document: {
+        r'$defs': {
+          'Model': {
+            'type': 'string',
+            'examples': [example],
+          },
+        },
+      },
+      documentUri: Uri.parse('https://example.test/model.schema.json'),
+      partStem: 'model.schema',
+      documents: {
+        alias: {'default': example},
+      },
+    );
+    expect(library.outputKind, AckJsonSchemaOutputKind.typed);
   });
 
   test('unrelated custom vocabularies retain standard typed models', () {

@@ -1,6 +1,6 @@
 # Gemini structured output via Firebase AI (ack_firebase_ai)
 
-Source: [Firebase AI adapter README](https://github.com/btwld/ack/blob/v2.0.0-beta.4/packages/ack_firebase_ai/README.md). Flutter only; replace `<constraint>` with the matching 2.x constraint from [the Ack version check](../../using-ack/SKILL.md#1-check-the-installed-version-first).
+Source: [Firebase AI adapter README](https://github.com/btwld/ack/blob/v2.0.0-beta.5/packages/ack_firebase_ai/README.md). Flutter only; replace `<constraint>` with the matching 2.x constraint from [the Ack version check](../../using-ack/SKILL.md#1-check-the-installed-version-first).
 
 ```bash
 flutter pub add 'ack:<constraint>' 'ack_firebase_ai:<constraint>' firebase_ai firebase_core http
@@ -45,7 +45,7 @@ GenerativeModel reportModel(String modelName) =>
 
 - Gemini sees the shape, `minimum`/`maximum`, `format`, and `enum`. It never sees the refine, and it ignores `minLength` / `maxLength` / `uniqueItems`. Only `safeParse` enforces those.
 - `responseSchema` (Firebase's `Schema` class) and `responseJsonSchema` are mutually exclusive. Use `responseJsonSchema`.
-- A generated class works too: `Report.schema.toFirebaseAiResponseJsonSchema()`, then `Report.schema.safeParse(decoded)`.
+- To receive a typed `Report`, use the [model schema](../SKILL.md#choosing-a-model-schema) as `reportSchema` for both export and parsing, and change the return type to `Future<Report>`.
 - **Function calling** through `firebase_ai`'s `FunctionDeclaration` takes Firebase `Schema` objects, not a raw map, and `ack_firebase_ai` doesn't convert to them. If the user needs tools, say so and choose with them. One option is a small `FunctionDeclaration` subclass whose `toJson()` emits `'parametersJsonSchema': schema.toJsonSchema()` (an app-side workaround, not an Ack API). Gate `functionCall.args` with `safeParse` either way.
 
 ## Testing without a network
