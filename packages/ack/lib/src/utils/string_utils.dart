@@ -71,26 +71,18 @@ String? findClosestStringMatch(
   return null; // No sufficiently close match found
 }
 
-/// Builds a "Did you mean...?" suggestion string.
-///
-/// Uses [findClosestStringMatch] to find a similar value, then formats
-/// it as a suggestion with a leading space for appending to error messages.
-///
-/// Returns an empty string if no close match is found, or if the closest
-/// match is identical to the input value.
-///
-/// Example:
-/// ```dart
-/// final suggestion = buildDidYouMeanSuggestion('actve', ['active', 'inactive']);
-/// // Returns: ' Did you mean "active"?'
-/// ```
-String buildDidYouMeanSuggestion(String value, List<String> allowedValues) {
+/// Keep the human-readable suffix and the structured match in sync.
+({String? closest, String suffix}) stringMatchSuggestion(
+  String value,
+  List<String> allowedValues,
+) {
   final closest = findClosestStringMatch(value, allowedValues);
-  if (closest != null && closest != value) {
-    return ' Did you mean "$closest"?';
-  }
-
-  return '';
+  return (
+    closest: closest,
+    suffix: closest != null && closest != value
+        ? ' Did you mean "$closest"?'
+        : '',
+  );
 }
 
 double _calculateStringSimilarity(String a, String b) {

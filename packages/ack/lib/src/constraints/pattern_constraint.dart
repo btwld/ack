@@ -109,10 +109,6 @@ final class PatternConstraint extends Constraint<String>
     allowedValues: values,
     constraintKey: 'string_enum',
     description: 'Must be one of: ${values.join(", ")}.',
-    customMessageBuilder: (v) {
-      final suggestion = buildDidYouMeanSuggestion(v, values);
-      return 'Value is not one of the allowed values: ${values.map((e) => '"$e"').join(', ')}.$suggestion';
-    },
   );
 
   static PatternConstraint startsWith(String prefix) => PatternConstraint(
@@ -177,42 +173,40 @@ final class PatternConstraint extends Constraint<String>
   };
 
   @override
-  String buildMessage(String value) {
-    final nonNullValue = value;
-    if (customMessageBuilder != null) {
-      return customMessageBuilder!(nonNullValue);
-    }
-    // Default messages
-    return switch (type) {
-      PatternType.regex =>
-        'Value does not match required pattern${example != null ? " (e.g., $example)" : ""}.',
-      PatternType.enumString => () {
-        final suggestion = buildDidYouMeanSuggestion(
-          nonNullValue,
-          allowedValues!,
-        );
-        return 'Value is not one of the allowed values: ${allowedValues!.map((e) => '"$e"').join(', ')}.$suggestion';
-      }(),
-      PatternType.format =>
-        'Value is not a valid ${constraintKey.replaceFirst("string_format_", "")}${example != null ? " (e.g., $example)" : ""}.',
-    };
+  ConstraintError? validate(String value) {
+    if (type != PatternType.enumString) return super.validate(value);
+    return isValid(value) ? null : _enumError(value);
+  }
+
+  // A miss can require a distance calculation for every label. Share the
+  // result between the displayed hint and the machine-readable context.
+  ConstraintError _enumError(String value) {
+    final message = customMessageBuilder?.call(value);
+    final values = allowedValues!;
+    final suggestion = stringMatchSuggestion(value, values);
+    return ConstraintError(
+      constraint: this,
+      message:
+          message ??
+          'Value is not one of the allowed values: ${values.map((e) => '"$e"').join(', ')}.${suggestion.suffix}',
+      context: {
+        ...super.buildContext(value),
+        'allowedValues': values,
+        'closestMatchSuggestion': ?suggestion.closest,
+      },
+    );
   }
 
   @override
-  Map<String, Object?> buildContext(String value) {
-    final baseContext = super.buildContext(value);
-    if (type == PatternType.enumString && allowedValues != null) {
-      final closestMatch = findClosestStringMatch(value, allowedValues!);
-
-      return {
-        ...baseContext,
-        'allowedValues': allowedValues,
-        'closestMatchSuggestion': ?closestMatch,
+  String buildMessage(String value) =>
+      customMessageBuilder?.call(value) ??
+      switch (type) {
+        PatternType.regex =>
+          'Value does not match required pattern${example != null ? " (e.g., $example)" : ""}.',
+        PatternType.enumString => _enumError(value).message,
+        PatternType.format =>
+          'Value is not a valid ${constraintKey.replaceFirst("string_format_", "")}${example != null ? " (e.g., $example)" : ""}.',
       };
-    }
-
-    return baseContext;
-  }
 
   @override
   Map<String, Object?> toJsonSchema() => switch (type) {
