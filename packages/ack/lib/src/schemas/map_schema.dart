@@ -86,12 +86,12 @@ final class MapSchema<ValueBoundary extends Object, ValueRuntime extends Object>
       final r = parse
           ? valueSchema.parseWithContext(item, itemCtx)
           : valueSchema.validateRuntimeWithContext(item, itemCtx);
-      r.match(
-        onOk: (v) {
-          typed[key] = v;
-        },
-        onFail: errors.add,
-      );
+      switch (r) {
+        case Ok(:final value):
+          typed[key] = value;
+        case Fail(:final error):
+          errors.add(error);
+      }
     }
 
     if (errors.isNotEmpty) {

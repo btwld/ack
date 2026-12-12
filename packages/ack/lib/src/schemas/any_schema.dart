@@ -19,6 +19,16 @@ final class AnySchema extends AckSchema<Object, Object>
   @override
   @protected
   SchemaResult<Object> parseWithContext(Object? value, SchemaContext context) {
+    // Rules observe the caller's value before it is copied. Without rules,
+    // validation and the detached snapshot need only one traversal.
+    if (value != null && !_hasRules) {
+      return _checkJsonCollections(
+        value,
+        context,
+        copy: true,
+        invalidMessage: _invalidJson,
+      );
+    }
     final result = validateRuntimeWithContext(value, context);
     if (result.isFail) return result;
     final validated = result.getOrNull();
@@ -33,6 +43,9 @@ final class AnySchema extends AckSchema<Object, Object>
     }
   }
 
+  static const _invalidJson =
+      'Expected a JSON-safe value composed of finite numbers, strings, booleans, lists, and string-keyed maps.';
+
   @override
   @protected
   SchemaResult<Object> validateRuntimeWithContext(
@@ -45,7 +58,7 @@ final class AnySchema extends AckSchema<Object, Object>
       value!,
       context,
       copy: false,
-      invalidMessage: 'Expected a JSON-safe value composed of finite numbers, strings, booleans, lists, and string-keyed maps.',
+      invalidMessage: _invalidJson,
     );
     if (checked.isFail) return checked;
 

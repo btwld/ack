@@ -160,13 +160,12 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
       value,
       context,
     );
-    if (outputResult.isFail) {
-      return SchemaResult.fail(outputResult.getError());
-    }
+    if (outputResult.isFail) return outputResult;
 
     final validated = outputResult.getOrNull()!;
-
-    return applyConstraintsAndRefinements(validated, context);
+    return _hasRules
+        ? applyConstraintsAndRefinements(validated, context)
+        : outputResult;
   }
 
   @override

@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'common_types.dart';
 import 'constraints/pattern_constraint.dart';
 import 'constraints/string_literal_constraint.dart';
@@ -127,9 +129,9 @@ final class Ack {
   /// Creates a string schema that only accepts one of the given [values].
   static StringSchema enumString(List<String> values) {
     _requireNonEmpty(values, 'values');
-    _requireUniqueBy(values, 'values', (value) => value);
+    final labels = _requireUniqueBy(values, 'values', (value) => value);
     return string().withConstraint(
-      PatternConstraint.enumString(List.unmodifiable(values)),
+      PatternConstraint.enumString(_EnumLabels(labels)),
     );
   }
 
@@ -349,13 +351,25 @@ List<T> _requireNonEmpty<T>(List<T> values, String name) {
   return values;
 }
 
-List<T> _requireUniqueBy<T, K>(
+Set<K> _requireUniqueBy<T, K>(
   List<T> values,
   String name,
   K Function(T) keyOf,
 ) {
-  if (values.map(keyOf).toSet().length != values.length) {
+  final keys = {for (final value in values) keyOf(value)};
+  if (keys.length != values.length) {
     throw ArgumentError.value(values, name, 'Must be unique.');
   }
-  return values;
+  return keys;
+}
+
+// Keep the declaration order for export and suggestions. Reuse the index
+// built for duplicate detection when validating a string.
+final class _EnumLabels extends UnmodifiableListView<String> {
+  _EnumLabels(this._index) : super(_index.toList(growable: false));
+
+  final Set<String> _index;
+
+  @override
+  bool contains(Object? element) => _index.contains(element);
 }

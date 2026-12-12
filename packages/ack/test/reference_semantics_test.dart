@@ -41,6 +41,22 @@ void main() {
       expect(() => Ack.enumString(['same', 'same']), throwsArgumentError);
     });
 
+    test('string enum lookup keeps declaration order and suggestions', () {
+      final values = ['orange', 'banana', 'apple'];
+      final schema = Ack.enumString(values);
+      values
+        ..clear()
+        ..add('kiwi');
+
+      expect(schema.safeParse('apple').isOk, isTrue);
+      expect(schema.safeEncode('kiwi').isFail, isTrue);
+      final labels = schema.toJsonSchema()['enum']! as List;
+      expect(labels, ['orange', 'banana', 'apple']);
+      final error = schema.safeParse('bananb').getError();
+      expect(error.message, contains('Did you mean "banana"?'));
+      expect(schema.safeParse('APPLE').isFail, isTrue);
+    });
+
     test('rejects invalid JSON Schema constraint arguments', () {
       expect(() => Ack.string().minLength(-1), throwsArgumentError);
       expect(() => Ack.string().maxLength(-1), throwsArgumentError);

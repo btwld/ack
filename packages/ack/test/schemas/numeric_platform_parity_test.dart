@@ -5,6 +5,17 @@ final _usesJavaScriptNumberRepresentation = <num>[1e20].single is int;
 
 void main() {
   group('numeric schema platform parity', () {
+    test(
+      'normalizes signed safe boundaries and exactly representable neighbors',
+      () {
+        const limit = 9007199254740991;
+        for (final value in [-limit - 1, -limit, -1, 0, 1, limit, limit + 1]) {
+          expect(Ack.double().parse(value), value.toDouble());
+          expect(Ack.integer().parse(value.toDouble()), value);
+        }
+      },
+    );
+
     test('multipleOf uses exact decimal arithmetic across platforms', () {
       final schema = Ack.number().multipleOf(10);
       final imported = Ack.fromJsonSchema(schema.toJsonSchema());
@@ -140,7 +151,12 @@ void main() {
         const nonRepresentableAsDouble = maxSafeInteger + 2;
 
         expect(Ack.integer().safeParse(1e20).isFail, isTrue);
+        expect(Ack.integer().safeParse(-1e20).isFail, isTrue);
         expect(Ack.double().safeParse(nonRepresentableAsDouble).isFail, isTrue);
+        expect(
+          Ack.double().safeParse(-nonRepresentableAsDouble).isFail,
+          isTrue,
+        );
       },
       skip: _usesJavaScriptNumberRepresentation
           ? 'JavaScript has already represented these values as doubles.'

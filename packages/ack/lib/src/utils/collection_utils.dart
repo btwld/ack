@@ -211,6 +211,7 @@ final class _CollectionWalker {
       items?.add(result);
     }
     if (items == null) return value;
+    if (jsonOnly) return UnmodifiableListView(items);
     if (defaultTypes) {
       // Runtime instance schemas can require the collection's element type.
       // Structural list schemas recover their item type during validation.
@@ -271,7 +272,13 @@ final class _CollectionWalker {
       : List<E>.unmodifiable(items);
 
   Object _walkMap(Map<Object?, Object?> value, int depth) {
-    final entries = copy ? <Object?, Object?>{} : null;
+    // Only the walker can access these buffers. The JSON snapshot can
+    // expose read-only views without making another copy of every entry.
+    final Map<Object?, Object?>? entries = !copy
+        ? null
+        : jsonOnly
+        ? <String, Object?>{}
+        : <Object?, Object?>{};
     var stringKeys = true;
     for (final MapEntry(:key, :value) in value.entries) {
       if (key is! String) {
@@ -285,6 +292,9 @@ final class _CollectionWalker {
       entries?[key] = result;
     }
     if (entries == null) return value;
+    if (jsonOnly) {
+      return UnmodifiableMapView(entries as Map<String, Object?>);
+    }
     if (defaultTypes) {
       if (entries.isEmpty) return const <Never, Never>{};
       if (value is Map<String, Object?>) {

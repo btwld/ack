@@ -54,5 +54,7 @@ String _diagnosticString(Object value) {
 }
 
 /// Escapes a single RFC 6901 JSON Pointer reference token.
-String escapeJsonPointerToken(String token) =>
-    token.replaceAll('~', '~0').replaceAll('/', '~1');
+String escapeJsonPointerToken(String token) {
+  if (!token.contains('~') && !token.contains('/')) return token;
+  return token.replaceAll('~', '~0').replaceAll('/', '~1');
+}

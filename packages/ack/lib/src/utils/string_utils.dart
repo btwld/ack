@@ -108,23 +108,19 @@ int _levenshteinDistance(String s1, String s2) {
   if (s1.isEmpty) return s2.length;
   if (s2.isEmpty) return s1.length;
 
-  final List<int> v0 = List.filled(s2.length + 1, 0, growable: false);
-  final List<int> v1 = List.filled(s2.length + 1, 0, growable: false);
-
-  for (int i = 0; i <= s2.length; i++) {
-    v0[i] = i;
-  }
-
-  for (int i = 0; i < s1.length; i++) {
-    v1[0] = i + 1;
-    for (int j = 0; j < s2.length; j++) {
-      final int cost = (s1[i] == s2[j]) ? 0 : 1;
-      v1[j + 1] = min(v1[j] + 1, min(v0[j + 1] + 1, v0[j] + cost));
-    }
-    for (int j = 0; j <= s2.length; j++) {
-      v0[j] = v1[j];
+  // Reuse one row. Only the previous diagonal must survive each update.
+  final row = List.generate(s2.length + 1, (i) => i, growable: false);
+  for (var i = 0; i < s1.length; i++) {
+    var diagonal = row[0];
+    row[0] = i + 1;
+    final left = s1.codeUnitAt(i);
+    for (var j = 0; j < s2.length; j++) {
+      final above = row[j + 1];
+      final cost = left == s2.codeUnitAt(j) ? 0 : 1;
+      row[j + 1] = min(min(row[j], above) + 1, diagonal + cost);
+      diagonal = above;
     }
   }
 
-  return v1[s2.length];
+  return row.last;
 }

@@ -37,6 +37,12 @@ void main() {
   });
 
   group('findClosestStringMatch', () {
+    test('preserves edit distance ties and UTF-16 comparisons', () {
+      expect(findClosestStringMatch('boat', ['boatx', 'boat']), 'boat');
+      expect(findClosestStringMatch('boat', ['coat', 'goat']), 'coat');
+      expect(findClosestStringMatch('a😀b', ['a😄b', 'a😄z']), 'a😄b');
+    });
+
     final allowed = ['Apple', 'Banana', 'Orange', 'Grapefruit', 'Pineapple'];
 
     test('should find an exact case-insensitive match', () {

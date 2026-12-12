@@ -148,6 +148,9 @@ final class StringSchema extends AckSchema<String, String>
     required int refinementStart,
     required int refinementEnd,
   }) {
+    if (constraintStart == constraintEnd && refinementStart == refinementEnd) {
+      return SchemaResult.ok(value);
+    }
     return applyConstraintsAndRefinements(
       value,
       context,
