@@ -67,7 +67,7 @@ Future<void> main() async {
 
 The adapter returns `AckSchema.toJsonSchema()` unchanged. Native Ack schemas use the Draft-7 representation. Imported Draft 2020-12 schemas keep their resources and dialect. The adapter does not lower or filter provider-specific keywords.
 
-For how each Ack type and constraint maps to JSON Schema, see [JSON Schema Integration](https://concepta.dev/documentation/ack/guides/json-schema-integration#how-constraints-map-to-json-schema). These two cases need a note:
+For how each Ack type and constraint maps to JSON Schema, see [JSON Schema Integration](https://docs.page/btwld/ack/guides/json-schema-integration#how-constraints-map-to-json-schema). These two cases need a note:
 
 | Ack schema | JSON Schema output |
 | --- | --- |
@@ -99,6 +99,6 @@ The generated map contains `anyOf` branches with exact `type` literals. It does 
 
 ## Learn more
 
-- [Ecosystem Integrations](https://concepta.dev/documentation/ack/guides/ecosystem-integrations)
-- [JSON Schema Integration](https://concepta.dev/documentation/ack/guides/json-schema-integration)
+- [Ecosystem Integrations](https://docs.page/btwld/ack/guides/ecosystem-integrations)
+- [JSON Schema Integration](https://docs.page/btwld/ack/guides/json-schema-integration)
 - Run the adapter tests: see [test/README.md](test/README.md).

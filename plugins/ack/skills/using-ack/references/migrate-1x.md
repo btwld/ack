@@ -24,7 +24,7 @@ Done when `dart pub deps` shows the agreed 2.x release, the build writes one `.g
 
 ## Rule annotations (1.x to 2.0)
 
-For the 2.0 beta namespace, use the [validation annotation table](https://concepta.dev/documentation/ack/getting-started/migration-guide#removed-1x-and-beta-annotations).
+For the 2.0 beta namespace, use the [validation annotation table](https://docs.page/btwld/ack/getting-started/migration-guide#removed-1x-and-beta-annotations).
 
 | Old | New |
 |---|---|

@@ -135,7 +135,7 @@ are wrapped by Ack in `allOf`. Schema maps round-trip exactly; JSON object key
 order may change when `mcp_dart` serializes them.
 
 Tests pin the supported keyword set: the core type, object, array, string and numeric keywords, `anyOf`/`oneOf`/`allOf`, `$ref`, `definitions`, annotations and `x-*`. New emitted keywords require revisiting this dialect assumption.
-For the keyword mapping, see [JSON Schema Integration](https://concepta.dev/documentation/ack/guides/json-schema-integration).
+For the keyword mapping, see [JSON Schema Integration](https://docs.page/btwld/ack/guides/json-schema-integration).
 
 ## Supported versions
 
@@ -173,5 +173,5 @@ MCP's structural validator. `validate` accepts `{}` or omitted arguments.
 
 ## Learn more
 
-- [Ecosystem Integrations](https://concepta.dev/documentation/ack/guides/ecosystem-integrations)
-- [JSON Schema Integration](https://concepta.dev/documentation/ack/guides/json-schema-integration)
+- [Ecosystem Integrations](https://docs.page/btwld/ack/guides/ecosystem-integrations)
+- [JSON Schema Integration](https://docs.page/btwld/ack/guides/json-schema-integration)
