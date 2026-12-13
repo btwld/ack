@@ -62,7 +62,7 @@ final exported = schema.toJsonSchemaBuilder();
 
 Imports use the Ack Draft 2020-12 and Draft-07 importer. Supply cross-document references through `documents: <Uri, jsb.Schema>{...}` and an optional `baseUri`. The importer makes no network requests. It rejects unsupported features with `JsonSchemaImportException`, and the diagnostics identify the keyword and location. Pass `unicodeNormalizer: nfkc` from `package:unorm_dart` to normalize international hostname labels in format assertions. Pass `assertFormats: true` to assert built-in string and numeric formats.
 
-For the supported keywords and the reference and diagnostic behavior, see the [JSON Schema Integration guide](https://concepta.dev/documentation/ack/guides/json-schema-integration).
+For the supported keywords and the reference and diagnostic behavior, see the [JSON Schema Integration guide](https://docs.page/btwld/ack/guides/json-schema-integration).
 
 ## Schema mapping
 
@@ -106,7 +106,7 @@ Defaults, const values, extension keywords, transformed-schema metadata, composi
 - Conversion succeeds and omits custom refinements from the generated JSON Schema. Validate data with the original Ack schema when those rules matter.
 - A downstream validator can ignore a JSON Schema keyword. Validate with Ack after parsing.
 - Native Ack schemas export as Draft-7. Imported Draft 2020-12 resources are preserved by default. To lower an imported schema to Draft-07 `definitions`, call `schema.toJsonSchemaBuilderDraft7()`.
-- `Ack.date()` uses the local value from `DateTime(year, month, day)`. On a day with a time zone transition, that value can be later than midnight. See [Codecs](https://concepta.dev/documentation/ack/core-concepts/codecs). Use `DateTime.utc(...)` with `Ack.datetime()`, which requires UTC.
+- `Ack.date()` uses the local value from `DateTime(year, month, day)`. On a day with a time zone transition, that value can be later than midnight. See [Codecs](https://docs.page/btwld/ack/core-concepts/codecs). Use `DateTime.utc(...)` with `Ack.datetime()`, which requires UTC.
 
 ```dart compile=builder-data
 final schema = Ack.string().refine((s) => s.startsWith('ACK_'));
@@ -121,6 +121,6 @@ final jsonSchema = schema.toJsonSchemaBuilder(); // Includes format: date.
 
 ## Learn more
 
-- [Ecosystem Integrations](https://concepta.dev/documentation/ack/guides/ecosystem-integrations)
+- [Ecosystem Integrations](https://docs.page/btwld/ack/guides/ecosystem-integrations)
 - [Contributing](https://github.com/btwld/ack/blob/main/CONTRIBUTING.md)
 - Part of the [Ack](https://github.com/btwld/ack) monorepo. See [LICENSE](LICENSE).

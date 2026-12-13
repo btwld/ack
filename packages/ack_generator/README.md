@@ -143,6 +143,6 @@ becomes schema data.
 
 ## Learn more
 
-- [Model Code Generation](https://concepta.dev/documentation/ack/core-concepts/typesafe-schemas): both directions, field inference, sealed unions, custom schema resolution, and build configuration.
-- [JSON Schema Integration](https://concepta.dev/documentation/ack/guides/json-schema-integration): generating models from `.schema.json` files.
-- [Migration guide](https://concepta.dev/documentation/ack/getting-started/migration-guide)
+- [Model Code Generation](https://docs.page/btwld/ack/core-concepts/typesafe-schemas): both directions, field inference, sealed unions, custom schema resolution, and build configuration.
+- [JSON Schema Integration](https://docs.page/btwld/ack/guides/json-schema-integration): generating models from `.schema.json` files.
+- [Migration guide](https://docs.page/btwld/ack/getting-started/migration-guide)

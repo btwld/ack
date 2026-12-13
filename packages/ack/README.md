@@ -2,7 +2,7 @@
 
 [![pub package](https://img.shields.io/pub/v/ack.svg)](https://pub.dev/packages/ack)
 [![CI](https://github.com/btwld/ack/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/btwld/ack/actions/workflows/ci.yml?query=branch%3Amain)
-[![Documentation](https://img.shields.io/badge/docs-documentation-blue)](https://concepta.dev/ack)
+[![Documentation](https://img.shields.io/badge/docs-documentation-blue)](https://docs.page/btwld/ack)
 
 Ack is a schema validation library for Dart and Flutter. Ack is short for "acknowledge".
 
@@ -38,12 +38,12 @@ if (result.isOk) {
 
 ## Learn more
 
-- [Quickstart](https://concepta.dev/documentation/ack/getting-started/quickstart-tutorial)
-- [Model code generation](https://concepta.dev/documentation/ack/core-concepts/typesafe-schemas)
-- [JSON Schema import and export](https://concepta.dev/documentation/ack/guides/json-schema-integration)
-- [Migration guide](https://concepta.dev/documentation/ack/getting-started/migration-guide)
-- [Full documentation](https://concepta.dev/ack)
-- [AI agent index (llms.txt)](https://concepta.dev/documentation/ack/reference/llms-txt)
+- [Quickstart](https://docs.page/btwld/ack/getting-started/quickstart-tutorial)
+- [Model code generation](https://docs.page/btwld/ack/core-concepts/typesafe-schemas)
+- [JSON Schema import and export](https://docs.page/btwld/ack/guides/json-schema-integration)
+- [Migration guide](https://docs.page/btwld/ack/getting-started/migration-guide)
+- [Full documentation](https://docs.page/btwld/ack)
+- [AI agent index (llms.txt)](https://docs.page/btwld/ack/llms.txt)
 
 ## Related Packages
 
