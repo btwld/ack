@@ -60,11 +60,12 @@ final class ListSchema<ItemBoundary extends Object, ItemRuntime extends Object>
     final errors = <SchemaError>[];
     for (var i = 0; i < value.length; i++) {
       final item = value[i];
+      final index = '$i';
       final itemCtx = context.createChild(
-        name: '$i',
+        name: index,
         schema: itemSchema,
         value: item,
-        pathSegment: '$i',
+        pathSegment: index,
       );
       final r = parse
           ? itemSchema.parseWithContext(item, itemCtx)
@@ -124,11 +125,12 @@ final class ListSchema<ItemBoundary extends Object, ItemRuntime extends Object>
     final errors = <SchemaError>[];
     for (var i = 0; i < items.length; i++) {
       final item = items[i]!;
+      final index = '$i';
       final itemCtx = context.createChild(
-        name: '$i',
+        name: index,
         schema: itemSchema,
         value: item,
-        pathSegment: '$i',
+        pathSegment: index,
         operation: SchemaOperation.encode,
       );
       try {

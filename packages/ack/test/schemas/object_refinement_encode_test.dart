@@ -142,6 +142,61 @@ void main() {
     expect(calls, 1);
   });
 
+  test('a codec keeps its original map unless validation changes a field', () {
+    final shape = Ack.object({'name': Ack.string().trim()});
+    for (final output in [shape, shape.refine((m) => m['name'] == 'Ada')]) {
+      final source = <String, Object?>{'name': 'Ada'};
+      final codec = Ack.string().codec<JsonMap>(
+        decode: (_) => source,
+        encode: (m) => m['name'] as String,
+        output: output,
+      );
+
+      expect(codec.parse('record'), same(source));
+      source['name'] = ' Ada ';
+      final normalized = codec.parse('record')!;
+      expect(normalized, {'name': 'Ada'});
+      expect(normalized.clear, throwsUnsupportedError);
+      expect(source['name'], ' Ada ');
+    }
+  });
+
+  test('a parent check sees the child runtime values and extras', () {
+    var checks = 0;
+    var encodes = 0;
+    final count = Ack.string().codec<int>(
+      decode: int.parse,
+      encode: (n) {
+        encodes++;
+        return n.toString();
+      },
+    );
+    final child = Ack.object({
+      'count': count,
+      'note': Ack.string().nullable(),
+      'label': Ack.string().optional(),
+    }, additionalProperties: true);
+    final plain = Ack.object({'child': child});
+    final checked = plain.refine((map) {
+      checks++;
+      final row = map['child'] as JsonMap;
+      expect(row.keys, ['count', 'note', 'extra']);
+      expect(row.clear, throwsUnsupportedError);
+      return row['count'] == 2 && row['extra'] == true;
+    });
+    for (final schema in [plain, checked]) {
+      final encoded = schema.encode({
+        'child': {'extra': true, 'label': null, 'count': 2, 'note': null},
+      })!;
+      final row = encoded['child'] as JsonMap;
+      expect(row, {'count': '2', 'note': null, 'extra': true});
+      expect(row.keys, ['count', 'note', 'extra']);
+      expect(row.clear, throwsUnsupportedError);
+    }
+    expect(encodes, 2);
+    expect(checks, 1);
+  });
+
   test('lazy collection rules receive defaults and skip invalid rows', () {
     final row = Ack.object({'count': Ack.integer().withDefault(1)});
     var checks = 0;

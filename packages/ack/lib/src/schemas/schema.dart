@@ -9,6 +9,7 @@ import '../constraints/comparison_constraint.dart';
 import '../constraints/constraint.dart';
 import '../constraints/list_unique_items_constraint.dart';
 import '../constraints/number_finite_constraint.dart';
+import '../constraints/number_safe_integer_constraint.dart';
 import '../constraints/pattern_constraint.dart';
 import '../constraints/string_ip_constraint.dart';
 import '../constraints/validators.dart';
@@ -88,6 +89,8 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   final String? description;
   final List<Constraint<Runtime>> _constraints;
   final List<Refinement<Runtime>> _refinements;
+
+  bool get _hasRules => _constraints.isNotEmpty || _refinements.isNotEmpty;
 
   /// An unmodifiable view of the constraints for this schema.
   List<Constraint<Runtime>> get constraints => List.unmodifiable(_constraints);
@@ -214,12 +217,15 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
     Iterable<Constraint<Runtime>>? constraints,
     Iterable<Refinement<Runtime>>? refinements,
   }) {
-    final constraintViolations = <ConstraintError>[];
+    if (constraints == null && refinements == null && !_hasRules) {
+      return SchemaResult.ok(value);
+    }
+    List<ConstraintError>? constraintViolations;
     for (final constraint in constraints ?? _constraints) {
       if (constraint is! Validator<Runtime>) continue;
       try {
         final violation = constraint.validate(value);
-        if (violation != null) constraintViolations.add(violation);
+        if (violation != null) (constraintViolations ??= []).add(violation);
       } catch (error, stackTrace) {
         return _failFromThrown(
           'Constraint "${constraint.constraintKey}" failed.',
@@ -229,7 +235,7 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
         );
       }
     }
-    if (constraintViolations.isNotEmpty) {
+    if (constraintViolations != null) {
       return SchemaResult.fail(
         SchemaConstraintsError(
           constraints: constraintViolations,
@@ -730,6 +736,10 @@ SchemaResult<Object> _checkJsonCollections(
   required bool copy,
   required String invalidMessage,
 }) {
+  // Scalar JSON values cannot contain a cycle or increase collection depth.
+  if (value is String || value is bool || (value is num && value.isFinite)) {
+    return SchemaResult.ok(value);
+  }
   try {
     final result = walkJsonCollections(
       value,

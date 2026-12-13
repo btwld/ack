@@ -1,4 +1,5 @@
 import 'package:ack/ack.dart';
+import 'package:ack/src/constraints/pattern_constraint.dart';
 import 'package:ack/src/schemas/schema.dart' show AnyAckSchema;
 import 'package:test/test.dart';
 
@@ -40,6 +41,52 @@ void main() {
       expect(() => Ack.enumString([]), throwsArgumentError);
       expect(() => Ack.enumString(['same', 'same']), throwsArgumentError);
     });
+
+    test('string enum lookup keeps declaration order and suggestions', () {
+      final values = ['orange', 'banana', 'apple'];
+      final schema = Ack.enumString(values);
+      values
+        ..clear()
+        ..add('kiwi');
+
+      expect(schema.safeParse('apple').isOk, isTrue);
+      expect(schema.safeEncode('kiwi').isFail, isTrue);
+      final labels = schema.toJsonSchema()['enum']! as List;
+      expect(labels, ['orange', 'banana', 'apple']);
+      final error =
+          schema.safeParse('bananb').getError() as SchemaConstraintsError;
+      final violation = error.constraints.single;
+      expect(violation.message, endsWith('Did you mean "banana"?'));
+      expect(violation.context?['closestMatchSuggestion'], 'banana');
+      expect(violation.context?['allowedValues'], labels);
+      expect(schema.safeParse('APPLE').isFail, isTrue);
+    });
+
+    test(
+      'custom enum messages keep match details and run once per failure',
+      () {
+        var calls = 0;
+        final rule = PatternConstraint(
+          constraintKey: 'label',
+          description: 'Select a label',
+          type: PatternType.enumString,
+          allowedValues: const ['active', 'pending'],
+          customMessageBuilder: (value) {
+            calls++;
+            return 'Unknown label "$value"';
+          },
+        );
+        expect(rule.validate('active'), isNull);
+        expect(calls, 0);
+        final violation = rule.validate('actve')!;
+        expect(violation.message, 'Unknown label "actve"');
+        expect(violation.context?['closestMatchSuggestion'], 'active');
+        expect(calls, 1);
+        final unknown = rule.validate('zzzz')!;
+        expect(unknown.context, isNot(contains('closestMatchSuggestion')));
+        expect(calls, 2);
+      },
+    );
 
     test('rejects invalid JSON Schema constraint arguments', () {
       expect(() => Ack.string().minLength(-1), throwsArgumentError);

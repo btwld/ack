@@ -1,5 +1,11 @@
 part of 'schema.dart';
 
+// The conversion is exact within the safe range. Outside it, numeric
+// equality alone can hide rounding or saturation at native integer limits.
+bool _losesPrecision(int integer, double floating) =>
+    (integer < -maxSafeInteger || integer > maxSafeInteger) &&
+    BigInt.from(integer) != BigInt.from(floating);
+
 /// Base schema for numeric types (integer, double, num).
 @immutable
 sealed class NumSchema<T extends num> extends AckSchema<T, T> {
@@ -67,7 +73,11 @@ final class IntegerSchema extends NumSchema<int>
     final nullResult = handleNullInput(value, context);
     if (nullResult != null) return nullResult;
 
-    if (value is! num || !value.isFinite || value.remainder(1) != 0) {
+    // On the web -0.0 can be an int. Normalize it before running rules.
+    if (value is int) {
+      return applyConstraintsAndRefinements(value == 0 ? 0 : value, context);
+    }
+    if (value is! double || !value.isFinite || value.remainder(1) != 0) {
       return SchemaResult.fail(
         _buildTypeMismatch(
           expectedType: schemaType,
@@ -77,17 +87,8 @@ final class IntegerSchema extends NumSchema<int>
       );
     }
 
-    // JavaScript preserves the sign bit on negative zero even when Dart treats
-    // the value as an `int`. Normalize it explicitly before constraints and
-    // refinements observe the value.
-    if (value == 0) return applyConstraintsAndRefinements(0, context);
-    if (value is int) return applyConstraintsAndRefinements(value, context);
-
     final normalized = value.toInt();
-    // Native double-to-int conversion saturates outside the platform int
-    // range. Compare mathematical integer values through BigInt because num
-    // equality itself rounds at boundaries such as 2^63.
-    if (BigInt.from(normalized) != BigInt.from(value)) {
+    if (_losesPrecision(normalized, value)) {
       return SchemaResult.fail(
         SchemaValidationError(
           message: 'Number cannot be represented as a Dart int without loss.',
@@ -170,7 +171,7 @@ final class DoubleSchema extends NumSchema<double>
     final normalized = value.toDouble();
     if (normalized.isFinite &&
         value is int &&
-        BigInt.from(normalized) != BigInt.from(value)) {
+        _losesPrecision(value, normalized)) {
       return SchemaResult.fail(
         SchemaValidationError(
           message:

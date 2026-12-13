@@ -15,7 +15,7 @@ final class _JsonSchemaPointer {
 
   final _JsonSchemaPointer? parent;
   final String token;
-  final _children = <String, _JsonSchemaPointer>{};
+  late final _children = <String, _JsonSchemaPointer>{};
 
   _JsonSchemaPointer child(String suffix) {
     var location = this;
@@ -61,23 +61,25 @@ final class _ImportedNode {
   bool formatAnnotationVocabulary = true;
   bool formatAssertion = false;
   _UnicodeNormalizer? unicodeNormalizer;
-  final keywords = <String, Object?>{};
-  final children = <String, _ImportedNode>{};
-  final maps = <String, Map<String, _ImportedNode>>{};
-  final lists = <String, List<_ImportedNode>>{};
+  // Imported bundles are indexed in full, but only reachable schemas are
+  // compiled. Unused definitions need no per-keyword maps.
+  late final keywords = <String, Object?>{};
+  late final children = <String, _ImportedNode>{};
+  late final maps = <String, Map<String, _ImportedNode>>{};
+  late final lists = <String, List<_ImportedNode>>{};
   _ImportedNode? reference;
   _ImportedNode? dynamicReference;
   String? dynamicReferenceName;
   String? dynamicAnchorName;
   late _ImportedNode resourceRoot;
-  final dynamicAnchors = <String, _ImportedNode>{};
+  late final dynamicAnchors = <String, _ImportedNode>{};
 
   // Typed fields for validation, avoiding per-value map lookups.
   bool get isFalse => identical(source, false);
   List<Object?>? types;
   bool hasConst = false;
   Object? constValue;
-  List<Object?>? enumValues;
+  Set<Object?>? enumValues;
   num? minimum;
   num? maximum;
   num? exclusiveMinimum;
@@ -720,7 +722,7 @@ final class _JsonSchemaCompiler {
         final values = value is List ? value : [value];
         if (values.isEmpty ||
             values.any((v) => !types.contains(v)) ||
-            values.toSet().length != values.length) {
+            (values.length > 1 && values.toSet().length != values.length)) {
           _fail(
             node,
             key,
@@ -760,9 +762,10 @@ final class _JsonSchemaCompiler {
           equals: deepEquals,
           hashCode: deepHashCode,
         )..addAll(value);
-        node.keywords[key] = node.enumValues = List<Object?>.unmodifiable(
-          unique,
-        );
+        // Reuse the deep-equality index for validation. Keep the ordered
+        // list for Draft-7 export.
+        node.enumValues = unique;
+        node.keywords[key] = List<Object?>.unmodifiable(unique);
       } else if (key == 'const') {
         node.keywords[key] = node.constValue = value;
         node.hasConst = true;

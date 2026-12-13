@@ -21,12 +21,13 @@ final class ImportedJsonSchema extends AckSchema<Object, Object>
     final base = baseUri ?? Uri.parse('ack-import:///root.json');
     final root = compiler.addDocument(document, base);
     final externalRoots = <_ImportedNode>[];
+    late final seenRoots = HashSet<_ImportedNode>.identity();
     for (final entry in documents.entries) {
       final node = compiler.addDocument(
         entry.value,
         base.resolveUri(entry.key),
       );
-      if (!identical(node, root) && !externalRoots.contains(node)) {
+      if (!identical(node, root) && seenRoots.add(node)) {
         externalRoots.add(node);
       }
     }
@@ -116,19 +117,11 @@ final class ImportedJsonSchema extends AckSchema<Object, Object>
     bool includeFluentNullability = true,
     void Function(Map<String, Object?>)? onSchema,
   }) {
-    Object? copyJson(Object? value) => switch (value) {
-      final Map<String, Object?> map => map.map(
-        (key, value) => MapEntry(key, copyJson(value)),
-      ),
-      final List list => list.map(copyJson).toList(),
-      _ => value,
-    };
-
-    final dialectResources = <Uri, _ImportedNode>{
+    late final dialectResources = <Uri, _ImportedNode>{
       for (final node in _indexedNodes)
         if (identical(node, node.resourceRoot)) node.baseUri: node,
       for (final node in _indexedNodes)
-        if (node.pointer == '#') node.documentUri: node,
+        if (node._location.parent == null) node.documentUri: node,
     };
     final customAssertionDialects =
         <Uri, ({Uri id, Map<String, Object?> vocabulary})>{};
@@ -162,54 +155,77 @@ final class ImportedJsonSchema extends AckSchema<Object, Object>
       }).id;
     }
 
+    final aliases = <Uri, Uri>{
+      if (_root.documentUri != _root.baseUri) _root.documentUri: _root.baseUri,
+      for (final node in _externalRoots)
+        if (node.documentUri != node.baseUri) node.documentUri: node.baseUri,
+    };
+    const referenceKeywords = [r'$ref', r'$dynamicRef', r'$schema'];
+    void rewriteAliases(Map<String, Object?> exported, Uri base) {
+      for (final keyword in referenceKeywords) {
+        final value = exported[keyword];
+        if (value is! String) continue;
+        final Uri resolved;
+        try {
+          resolved = base.resolve(value);
+        } on FormatException {
+          // Unreachable malformed references stay unchanged.
+          continue;
+        }
+        // Preserve the encoded fragment when replacing the retrieval URI.
+        if (aliases[resolved.removeFragment()] case final canonical?) {
+          exported[keyword] = canonical
+              .replace(
+                fragment: resolved.hasFragment ? resolved.fragment : null,
+              )
+              .toString();
+        }
+      }
+    }
+
+    // The importer snapshots each occurrence separately, even for a reused
+    // map. Reserve the output maps by identity so each edit reaches its own
+    // scope without walking a JSON Pointer back down from the document root.
+    final indexedCopies = HashMap<Object, Map<String, Object?>>.identity();
+    final edits = <Uri, List<_ImportedNode>>{
+      _root.documentUri: [],
+      for (final node in _externalRoots) node.documentUri: [],
+    };
+    for (final node in _indexedNodes) {
+      final source = node.source;
+      if (source is! Map<String, Object?>) continue;
+      final pending = edits[node.documentUri];
+      if (pending == null) continue; // Offline meta-schema fallback.
+      indexedCopies[source] = <String, Object?>{};
+      // Preserve compiler order for generated assertion dialect names.
+      if ((assertFormats && source.containsKey(r'$schema')) ||
+          (aliases.isNotEmpty && referenceKeywords.any(source.containsKey))) {
+        pending.add(node);
+      }
+    }
+
+    Object? copyJson(Object? value) {
+      if (value is List) return value.map(copyJson).toList();
+      if (value is! Map<String, Object?>) return value;
+      final indexed = indexedCopies[value];
+      final copy = indexed ?? <String, Object?>{};
+      for (final entry in value.entries) {
+        copy[entry.key] = copyJson(entry.value);
+      }
+      if (indexed != null) onSchema?.call(copy);
+      return copy;
+    }
+
     Map<String, Object?> resource(_ImportedNode node, {Uri? syntheticId}) {
       final source = copyJson(node.source);
-      // Edit only indexed schema locations, never annotation payloads. This
-      // includes explicitly referenced schemas in nonstandard containers.
-      for (final indexed in _indexedNodes) {
-        if (indexed.documentUri != node.documentUri || source is! Map) continue;
-        Object? exported = source;
-        for (final token in indexed.pointer.substring(1).split('/').skip(1)) {
-          final key = token.replaceAll('~1', '/').replaceAll('~0', '~');
-          exported = switch (exported) {
-            final Map map => map[key],
-            final List list => list[int.parse(key)],
-            _ => null,
-          };
-        }
-        if (exported is! Map<String, Object?>) continue;
-        onSchema?.call(exported);
-        if (identical(indexed, node) || exported.containsKey(r'$schema')) {
+      for (final indexed in edits[node.documentUri]!) {
+        final exported = indexedCopies[indexed.source]!;
+        if (assertFormats && exported.containsKey(r'$schema')) {
           if (assertionDialectFor(indexed) case final dialect?) {
             exported[r'$schema'] = dialect.toString();
           }
         }
-        // A retrieval URI is an address for the original document, not a
-        // resource that can be replaced by a $ref-only alias. Resolve it to
-        // its canonical ID while retaining the encoded fragment.
-        for (final keyword in [r'$ref', r'$dynamicRef', r'$schema']) {
-          final value = exported[keyword];
-          if (value is! String) continue;
-          final Uri resolved;
-          try {
-            resolved = indexed.baseUri.resolve(value);
-          } on FormatException {
-            // Unreachable references remain unchanged in the source; the
-            // compiler already rejects malformed references that are evaluated.
-            continue;
-          }
-          for (final resourceNode in [_root, ..._externalRoots]) {
-            if (resourceNode.documentUri != resourceNode.baseUri &&
-                resolved.removeFragment() == resourceNode.documentUri) {
-              exported[keyword] = resourceNode.baseUri
-                  .replace(
-                    fragment: resolved.hasFragment ? resolved.fragment : null,
-                  )
-                  .toString();
-              break;
-            }
-          }
-        }
+        if (aliases.isNotEmpty) rewriteAliases(exported, indexed.baseUri);
       }
       final exportedResource = <String, Object?>{
         if (source is Map<String, Object?>) ...source,
@@ -485,31 +501,32 @@ final class _ImportViolation {
 }
 
 final class _ImportEvaluation {
-  _ImportEvaluation([this.error]);
+  const _ImportEvaluation([this.error]) : _members = null;
+  _ImportEvaluation.tracked() : error = null, _members = <Object>{};
 
   final _ImportViolation? error;
-  final properties = <String>{};
-  final items = <int>{};
 
-  void include(_ImportEvaluation other) {
-    properties.addAll(other.properties);
-    items.addAll(other.items);
-  }
+  // One instance has either property names (String) or item indices (int).
+  final Set<Object>? _members;
+
+  void add(Object member) => _members?.add(member);
+  bool contains(Object member) => _members!.contains(member);
+  void include(_ImportEvaluation other) => _members?.addAll(other._members!);
 }
 
 _ImportViolation? _checkImportedNode(_ImportedNode node, Object? value) =>
-    _evaluateImportedNode(node, value).error;
+    _evaluateImportedNode(node, value, const []).error;
 
 _ImportEvaluation _evaluateImportedNode(
   _ImportedNode node,
-  Object? value, [
-  List<_ImportedNode> scope = const [],
-]) {
+  Object? value,
+  List<_ImportedNode> scope, {
+  bool collectAnnotations = false,
+}) {
   _ImportEvaluation fail(String keyword) =>
       _ImportEvaluation(_ImportViolation(node, keyword));
   _ImportEvaluation failAt(String keyword, String segment) =>
       _ImportEvaluation(_ImportViolation(node, keyword).at(segment));
-  final evaluated = _ImportEvaluation();
   final resource = node.resourceRoot;
   final currentScope = scope.isNotEmpty && identical(scope.last, resource)
       ? scope
@@ -523,11 +540,33 @@ _ImportEvaluation _evaluateImportedNode(
       return fail('const');
     }
     if (node.enumValues case final values?) {
-      if (!values.any((v) => deepEquals(v, value))) return fail('enum');
+      // Hashing a collection can revisit a shared subtree once per path.
+      // Compare those candidates directly so a shape mismatch exits early.
+      final matches = value is List || value is Map
+          ? values.any((item) => deepEquals(item, value))
+          : values.contains(value);
+      if (!matches) return fail('enum');
     }
   }
+  // Only unevaluated* needs annotations. Each branch on the same instance
+  // collects its own until it succeeds. Nested values and "not" start fresh.
+  final collect =
+      collectAnnotations ||
+      (node.unevaluatedVocabulary &&
+          (node.unevaluatedProperties != null && value is Map ||
+              node.unevaluatedItems != null && value is List));
+  final evaluated = collect
+      ? _ImportEvaluation.tracked()
+      : const _ImportEvaluation();
+  _ImportEvaluation evaluateHere(_ImportedNode target) => _evaluateImportedNode(
+    target,
+    value,
+    currentScope,
+    collectAnnotations: collect,
+  );
+
   if (node.reference case final target?) {
-    final result = _evaluateImportedNode(target, value, currentScope);
+    final result = evaluateHere(target);
     if (result.error case final error?) {
       return _ImportEvaluation(error.via(const [r'$ref']));
     }
@@ -543,7 +582,7 @@ _ImportEvaluation _evaluateImportedNode(
         }
       }
     }
-    final result = _evaluateImportedNode(target, value, currentScope);
+    final result = evaluateHere(target);
     if (result.error case final error?) {
       return _ImportEvaluation(error.via(const [r'$dynamicRef']));
     }
@@ -552,7 +591,7 @@ _ImportEvaluation _evaluateImportedNode(
   if (node.applicatorVocabulary) {
     if (node.allOf case final branches?) {
       for (var i = 0; i < branches.length; i++) {
-        final result = _evaluateImportedNode(branches[i], value, currentScope);
+        final result = evaluateHere(branches[i]);
         if (result.error case final error?) {
           return _ImportEvaluation(error.via(['allOf', '$i']));
         }
@@ -562,7 +601,7 @@ _ImportEvaluation _evaluateImportedNode(
     if (node.anyOf case final branches?) {
       var success = false;
       for (final branch in branches) {
-        final result = _evaluateImportedNode(branch, value, currentScope);
+        final result = evaluateHere(branch);
         if (result.error == null) {
           success = true;
           evaluated.include(result);
@@ -574,7 +613,7 @@ _ImportEvaluation _evaluateImportedNode(
       var successes = 0;
       _ImportEvaluation? matched;
       for (final branch in branches) {
-        final result = _evaluateImportedNode(branch, value, currentScope);
+        final result = evaluateHere(branch);
         if (result.error == null) {
           successes++;
           matched = result;
@@ -589,16 +628,12 @@ _ImportEvaluation _evaluateImportedNode(
       }
     }
     if (node.ifNode case final condition?) {
-      final conditionResult = _evaluateImportedNode(
-        condition,
-        value,
-        currentScope,
-      );
+      final conditionResult = evaluateHere(condition);
       final passed = conditionResult.error == null;
       if (passed) evaluated.include(conditionResult);
       final branch = passed ? node.thenNode : node.elseNode;
       if (branch != null) {
-        final result = _evaluateImportedNode(branch, value, currentScope);
+        final result = evaluateHere(branch);
         if (result.error case final error?) {
           return _ImportEvaluation(error.via([passed ? 'then' : 'else']));
         }
@@ -701,7 +736,7 @@ _ImportEvaluation _evaluateImportedNode(
                   error.at(propKey, ['properties', propKey]),
                 );
               }
-              evaluated.properties.add(propKey);
+              evaluated.add(propKey);
             }
             if (patterns != null) {
               for (final (rawPattern, regex, target) in patterns) {
@@ -717,7 +752,7 @@ _ImportEvaluation _evaluateImportedNode(
                     error.at(propKey, ['patternProperties', rawPattern]),
                   );
                 }
-                evaluated.properties.add(propKey);
+                evaluated.add(propKey);
               }
             }
             if (!matched && additional != null) {
@@ -731,18 +766,14 @@ _ImportEvaluation _evaluateImportedNode(
                   error.at(propKey, const ['additionalProperties']),
                 );
               }
-              evaluated.properties.add(propKey);
+              evaluated.add(propKey);
             }
           }
         }
         if (node.dependentSchemas case final dependencies?) {
           for (final dependency in dependencies.entries) {
             if (!value.containsKey(dependency.key)) continue;
-            final result = _evaluateImportedNode(
-              dependency.value,
-              value,
-              currentScope,
-            );
+            final result = evaluateHere(dependency.value);
             if (result.error case final error?) {
               return _ImportEvaluation(
                 error.via(['dependentSchemas', dependency.key]),
@@ -766,7 +797,7 @@ _ImportEvaluation _evaluateImportedNode(
         if (node.unevaluatedProperties case final target?) {
           for (final entry in value.entries) {
             final key = entry.key as String;
-            if (evaluated.properties.contains(key)) continue;
+            if (evaluated.contains(key)) continue;
             final result = _evaluateImportedNode(
               target,
               entry.value,
@@ -777,7 +808,7 @@ _ImportEvaluation _evaluateImportedNode(
                 error.at(key, const ['unevaluatedProperties']),
               );
             }
-            evaluated.properties.add(key);
+            evaluated.add(key);
           }
         }
       }
@@ -806,7 +837,7 @@ _ImportEvaluation _evaluateImportedNode(
           if (result.error case final error?) {
             return _ImportEvaluation(error.at('$i', ['prefixItems', '$i']));
           }
-          evaluated.items.add(i);
+          evaluated.add(i);
         }
         if (node.items case final target?) {
           for (var i = prefixItems.length; i < value.length; i++) {
@@ -818,7 +849,7 @@ _ImportEvaluation _evaluateImportedNode(
             if (result.error case final error?) {
               return _ImportEvaluation(error.at('$i', const ['items']));
             }
-            evaluated.items.add(i);
+            evaluated.add(i);
           }
         }
         if (node.contains case final target?) {
@@ -827,7 +858,7 @@ _ImportEvaluation _evaluateImportedNode(
             if (_evaluateImportedNode(target, value[i], currentScope).error ==
                 null) {
               matches++;
-              evaluated.items.add(i);
+              evaluated.add(i);
             }
           }
           final minimum = node.validationVocabulary
@@ -847,7 +878,7 @@ _ImportEvaluation _evaluateImportedNode(
       if (node.unevaluatedVocabulary) {
         if (node.unevaluatedItems case final target?) {
           for (var i = 0; i < value.length; i++) {
-            if (evaluated.items.contains(i)) continue;
+            if (evaluated.contains(i)) continue;
             final result = _evaluateImportedNode(
               target,
               value[i],
@@ -858,7 +889,7 @@ _ImportEvaluation _evaluateImportedNode(
                 error.at('$i', const ['unevaluatedItems']),
               );
             }
-            evaluated.items.add(i);
+            evaluated.add(i);
           }
         }
       }

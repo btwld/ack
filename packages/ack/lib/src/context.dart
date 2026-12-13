@@ -41,18 +41,25 @@ base class SchemaContext {
       return '#';
     }
 
-    final parentPath = parent!.path;
-
-    if (_omitPathSegment) {
-      return parentPath;
+    // Build the pointer once instead of copying every path prefix.
+    final segments = <String>[];
+    var prefix = '#';
+    var current = this;
+    while (current.parent != null) {
+      if (!current._omitPathSegment) {
+        segments.add(
+          escapeJsonPointerToken(current.pathSegment ?? current.name),
+        );
+      }
+      current = current.parent!;
+      // External subclasses can supply their own root or path prefix.
+      if (current.runtimeType != SchemaContext &&
+          current is! _LazyRecursionContext) {
+        prefix = current.path;
+        break;
+      }
     }
-
-    final segment = pathSegment ?? name;
-    final escapedSegment = escapeJsonPointerToken(segment);
-
-    return parentPath == '#'
-        ? '#/$escapedSegment'
-        : '$parentPath/$escapedSegment';
+    return segments.isEmpty ? prefix : '$prefix/${segments.reversed.join('/')}';
   }
 
   /// Creates a child context for nested validation.

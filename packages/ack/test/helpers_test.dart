@@ -37,6 +37,12 @@ void main() {
   });
 
   group('findClosestStringMatch', () {
+    test('preserves edit distance ties and UTF-16 comparisons', () {
+      expect(findClosestStringMatch('boat', ['boatx', 'boat']), 'boat');
+      expect(findClosestStringMatch('boat', ['coat', 'goat']), 'coat');
+      expect(findClosestStringMatch('a😀b', ['a😄b', 'a😄z']), 'a😄b');
+    });
+
     final allowed = ['Apple', 'Banana', 'Orange', 'Grapefruit', 'Pineapple'];
 
     test('should find an exact case-insensitive match', () {
@@ -84,22 +90,28 @@ void main() {
     });
   });
 
-  group('buildDidYouMeanSuggestion', () {
+  group('stringMatchSuggestion', () {
     final allowed = ['active', 'inactive'];
 
     test('should return a suggestion with a leading space', () {
-      expect(
-        buildDidYouMeanSuggestion('actve', allowed),
-        ' Did you mean "active"?',
-      );
+      expect(stringMatchSuggestion('actve', allowed), (
+        closest: 'active',
+        suffix: ' Did you mean "active"?',
+      ));
     });
 
     test('should return empty string when no close match is found', () {
-      expect(buildDidYouMeanSuggestion('unknown', allowed), '');
+      expect(stringMatchSuggestion('unknown', allowed), (
+        closest: null,
+        suffix: '',
+      ));
     });
 
     test('should return empty string when closest match equals input', () {
-      expect(buildDidYouMeanSuggestion('active', allowed), '');
+      expect(stringMatchSuggestion('active', allowed), (
+        closest: 'active',
+        suffix: '',
+      ));
     });
   });
 }

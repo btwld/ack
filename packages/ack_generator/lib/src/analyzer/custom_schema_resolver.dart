@@ -39,6 +39,8 @@ final class CustomSchemaResolver {
   final Map<ClassElement, List<RegisteredSchema>> _classSchemas = {};
   final Map<ClassElement, ClassElement> unionBaseByBranch = {};
   final List<RegisteredSchema> _libraryTopLevelSchemaCandidates = [];
+  late final _localModels = _indexGeneratedModels(_library.allElements);
+  final _importedModels = <LibraryImport, Map<String, Set<Element>>>{};
 
   LibraryReader get _library => _base.library;
   String? get _ackPrefix => _base.ackPrefix;
@@ -882,46 +884,42 @@ final class CustomSchemaResolver {
     );
   }
 
+  Map<String, Set<Element>> _indexGeneratedModels(Iterable<Element> elements) {
+    final byName = <String, Set<Element>>{};
+    for (final element in elements) {
+      final declaration = _base.schemableDeclaration(element);
+      if (declaration == null) continue;
+      final name = _base.generatedSchemaClassName(declaration);
+      (byName[name] ??= {}).add(declaration.baseElement);
+    }
+    return byName;
+  }
+
   Element? _futureGeneratedTarget({
     required String className,
     required String? prefix,
     required FieldElement field,
   }) {
-    final matches = <Element>{};
+    final matches = <Element>{if (prefix == null) ...?_localModels[className]};
     final candidates = <Element>{};
     final imports = <LibraryImport>[];
     String? hiddenDeclaration;
 
-    Element? candidateFor(Element element) {
-      final declaration = _base.schemableDeclaration(element);
-      if (declaration == null ||
-          _base.generatedSchemaClassName(declaration) != className) {
-        return null;
-      }
-      return declaration.baseElement;
-    }
-
-    if (prefix == null) {
-      for (final element in _library.allElements) {
-        final candidate = candidateFor(element);
-        if (candidate != null) matches.add(candidate);
-      }
-    }
     for (final import in _library.element.firstFragment.libraryImports) {
       if (import.isSynthetic || (import.prefix?.isDeferred ?? false)) continue;
       final importPrefix = import.prefix?.element.name;
       if (importPrefix != prefix) continue;
       imports.add(import);
-      final importedLibrary = import.importedLibrary;
-      final elements = <Element>{
-        if (importedLibrary != null)
-          ...LibraryReader(importedLibrary).allElements,
-        ...import.namespace.definedNames2.values,
-      };
-      for (final element in elements) {
-        final candidate = candidateFor(element);
-        if (candidate != null) candidates.add(candidate);
-      }
+      // A barrel's visible re-exports depend on this import's combinators.
+      final models = _importedModels.putIfAbsent(
+        import,
+        () => _indexGeneratedModels({
+          if (import.importedLibrary case final imported?)
+            ...LibraryReader(imported).allElements,
+          ...import.namespace.definedNames2.values,
+        }),
+      );
+      candidates.addAll(models[className] ?? const <Element>{});
     }
     for (final candidate in candidates) {
       final definingLibrary = candidate.library;

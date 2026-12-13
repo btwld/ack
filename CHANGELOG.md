@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## Unreleased
+
+* Speed up parsing and encoding nested values, looking up enum labels,
+  rendering validation errors and exporting deeply nested schemas.
+* Resolve repeated model references faster during code generation.
+
 ## 2.0.0-beta.5
 
 * Keep nested defaults, collection rules and generated model types consistent

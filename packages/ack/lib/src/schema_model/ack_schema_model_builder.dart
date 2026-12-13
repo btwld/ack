@@ -643,18 +643,28 @@ AckSchemaModel _applyConstraints(
   AckSchema<dynamic, dynamic> schema, {
   bool projectKeywords = true,
 }) {
+  final constraints = schema.constraints;
+  if (constraints.isEmpty) return model;
   var next = model;
-  // Rendering the model walks its whole subtree, so only do it once a
-  // constraint actually projects keywords.
-  late final appliedKeywordValues = {
-    for (final entry in _renderedKeywords(model).entries)
-      entry.key: <Object?>[entry.value],
-  };
+  final appliedKeywordValues = <String, List<Object?>>{};
+  late final original = _renderedKeywords(model);
+  List<Object?>? previousValues(String key) {
+    if (appliedKeywordValues[key] case final values?) return values;
+    // A freshly built list has no bounds or uniqueness rule. Rendering its
+    // items to check those keys would walk the subtree at every list level.
+    if (schema is ListSchema &&
+        (key == 'minItems' || key == 'maxItems' || key == 'uniqueItems')) {
+      return null;
+    }
+    if (!original.containsKey(key)) return null;
+    return appliedKeywordValues[key] = [original[key]];
+  }
+
   final postNormalizerStart = schema is StringSchema
       ? schema.firstPostNormalizerConstraintIndex
       : null;
   final omittedConstraintKeys = <String>[];
-  for (final (index, constraint) in schema.constraints.indexed) {
+  for (final (index, constraint) in constraints.indexed) {
     final projectConstraint =
         projectKeywords &&
         (postNormalizerStart == null || index < postNormalizerStart);
@@ -674,7 +684,7 @@ AckSchemaModel _applyConstraints(
       final newKeywords = <String, Object?>{};
       final conflicts = <String, Object?>{};
       for (final entry in keywords.entries) {
-        final seenValues = appliedKeywordValues[entry.key];
+        final seenValues = previousValues(entry.key);
         if (seenValues == null) {
           appliedKeywordValues[entry.key] = [entry.value];
           newKeywords[entry.key] = entry.value;
@@ -689,7 +699,7 @@ AckSchemaModel _applyConstraints(
         next = next.withJsonSchemaKeywords(newKeywords);
       }
       if (conflicts.isNotEmpty) {
-        appliedKeywordValues.putIfAbsent('allOf', () => <Object?>[]);
+        appliedKeywordValues['allOf'] = previousValues('allOf') ?? [];
         final existingAllOf = switch (next.extensions['allOf']) {
           final List<Object?> value => value,
           _ => const <Object?>[],

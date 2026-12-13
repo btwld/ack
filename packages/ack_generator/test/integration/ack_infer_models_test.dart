@@ -306,6 +306,74 @@ final personSchema = Ack.object({'address': AddressSchema.schema});
     },
   );
 
+  test('keeps ambiguous barrel names separate from a direct prefix', () async {
+    final errors = <String>[];
+    await _build(
+      {
+        for (final name in ['North', 'South'])
+          '$name.dart':
+              '''
+$_imports
+part '$name.g.dart';
+
+@Schemable(schemaName: 'LocationSchema')
+final class $name with _\$${name}Ack {
+  const $name({required this.id});
+  final int id;
+}
+
+@Schemable(name: 'Stop')
+final stop${name}Schema = Ack.object({'id': Ack.integer()});
+''',
+        'locations.dart': "export 'North.dart'; export 'South.dart';",
+        'route.dart':
+            '''
+$_imports
+import 'North.dart' as north;
+import 'locations.dart' as both;
+part 'route.g.dart';
+
+@Schemable()
+final routeSchema = Ack.object({
+  'start': north.LocationSchema.schema,
+  'end': both.LocationSchema.schema,
+});
+''',
+        'trip.dart':
+            '''
+$_imports
+import 'North.dart' as north;
+import 'locations.dart' as both;
+part 'trip.g.dart';
+
+@Schemable()
+final class Trip with _\$TripAck {
+  const Trip({required this.start, required this.end});
+  final north.Stop start;
+  final both.Stop end;
+}
+''',
+      },
+      outputs: {
+        'test_pkg|lib/North.g.dart': anything,
+        'test_pkg|lib/South.g.dart': anything,
+      },
+      onLog: (log) {
+        if (log.level.name == 'SEVERE') errors.add(log.message);
+      },
+    );
+    expect(
+      errors,
+      contains(contains('both.LocationSchema.schema is ambiguous')),
+    );
+    expect(
+      errors,
+      contains(
+        contains('Trip.end resolves future generated type "Stop" ambiguously'),
+      ),
+    );
+  });
+
   test('rejects a class-first facade hidden by a barrel export', () async {
     final messages = <String>{};
     await _build(

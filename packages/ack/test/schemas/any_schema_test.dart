@@ -74,6 +74,19 @@ void main() {
       expect(Ack.any().encode(value), same(value));
     });
 
+    test('a refinement sees the input before the parse snapshot', () {
+      final items = [1];
+      final schema = Ack.any().refine((value) {
+        expect(value, same(items));
+        items.add(2);
+        return true;
+      }, message: 'expected original input');
+      final snapshot = schema.parse(items)! as List;
+      items.clear();
+      expect(snapshot, [1, 2]);
+      expect(snapshot.clear, throwsUnsupportedError);
+    });
+
     test('should reject null by default', () {
       final schema = Ack.any();
       final result = schema.safeParse(null);

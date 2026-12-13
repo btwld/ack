@@ -2,6 +2,28 @@ import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('reused models render independent maps with all metadata', () {
+    const field = AckStringSchemaModel(
+      title: 'Name',
+      description: 'Display name',
+      defaultValue: 'Anonymous',
+      minLength: 1,
+      extensions: {'x-tag': 42},
+    );
+    const model = AckObjectSchemaModel(properties: {'a': field, 'b': field});
+    final properties = model.toJsonSchema()['properties']! as Map;
+    (properties['a'] as Map)['title'] = 'Changed';
+    expect(properties['b'], {
+      'type': 'string',
+      'minLength': 1,
+      'title': 'Name',
+      'description': 'Display name',
+      'default': 'Anonymous',
+      'x-tag': 42,
+    });
+    expect(field.toJsonSchema(), properties['b']);
+  });
+
   test('nullable raw schemas do not require a resource ID', () {
     const model = AckRawSchemaModel(schema: {'type': 'string'}, nullable: true);
     expect(model.toJsonSchema(), {

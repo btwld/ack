@@ -146,4 +146,27 @@ void main() {
     );
     expect(describeAckValidationError(error), ['#: ${error.message}']);
   });
+
+  test('collects nested leaves in order without sharing output lists', () {
+    final schema = Ack.object({
+      'rows': Ack.list(
+        Ack.object({
+          'count': Ack.string().transform(int.parse),
+          'key': Ack.string().refine((_) => false, message: 'Invalid\nkey'),
+        }),
+      ),
+    });
+    final error = parseMcpToolArguments(schema, {
+      'rows': [
+        for (var i = 0; i < 100; i++) {'count': 'bad', 'key': 'secret'},
+      ],
+    }).getError();
+    describeAckValidationError(error).clear();
+    expect(describeAckValidationError(error), [
+      for (var i = 0; i < 100; i++) ...[
+        '#/rows/$i/count: Argument validation failed.',
+        '#/rows/$i/key: Invalid\\nkey',
+      ],
+    ]);
+  });
 }

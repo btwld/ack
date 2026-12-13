@@ -1,3 +1,11 @@
+## Unreleased
+
+* Reduce allocations when parsing and encoding collections, objects and
+  codecs. Convert common numeric values without allocating large integers.
+* Look up enum labels faster and build deeply nested error paths in one pass.
+* Track evaluated JSON Schema properties and items only when a rule needs
+  them. Avoid repeated walks of nested schemas during export.
+
 ## 2.0.0-beta.5
 
 * Apply the same defaults and optional field omissions when validating nested
