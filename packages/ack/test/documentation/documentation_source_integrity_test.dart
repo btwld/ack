@@ -149,13 +149,19 @@ void main() {
       expect(configuration, contains('json-schema-integration.mdx'));
     });
 
-    test('API page distinguishes quick reference from exhaustive API docs', () {
+    test('API page links to generated docs for the documented release', () {
       final apiReference = _readFromRepo('docs/api-reference/index.mdx');
+      final config = jsonDecode(_readFromRepo('docs.json')) as Object?;
+      final version = switch (config) {
+        {'variables': {'versions': {'default': final String version}}} =>
+          version,
+        _ => fail('Missing variables.versions.default in docs.json'),
+      };
 
       expect(apiReference, contains('toSchemaModel()'));
       expect(
         apiReference,
-        contains('https://pub.dev/documentation/ack/latest/ack/'),
+        contains('https://pub.dev/documentation/ack/$version/ack/'),
       );
       expect(apiReference, contains('generated API documentation'));
     });
