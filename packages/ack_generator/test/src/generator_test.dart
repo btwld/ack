@@ -50,7 +50,16 @@ final userSchema = Ack.object({'name': Ack.string()});
   );
 
   test('does not emit output without Schemable declarations', () async {
-    await _build('final value = 1;', outputs: const {});
+    final logs = <String>[];
+    // With the part directive, only the generator decides about the output.
+    await _build(
+      "part 'schema.g.dart'; final value = 1;",
+      outputs: const {},
+      onLog: (log) {
+        if (log.level >= Level.WARNING) logs.add(log.message);
+      },
+    );
+    expect(logs, isEmpty);
   });
 
   test('reports the required part directive for Schemable classes', () async {
