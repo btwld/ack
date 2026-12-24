@@ -184,14 +184,14 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
   }) {
     for (final key in value.keys) {
       if (properties.containsKey(key)) continue;
+      final extra = value[key];
+      final extraCtx = context.createChild(
+        name: key,
+        schema: additionalProperties ? _additionalProperty : this,
+        value: extra,
+        pathSegment: key,
+      );
       if (additionalProperties) {
-        final extra = value[key];
-        final extraCtx = context.createChild(
-          name: key,
-          schema: _additionalProperty,
-          value: extra,
-          pathSegment: key,
-        );
         // Only parsing copies the value; the other paths validate it in place.
         final result = parse
             ? _additionalProperty.parseWithContext(extra, extraCtx)
@@ -205,12 +205,6 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
         }
         continue;
       }
-      final extraCtx = context.createChild(
-        name: key,
-        schema: this,
-        value: value[key],
-        pathSegment: key,
-      );
       (errors ??= []).add(
         isEncode
             ? SchemaEncodeError.unexpectedProperty(
