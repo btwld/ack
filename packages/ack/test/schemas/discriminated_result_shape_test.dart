@@ -247,7 +247,29 @@ void main() {
       expect(() => tags.add('b'), throwsUnsupportedError);
     });
 
-    test('a refinement on the union sees the map that parse returns', () {
+    test('a refinement on a plain branch sees the map that parse returns', () {
+      // The union used to hand the branch's map to the refinement and return
+      // an equal copy of it.
+      final seen = <Map<String, Object?>>[];
+      final refinedBranch = Ack.discriminated<JsonMap>(
+        discriminatorKey: 'kind',
+        schemas: {
+          'a': Ack.object({'n': Ack.integer()}).refine((value) {
+            seen.add(value);
+            return true;
+          }),
+        },
+      );
+
+      final parsed = refinedBranch.parse({'n': 1, 'kind': 'a'});
+
+      expect(seen, hasLength(1));
+      expect(seen.single, same(parsed));
+      expect(seen.single.keys.toList(), ['kind', 'n']);
+    });
+
+    test('a refinement on the union still sees the map that parse '
+        'returns', () {
       final seen = <Map<String, Object?>>[];
       final refined = union.refine((value) {
         seen.add(value);
