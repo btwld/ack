@@ -5,9 +5,29 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ## Unreleased
 
+* **Breaking:** Validate the unknown values of an object that allows
+  additional properties. A value that is not JSON-safe, contains itself or is
+  nested too deeply fails, and a parsed unknown value is an unmodifiable copy.
+* **Breaking:** `Ack.string().uri()` and `Ack.uri()` reject a string that
+  contains an ASCII control character, such as a trailing newline.
+* **Breaking:** `registerAckTool` and `toMcpToolInputSchema()` throw
+  `ArgumentError` for an input schema that `mcp_dart` cannot evaluate, such
+  as a pattern that is invalid in Unicode mode or an import made with
+  `assertFormats: true`. Before, every call to the tool failed.
+* **Breaking:** Never name a generated JSON Schema model after a `dart:core`
+  declaration. A validated value model gets the `Model` suffix, such as
+  `ErrorModel`. Regenerate and update references to a renamed class.
+* Keep a schema description inside its generated doc comment, where a lone
+  carriage return could turn the text into code. Decode a class-first
+  default written as a conditional expression correctly.
+* Keep error text on one line. `SchemaError.toErrorString()` escapes line
+  breaks, and MCP validation errors also escape other control characters and
+  line separators. A missing required property in a deeply nested body no
+  longer overflows the stack.
 * Speed up parsing and encoding nested values, looking up enum labels,
   rendering validation errors and exporting deeply nested schemas.
 * Resolve repeated model references faster during code generation.
+* Include the notes in each package's changelog.
 
 ## 2.0.0-beta.5
 
