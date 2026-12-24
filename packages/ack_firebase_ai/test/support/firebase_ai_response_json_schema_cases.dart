@@ -17,8 +17,6 @@ sealed class FirebaseAiResponseJsonSchemaCase {
   String get source;
 
   Map<String, Object?> buildJsonSchema();
-
-  Map<String, Object?> buildCanonicalJsonSchema();
 }
 
 final class AckSchemaResponseJsonSchemaCase
@@ -39,11 +37,6 @@ final class AckSchemaResponseJsonSchemaCase
   Map<String, Object?> buildJsonSchema() {
     return schema.toFirebaseAiResponseJsonSchema();
   }
-
-  @override
-  Map<String, Object?> buildCanonicalJsonSchema() {
-    return schema.toSchemaModel().toJsonSchema();
-  }
 }
 
 final class SchemaModelResponseJsonSchemaCase
@@ -62,11 +55,6 @@ final class SchemaModelResponseJsonSchemaCase
 
   @override
   Map<String, Object?> buildJsonSchema() {
-    return model.toJsonSchema();
-  }
-
-  @override
-  Map<String, Object?> buildCanonicalJsonSchema() {
     return model.toJsonSchema();
   }
 }
