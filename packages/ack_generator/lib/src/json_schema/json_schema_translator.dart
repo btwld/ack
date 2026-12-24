@@ -78,11 +78,21 @@ final class _Expr {
 }
 
 final class _Translator {
-  _Translator(this.documentUri, this.options, this.documents);
+  _Translator(
+    this.documentUri,
+    this.options,
+    this.documents, {
+    required this.generatesModels,
+  });
 
   final Uri documentUri;
   final AckJsonSchemaLibraryOptions options;
   final Map<Uri, Object> documents;
+
+  /// Whether typed output declares a model class for each schema. A library
+  /// of schemas alone declares none, so there only the names that a value
+  /// model renames select value models.
+  final bool generatesModels;
   final diagnostics = <AckJsonSchemaDiagnostic>[];
   final propertyNameDiagnostics = <AckJsonSchemaDiagnostic>[];
   final declarations = <_Declaration>[];
@@ -230,6 +240,7 @@ final class _Translator {
         );
       }
     }
+    final coreNames = generatesModels ? dartCoreNames : renamedCoreNames;
     for (final name in defs.keys) {
       final pointer = '#/\$defs/${_token(name)}';
       if (!RegExp(r'^[A-Z][A-Za-z0-9]*$').hasMatch(name)) {
@@ -237,7 +248,7 @@ final class _Translator {
           pointer,
           'Model name "$name" must be UpperCamelCase letters and digits.',
         );
-      } else if (dartCoreNames.contains(name)) {
+      } else if (coreNames.contains(name)) {
         _fail(pointer, 'Model name "$name" shadows a dart:core type.');
       }
     }
@@ -943,7 +954,7 @@ final class _Translator {
       );
       return null;
     }
-    if (dartCoreNames.contains(hoistName)) {
+    if (generatesModels && dartCoreNames.contains(hoistName)) {
       _fail(
         pointer,
         'The generated model name "$hoistName" for this inline '

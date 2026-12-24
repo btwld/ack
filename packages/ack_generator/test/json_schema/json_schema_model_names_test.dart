@@ -1,5 +1,5 @@
 // A `dart:core` name never becomes a typed model. A validated value model
-// keeps it, unless generated code refers to that name without a prefix.
+// keeps it, unless it is one of the names that get the `Model` suffix.
 import 'dart:convert';
 
 import 'package:ack_generator/ack_generator.dart';
@@ -62,11 +62,40 @@ void main() {
       return core!.exportNamespace.definedNames2.keys.toSet();
     });
     expect(exported, containsAll(['Error', 'Exception', 'StateError']));
-    expect(exported, containsAll(unprefixedCoreNames));
+    expect(exported, containsAll(renamedCoreNames));
     // A name from another SDK version may stay listed. One that this SDK
     // exports and the set lacks would fail a build in auto mode.
     final missing = exported.difference(dartCoreNames).toList()..sort();
     expect(missing, isEmpty, reason: 'Add them to dartCoreNames.');
+  });
+
+  // A name that moves into or out of this set renames a class and a schema
+  // variable that callers refer to, or leaves a class that changes what the
+  // generated library means.
+  test('the renamed names are the ones that were always renamed', () {
+    expect(renamedCoreNames, {
+      'Comparable',
+      'DateTime',
+      'Duration',
+      'Enum',
+      'Function',
+      'Future',
+      'Iterable',
+      'Iterator',
+      'List',
+      'Map',
+      'MapEntry',
+      'Never',
+      'Null',
+      'Object',
+      'Record',
+      'RegExp',
+      'Set',
+      'String',
+      'Symbol',
+      'Type',
+      'Uri',
+    });
   });
 
   group('a definition named after a dart:core type', () {
@@ -93,7 +122,7 @@ void main() {
       ]) {
         test('keeps its name in ${mode.name} mode $description', () {
           final names = dartCoreNames
-              .difference(unprefixedCoreNames)
+              .difference(renamedCoreNames)
               .where((name) => name.startsWith(RegExp('[A-Z]')));
           expect(names, containsAll(['Error', 'Exception', 'Stream']));
           final library = _generate({
@@ -109,12 +138,12 @@ void main() {
         });
       }
 
-      test('is renamed in ${mode.name} mode if generated code uses it', () {
+      test('gets the Model suffix in ${mode.name} mode if it is listed', () {
         final library = _generate({
-          r'$defs': {for (final name in unprefixedCoreNames) name: _object},
+          r'$defs': {for (final name in renamedCoreNames) name: _object},
         }, modelMode: mode);
         expect(library.outputKind, AckJsonSchemaOutputKind.validated);
-        for (final name in unprefixedCoreNames) {
+        for (final name in renamedCoreNames) {
           expect(library.source, contains('final class ${name}Model {'));
           expect(
             library.source,
@@ -124,6 +153,18 @@ void main() {
         }
       });
     }
+
+    test('reports a listed name as the reason for value models', () {
+      final library = _generate({
+        r'$defs': {'Duration': _object},
+      });
+      expect(library.fallbackDiagnostics, [
+        _diagnostic(
+          r'#/$defs/Duration',
+          'Model name "Duration" shadows a dart:core type.',
+        ),
+      ]);
+    });
 
     test('keeps the name that a lower-case or hyphenated key produces', () {
       final library = _generate({
@@ -161,6 +202,46 @@ void main() {
       final library = _generate(_hoisting('State', 'detail'));
       expect(library.outputKind, AckJsonSchemaOutputKind.typed);
       expect(library.source, contains("@ack.Schemable(name: 'StateDetail')"));
+    });
+  });
+
+  // A library of schemas alone declares no class, so a name conflicts with
+  // nothing. Only the names that a value model renames select value models.
+  group('a library without model parts', () {
+    AckJsonSchemaLibrary schemaOnly(Object? document) =>
+        generateAckSchemaLibrary(
+          document: document,
+          documentUri: _uri,
+          partStem: 'model.schema',
+          includeParts: false,
+        );
+
+    test('keeps the typed schemas of a dart:core name', () {
+      final named = schemaOnly(_coreNamed);
+      expect(named.outputKind, AckJsonSchemaOutputKind.schemaOnly);
+      expect(named.fallbackDiagnostics, isEmpty);
+      expect(named.source, contains('final errorSchema = ack.Ack.object('));
+
+      final hoisted = schemaOnly(_hoisting('State', 'error'));
+      expect(hoisted.outputKind, AckJsonSchemaOutputKind.schemaOnly);
+      expect(
+        hoisted.source,
+        contains('final stateErrorSchema = ack.Ack.object('),
+      );
+    });
+
+    test('uses value models for a name that a value model renames', () {
+      final library = schemaOnly({
+        r'$defs': {'Duration': _object},
+      });
+      expect(library.outputKind, AckJsonSchemaOutputKind.validated);
+      expect(library.fallbackDiagnostics, [
+        _diagnostic(
+          r'#/$defs/Duration',
+          'Model name "Duration" shadows a dart:core type.',
+        ),
+      ]);
+      expect(library.source, contains('final class DurationModel {'));
     });
   });
 

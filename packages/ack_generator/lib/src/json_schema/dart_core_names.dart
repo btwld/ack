@@ -1,12 +1,13 @@
-/// The `dart:core` names that a generated library may refer to without a
-/// prefix.
+/// The `dart:core` names that give a validated value model the `Model`
+/// suffix.
 ///
-/// A class with one of these names would change what the generated library
-/// itself means, so a validated value model gets the `Model` suffix instead.
-/// A value model with any other `dart:core` name is legal Dart and keeps its
-/// name. Do not add a name that generated code does not use: it would rename
-/// a class and a schema variable that users refer to.
-const unprefixedCoreNames = <String>{
+/// A value model named `Function`, `Map`, `Object`, `String` or `Uri` would
+/// not compile, because the generated library refers to those names. The
+/// other names are here because released versions rename them. A value model
+/// with any other `dart:core` name is legal Dart and keeps its name. Do not
+/// add or remove a name: that renames a class and a schema variable that
+/// users refer to.
+const renamedCoreNames = <String>{
   'Comparable',
   'DateTime',
   'Duration',
@@ -40,7 +41,7 @@ const unprefixedCoreNames = <String>{
 /// `test/json_schema/json_schema_model_names_test.dart` fails when the SDK
 /// under test exports a name that is missing here.
 const dartCoreNames = <String>{
-  ...unprefixedCoreNames,
+  ...renamedCoreNames,
   'ArgumentError',
   'AssertionError',
   'BigInt',

@@ -191,7 +191,12 @@ AckJsonSchemaLibrary generateAckSchemaLibrary({
   bool includeParts = true,
   Version? languageVersion,
 }) {
-  final translator = _Translator(documentUri, options, documents);
+  final translator = _Translator(
+    documentUri,
+    options,
+    documents,
+    generatesModels: includeParts,
+  );
   final effective = translator.prepare(document);
   final formatter = DartFormatter(
     languageVersion: languageVersion ?? DartFormatter.latestLanguageVersion,

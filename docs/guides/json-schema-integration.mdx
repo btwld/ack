@@ -343,9 +343,13 @@ named `Error`, or an inline object whose generated name is `StateError`, makes
 the file use validated value models. The value model keeps the name, so
 `$defs.Error` produces `Error` and `errorSchema`. In a library that imports
 the generated file, such a model shadows the SDK declaration of the same name;
-import the file with a prefix or `hide Error` to use the SDK class. A name
-that the generated code may use itself, such as `Uri` or `DateTime`, gets the
-`Model` suffix in both modes, so `$defs.Uri` produces `UriModel`.
+import the file with a prefix or `hide Error` to use the SDK class.
+
+These names get the `Model` suffix in both modes, as in earlier releases, so
+`$defs.Uri` produces `UriModel` and `uriModelSchema`: `Comparable`,
+`DateTime`, `Duration`, `Enum`, `Function`, `Future`, `Iterable`, `Iterator`,
+`List`, `Map`, `MapEntry`, `Never`, `Null`, `Object`, `Record`, `RegExp`,
+`Set`, `String`, `Symbol`, `Type` and `Uri`.
 
 For a tool that needs typed models, check `outputKind` before writing
 `source`. The example below prints the location of the pattern.
