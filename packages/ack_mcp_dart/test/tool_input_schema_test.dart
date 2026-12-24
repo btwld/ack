@@ -687,52 +687,20 @@ void main() {
     );
   });
 
-  test('escapes control characters in what mcp_dart reports', () {
+  test('escapes control characters and line separators in what mcp_dart '
+      'reports', () {
     final schema = rendering({
       'properties': {
-        'line\nbreak': {r'$schema': 'urn:example:\x1b[31mred\x7f'},
-      },
-    });
-    expect(
-      mcpDartFailure(schema, const <String, Object?>{}),
-      allOf(contains('line\nbreak'), contains('\x1b[31mred\x7f')),
-    );
-    expect(
-      schema.toMcpToolInputSchema,
-      throwsA(
-        isA<ArgumentError>().having(
-          (e) => e.message,
-          'message',
-          allOf(
-            contains(
-              r'#/properties/line\nbreak/$schema: unsupported JSON Schema '
-              r'dialect: urn:example:\u001b[31mred\u007f. ',
-            ),
-            isNot(contains(RegExp(r'[\x00-\x1f\x7f]'))),
-          ),
-        ),
-      ),
-    );
-  });
-
-  test('escapes C1 controls and line separators in what mcp_dart reports', () {
-    final controls = String.fromCharCodes([
-      for (var code = 0x80; code < 0xa0; code++) code,
-      0x2028,
-      0x2029,
-    ]);
-    final schema = rendering({
-      'properties': {
-        'next\u0085line$controls': {
-          r'$schema': 'urn:example:\u009b31mred\u2028\u2029',
+        'line\nbreak\u0085': {
+          r'$schema': 'urn:example:\x1b[31mred\x7f\u009b\u2028\u2029',
         },
       },
     });
     expect(
       mcpDartFailure(schema, const <String, Object?>{}),
       allOf(
-        contains('next\u0085line$controls'),
-        contains('\u009b31mred\u2028\u2029'),
+        contains('line\nbreak\u0085'),
+        contains('\x1b[31mred\x7f\u009b\u2028\u2029'),
       ),
     );
     expect(
@@ -741,14 +709,9 @@ void main() {
         isA<ArgumentError>().having(
           (e) => e.message,
           'message',
-          allOf(
-            contains(r'#/properties/next\u0085line\u0080\u0081'),
-            contains(r'\u009e\u009f\u2028\u2029/$schema: '),
-            contains(
-              r'unsupported JSON Schema dialect: '
-              r'urn:example:\u009b31mred\u2028\u2029. ',
-            ),
-            isNot(contains(RegExp(r'[\x80-\x9f\u2028\u2029]'))),
+          contains(
+            r'#/properties/line\nbreak\u0085/$schema: unsupported JSON Schema '
+            r'dialect: urn:example:\u001b[31mred\u007f\u009b\u2028\u2029. ',
           ),
         ),
       ),

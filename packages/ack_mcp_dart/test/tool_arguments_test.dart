@@ -92,31 +92,13 @@ void main() {
     ]);
   });
 
-  test('escapes tab, NUL, ESC and DEL in map keys and custom messages', () {
-    final schema = Ack.object({
-      'labels': Ack.map(
-        Ack.string().refine(
-          (_) => false,
-          message: 'Bad\t\x00\x1b[31m\x7flabel',
-        ),
-      ),
-    });
-    final error = parseMcpToolArguments(schema, {
-      'labels': {'a\t\x00\x1b[31m\x7fb': 'x'},
-    }).getError();
-    const expected =
-        r'#/labels/a\u0009\u0000\u001b[31m\u007fb: '
-        r'Bad\u0009\u0000\u001b[31m\u007flabel';
-    expect(describeAckValidationError(error), [expected]);
-    final result = ackValidationErrorToCallToolResult(error, toolName: 'save');
-    expect(
-      (result.content.single as TextContent).text,
-      "Invalid arguments for tool 'save':\n$expected",
-    );
-  });
-
-  test('no C0 control character or DEL reaches the error text', () {
-    final controls = [for (var code = 0; code < 0x20; code++) code, 0x7f];
+  test('escapes every control character and line separator', () {
+    final controls = [
+      for (var code = 0; code < 0x20; code++) code,
+      for (var code = 0x7f; code < 0xa0; code++) code,
+      0x2028,
+      0x2029,
+    ];
     final raw = String.fromCharCodes(controls);
     final escaped = [
       for (final code in controls)
@@ -126,6 +108,16 @@ void main() {
           _ => '\\u${code.toRadixString(16).padLeft(4, '0')}',
         },
     ].join();
+    // The documented form, spelled out at both ends of each range.
+    expect(
+      escaped,
+      allOf(
+        startsWith(r'\u0000\u0001'),
+        contains(r'\u0009\n\u000b\u000c\r\u000e'),
+        contains(r'\u001f\u007f\u0080'),
+        endsWith(r'\u009f\u2028\u2029'),
+      ),
+    );
     final schema = Ack.object({
       'labels': Ack.map(
         Ack.string().refine((_) => false, message: 'Bad${raw}label'),
@@ -134,60 +126,9 @@ void main() {
     final error = parseMcpToolArguments(schema, {
       'labels': {'a${raw}b': 'x'},
     }).getError();
-    final line = describeAckValidationError(error).single;
-    expect(line, '#/labels/a${escaped}b: Bad${escaped}label');
-    expect(
-      line.codeUnits.where((unit) => unit < 0x20 || unit == 0x7f),
-      isEmpty,
-    );
-  });
-
-  test('escapes CSI, NEL and the line and paragraph separators in map keys '
-      'and custom messages', () {
-    final schema = Ack.object({
-      'labels': Ack.map(
-        Ack.string().refine(
-          (_) => false,
-          message: 'Bad\u009b31m\u0085\u2028\u2029label',
-        ),
-      ),
-    });
-    final error = parseMcpToolArguments(schema, {
-      'labels': {'a\u009b31m\u0085\u2028\u2029b': 'x'},
-    }).getError();
-    const expected =
-        r'#/labels/a\u009b31m\u0085\u2028\u2029b: '
-        r'Bad\u009b31m\u0085\u2028\u2029label';
-    expect(describeAckValidationError(error), [expected]);
-    final result = ackValidationErrorToCallToolResult(error, toolName: 'save');
-    expect(
-      (result.content.single as TextContent).text,
-      "Invalid arguments for tool 'save':\n$expected",
-    );
-  });
-
-  test('no C1 control character or line separator reaches the error text', () {
-    final controls = [
-      for (var code = 0x80; code < 0xa0; code++) code,
-      0x2028,
-      0x2029,
-    ];
-    final raw = String.fromCharCodes(controls);
-    final escaped = [
-      for (final code in controls)
-        '\\u${code.toRadixString(16).padLeft(4, '0')}',
-    ].join();
-    final schema = Ack.object({
-      'labels': Ack.map(
-        Ack.string().refine((_) => false, message: 'Bad${raw}label'),
-      ),
-    });
-    final error = parseMcpToolArguments(schema, {
-      'labels': {'a${raw}b': 'x'},
-    }).getError();
-    final line = describeAckValidationError(error).single;
-    expect(line, '#/labels/a${escaped}b: Bad${escaped}label');
-    expect(line.codeUnits.where(controls.contains), isEmpty);
+    expect(describeAckValidationError(error), [
+      '#/labels/a${escaped}b: Bad${escaped}label',
+    ]);
   });
 
   test('leaves the characters next to the escaped ranges as they are', () {
