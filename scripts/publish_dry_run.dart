@@ -14,6 +14,12 @@ import 'src/workspace_packages.dart';
 /// a version-skip notice is one, and it appears whenever a coordinated release
 /// is published incompletely — so hints are reported but do not fail the gate.
 ///
+/// The upload must also match the tracked tree. `pub` uploads every file that
+/// no ignore rule matches, tracked or not, and leaves out every file that a
+/// `.pubignore` rule matches. The release therefore fails when the upload
+/// holds a file that git does not track, or lacks a tracked file under `lib/`
+/// or `bin/`.
+///
 /// Usage:
 /// `dart scripts/publish_dry_run.dart [package ...]`
 ///
@@ -95,7 +101,86 @@ Future<String?> _dryRun(String package) async {
     );
   }
 
+  final published = publishedFiles(output);
+  if (published == null) {
+    return '$package: publish validation printed no file list to verify';
+  }
+  final problems = uploadFileSetProblems(
+    published: published,
+    tracked: [
+      for (final path in trackedFiles([directory]))
+        path.substring(directory.length + 1),
+    ],
+  );
+  if (problems.isNotEmpty) return '$package: ${problems.join('; ')}';
+
   return null;
+}
+
+/// The package-relative paths of the files that a dry run would upload, or
+/// `null` when the output carries no file tree to read.
+///
+/// `pub` draws the upload as a tree under a `Publishing ... to ...:` line. A
+/// file line ends with its size, such as `(2 KB)`; a directory line does not.
+List<String>? publishedFiles(String output) {
+  final lines = output.split('\n').map((line) => line.trimRight()).toList();
+  final heading = lines.lastIndexWhere(_uploadTreeHeading.hasMatch);
+  if (heading < 0) return null;
+
+  final files = <String>[];
+  final directories = <String>[];
+  for (final line in lines.skip(heading + 1)) {
+    final entry = _uploadTreeEntry.firstMatch(line);
+    if (entry == null) break;
+
+    // Each level of the tree indents its entries by four characters.
+    final depth = entry.group(1)!.length ~/ 4;
+    final name = entry.group(2)!;
+    if (depth > directories.length) break;
+    directories.removeRange(depth, directories.length);
+    final size = _uploadFileSize.firstMatch(name);
+    if (size == null) {
+      directories.add(name);
+    } else {
+      files.add([...directories, name.substring(0, size.start)].join('/'));
+    }
+  }
+
+  return files;
+}
+
+final _uploadTreeHeading = RegExp(r'^Publishing \S+ \S+ to \S+:$');
+
+/// The indentation and the name of one tree line. `pub` draws the tree with
+/// ASCII characters where it cannot use Unicode.
+final _uploadTreeEntry = RegExp(
+  r'''^((?:[│|] {3}| {4})*)(?:├── |└── |\|-- |'-- )(.+)$''',
+);
+
+final _uploadFileSize = RegExp(r' \((?:<1 KB|[0-9]+ [KMG]B)\)$');
+
+/// Describes each way the [published] upload differs from the reviewed tree,
+/// given the [tracked] files of the package. Both lists hold package-relative
+/// paths.
+///
+/// A tracked file outside `lib/` and `bin/` may stay out of the upload: that
+/// is what `.pubignore` is for.
+List<String> uploadFileSetProblems({
+  required Iterable<String> published,
+  required Iterable<String> tracked,
+}) {
+  final uploaded = published.toSet();
+  final reviewed = tracked.toSet();
+
+  return [
+    for (final path in reviewed.toList()..sort())
+      if ((path.startsWith('lib/') || path.startsWith('bin/')) &&
+          !uploaded.contains(path))
+        'tracked file $path is not in the upload',
+    for (final path in uploaded.toList()..sort())
+      if (!reviewed.contains(path))
+        'the upload contains $path, which git does not track',
+  ];
 }
 
 /// The warning and hint counts `pub` reports in its dry-run summary, or `null`

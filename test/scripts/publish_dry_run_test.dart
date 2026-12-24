@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:test/test.dart';
 
 import '../../scripts/publish_dry_run.dart';
+import '../../scripts/src/workspace_packages.dart';
 
 void main() {
   group('publishValidationCounts', () {
@@ -69,4 +72,158 @@ void main() {
       expect(publishValidationCounts(output), (warnings: 4, hints: 0));
     });
   });
+
+  group('publishedFiles', () {
+    test('reads every file path from the upload tree', () {
+      expect(publishedFiles(_dryRunOutput), [
+        'CHANGELOG.md',
+        'bin/ack_tool.dart',
+        'lib/ack_tool.dart',
+        'lib/src/tool/marker.dart',
+        'lib/src/zeta.dart',
+        'pubspec.yaml',
+        'test/support/fixtures.dart',
+        'test/tool_test.dart',
+      ]);
+    });
+
+    test('reads the tree that pub draws without Unicode', () {
+      const output =
+          'Publishing ack_tool 1.0.0 to https://pub.dev:\n'
+          '|-- lib\n'
+          "|   '-- ack_tool.dart (2 KB)\n"
+          "'-- pubspec.yaml (<1 KB)\n"
+          '\n'
+          'Package has 0 warnings.\n';
+
+      expect(publishedFiles(output), ['lib/ack_tool.dart', 'pubspec.yaml']);
+    });
+
+    test('a directory without files adds no path', () {
+      const output =
+          'Publishing ack_tool 1.0.0 to https://pub.dev:\n'
+          '├── lib\n'
+          '└── pubspec.yaml (12 MB)\n';
+
+      expect(publishedFiles(output), ['pubspec.yaml']);
+    });
+
+    test('output without an upload tree is not mistaken for an empty one', () {
+      expect(publishedFiles('Package has 0 warnings.\n'), isNull);
+    });
+  });
+
+  group('uploadFileSetProblems', () {
+    const tracked = [
+      '.pubignore',
+      'CHANGELOG.md',
+      'analysis_options.yaml',
+      'bin/ack_tool.dart',
+      'lib/ack_tool.dart',
+      'lib/src/tool/marker.dart',
+      'lib/src/zeta.dart',
+      'pubspec.yaml',
+      'test/support/fixtures.dart',
+      'test/tool_test.dart',
+      'tool/release.dart',
+    ];
+
+    test('accepts an upload that holds the tracked library', () {
+      expect(
+        uploadFileSetProblems(
+          published: publishedFiles(_dryRunOutput)!,
+          tracked: tracked,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('names a tracked library file that the upload leaves out', () {
+      // What an unanchored `tool/` rule in `.pubignore` does to `lib/src/tool/`.
+      final published = publishedFiles(_dryRunOutput)!
+        ..remove('lib/src/tool/marker.dart');
+
+      expect(uploadFileSetProblems(published: published, tracked: tracked), [
+        'tracked file lib/src/tool/marker.dart is not in the upload',
+      ]);
+    });
+
+    test('names a tracked executable that the upload leaves out', () {
+      final published = publishedFiles(_dryRunOutput)!
+        ..remove('bin/ack_tool.dart');
+
+      expect(uploadFileSetProblems(published: published, tracked: tracked), [
+        'tracked file bin/ack_tool.dart is not in the upload',
+      ]);
+    });
+
+    test('names an uploaded file that git does not track', () {
+      final published = publishedFiles(_dryRunOutput)!
+        ..addAll(['hook/build.dart', 'lib/untracked_extra.dart']);
+
+      expect(uploadFileSetProblems(published: published, tracked: tracked), [
+        'the upload contains hook/build.dart, which git does not track',
+        'the upload contains lib/untracked_extra.dart, which git does not '
+            'track',
+      ]);
+    });
+
+    test('reports both kinds of difference together', () {
+      expect(
+        uploadFileSetProblems(
+          published: const ['lib/extra.dart', 'pubspec.yaml'],
+          tracked: const ['lib/ack_tool.dart', 'pubspec.yaml'],
+        ),
+        [
+          'tracked file lib/ack_tool.dart is not in the upload',
+          'the upload contains lib/extra.dart, which git does not track',
+        ],
+      );
+    });
+  });
+
+  test('every .pubignore directory rule is anchored to the package root', () {
+    // A rule such as `tool/` also matches `lib/src/tool/`, so `pub` would
+    // leave a library file out of the upload. `/tool/` matches only the
+    // directory next to the `.pubignore` file.
+    for (final package in publishableAckPackages) {
+      final path = 'packages/$package/.pubignore';
+      final directoryRules = File(path)
+          .readAsLinesSync()
+          .map((line) => line.trim())
+          .where((line) => !line.startsWith('#') && line.endsWith('/'));
+
+      expect(
+        directoryRules,
+        everyElement(startsWith('/')),
+        reason: '$path must anchor every directory rule with a leading slash',
+      );
+    }
+  });
 }
+
+/// The file tree of a dry run, as `pub publish --dry-run` prints it.
+const _dryRunOutput =
+    'Resolving dependencies...\n'
+    'Got dependencies!\n'
+    'Publishing ack_tool 1.0.0 to https://pub.dev:\n'
+    '├── CHANGELOG.md (38 KB)\n'
+    '├── bin\n'
+    '│   └── ack_tool.dart (1 KB)\n'
+    '├── lib\n'
+    '│   ├── ack_tool.dart (<1 KB)\n'
+    '│   └── src\n'
+    '│       ├── tool\n'
+    '│       │   └── marker.dart (2 KB)\n'
+    '│       └── zeta.dart (15 KB)\n'
+    '├── pubspec.yaml (<1 KB)\n'
+    '└── test\n'
+    '    ├── support\n'
+    '    │   └── fixtures.dart (3 KB)\n'
+    '    └── tool_test.dart (5 KB)\n'
+    '\n'
+    'Total compressed archive size: 12 KB.\n'
+    'Validating package...\n'
+    'The server may enforce additional checks.\n'
+    '\n'
+    'Package has 0 warnings.\n';
