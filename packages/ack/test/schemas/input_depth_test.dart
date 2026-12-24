@@ -28,6 +28,56 @@ Matcher _depthError(String path) => isA<SchemaConstraintsError>()
       'max_collection_depth',
     );
 
+/// [depth] nested collection schemas: [innermost] and the schemas that [wrap]
+/// puts around it.
+AckSchema<Object, Object> _nestedSchema(
+  int depth, {
+  required AckSchema<Object, Object> innermost,
+  required AckSchema<Object, Object> Function(AckSchema<Object, Object>) wrap,
+}) {
+  var schema = innermost;
+  for (var i = 1; i < depth; i++) {
+    schema = wrap(schema);
+  }
+  return schema;
+}
+
+/// Like [_nestedList], with the element type that a list schema encodes.
+List<Object> _nestedRuntimeList(int depth) {
+  var value = <Object>[];
+  for (var i = 1; i < depth; i++) {
+    value = [value];
+  }
+  return value;
+}
+
+/// [depth] nested maps, each inside the value of [key] in the map around it.
+Map<String, Object?> _nestedMap(int depth, String key) {
+  var value = <String, Object?>{};
+  for (var i = 1; i < depth; i++) {
+    value = {key: value};
+  }
+  return value;
+}
+
+/// The single failure below [error], under any number of nested errors.
+SchemaError _onlyLeaf(SchemaError error) {
+  var leaf = error;
+  while (leaf is SchemaNestedError) {
+    leaf = leaf.errors.single;
+  }
+  return leaf;
+}
+
+Matcher _depthErrorWithMessage(String path) => allOf(
+  _depthError(path),
+  isA<SchemaConstraintsError>().having(
+    (error) => error.constraints.single.message,
+    'constraint message',
+    'Input exceeds the maximum collection depth of 100.',
+  ),
+);
+
 class _ObservedList extends ListBase<Object?> {
   _ObservedList(this.items);
 
@@ -96,6 +146,81 @@ void main() {
       final parent = result.getError() as SchemaNestedError;
       expect(parent.errors.single, _depthError(nestedPath));
     }
+  });
+
+  // Typed collection schemas count their own nesting. They do not use the
+  // walk that bounds `Ack.any()` and imported schemas.
+  group('typed schemas allow 100 nested collections and reject 101', () {
+    void expectLimit({
+      required AckSchema<Object, Object> Function(int depth) schema,
+      required Object Function(int depth) value,
+      required String rejectedPath,
+    }) {
+      final allowed = schema(100);
+      expect(allowed.safeParse(value(100)).getOrThrow(), value(100));
+      expect(allowed.safeEncode(value(100)).getOrThrow(), value(100));
+
+      final rejected = schema(101);
+      for (final result in [
+        rejected.safeParse(value(101)),
+        rejected.safeEncode(value(101)),
+      ]) {
+        expect(
+          _onlyLeaf(result.getError()),
+          _depthErrorWithMessage(rejectedPath),
+        );
+      }
+    }
+
+    test('lists', () {
+      expectLimit(
+        schema: (depth) => _nestedSchema(
+          depth,
+          innermost: Ack.list(Ack.integer()),
+          wrap: Ack.list,
+        ),
+        value: _nestedRuntimeList,
+        rejectedPath: path,
+      );
+    });
+
+    test('maps', () {
+      expectLimit(
+        schema: (depth) => _nestedSchema(
+          depth,
+          innermost: Ack.map(Ack.integer()),
+          wrap: Ack.map,
+        ),
+        value: (depth) => _nestedMap(depth, 'key'),
+        rejectedPath: '#${'/key' * 100}',
+      );
+    });
+
+    test('objects', () {
+      expectLimit(
+        schema: (depth) => _nestedSchema(
+          depth,
+          innermost: Ack.object({}),
+          wrap: (child) => Ack.object({'child': child}),
+        ),
+        value: (depth) => _nestedMap(depth, 'child'),
+        rejectedPath: '#${'/child' * 100}',
+      );
+    });
+  });
+
+  test('a typed depth failure prints its path and the limit', () {
+    final rejected = _nestedSchema(
+      101,
+      innermost: Ack.list(Ack.integer()),
+      wrap: Ack.list,
+    );
+
+    expect(
+      rejected.safeParse(_nestedList(101)).getError().toString(),
+      '$path: Constraints not met: '
+      'Input exceeds the maximum collection depth of 100.',
+    );
   });
 
   test('recursive trees use the lazy schema maxDepth', () {
