@@ -50,6 +50,14 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
   /// Optional custom message builder. If provided, overrides default messages.
   final String Function(T value, num extractedValue)? customMessageBuilder;
 
+  /// Whether [valueExtractor] counts the code points of a string.
+  ///
+  /// Counting walks the whole string, but its UTF-16 length is known and
+  /// bounds the count: `n` code units hold between `ceil(n / 2)` and `n` code
+  /// points. [isValid] and [validate] use that to count only when the length
+  /// leaves the comparison open.
+  final bool _countsCodePoints;
+
   const ComparisonConstraint({
     required super.constraintKey,
     required super.description,
@@ -58,13 +66,23 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
     this.multipleValue,
     required this.valueExtractor,
     this.customMessageBuilder,
-  });
+  }) : _countsCodePoints = false;
+
+  const ComparisonConstraint._codePointLength({
+    required super.constraintKey,
+    required super.description,
+    required this.type,
+    required this.threshold,
+    required this.valueExtractor,
+    required this.customMessageBuilder,
+  }) : multipleValue = null,
+       _countsCodePoints = true;
 
   // --- Factory methods for specific use cases ---
 
   // String length
   static ComparisonConstraint<String> stringMinLength(int min) =>
-      ComparisonConstraint<String>(
+      ComparisonConstraint<String>._codePointLength(
         type: ComparisonType.gte,
         threshold: _requireNonNegative(min, 'min'),
         valueExtractor: (s) => s.runes.length,
@@ -74,7 +92,7 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
             'Too short. Minimum $min characters, got ${extracted.toInt()}.',
       );
   static ComparisonConstraint<String> stringMaxLength(int max) =>
-      ComparisonConstraint<String>(
+      ComparisonConstraint<String>._codePointLength(
         type: ComparisonType.lte,
         threshold: _requireNonNegative(max, 'max'),
         valueExtractor: (s) => s.runes.length,
@@ -84,7 +102,7 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
             'Too long. Maximum $max characters, got ${extracted.toInt()}.',
       );
   static ComparisonConstraint<String> stringExactLength(int length) =>
-      ComparisonConstraint<String>(
+      ComparisonConstraint<String>._codePointLength(
         type: ComparisonType.eq,
         threshold: _requireNonNegative(length, 'length'),
         valueExtractor: (s) => s.runes.length,
@@ -208,8 +226,57 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
 
   @override
   bool isValid(T value) {
-    final num extracted = valueExtractor(value);
+    if (_countsCodePoints && value is String) {
+      final decided = _decideFromCodeUnits(value.length);
+      if (decided != null) return decided;
+    }
 
+    return _holds(valueExtractor(value));
+  }
+
+  /// Validates [value], counting the code points of a string at most once.
+  @override
+  ConstraintError? validate(T value) {
+    if (!_countsCodePoints || value is! String) return super.validate(value);
+    final decided = _decideFromCodeUnits(value.length);
+    if (decided ?? false) return null;
+    // One count serves the comparison, if it is still open, and the message.
+    final num codePoints = valueExtractor(value);
+    if (decided == null && _holds(codePoints)) return null;
+
+    return ConstraintError(
+      constraint: this,
+      message: _messageFor(value, codePoints),
+      context: buildContext(value),
+    );
+  }
+
+  /// Whether a string of [codeUnits] UTF-16 code units satisfies this
+  /// constraint on its code-point count, or `null` when only a count can tell.
+  bool? _decideFromCodeUnits(int codeUnits) {
+    // Every code point takes one or two code units.
+    final fewest = (codeUnits + 1) ~/ 2;
+
+    return switch (type) {
+      ComparisonType.gte =>
+        fewest >= threshold
+            ? true
+            : codeUnits < threshold
+            ? false
+            : null,
+      ComparisonType.lte =>
+        codeUnits <= threshold
+            ? true
+            : fewest > threshold
+            ? false
+            : null,
+      ComparisonType.eq =>
+        codeUnits < threshold || fewest > threshold ? false : null,
+      ComparisonType.gt || ComparisonType.lt => null,
+    };
+  }
+
+  bool _holds(num extracted) {
     return switch (type) {
       ComparisonType.gt => extracted > threshold,
       ComparisonType.gte => extracted >= threshold,
@@ -227,12 +294,11 @@ final class ComparisonConstraint<T extends Object> extends Constraint<T>
   }
 
   @override
-  String buildMessage(T value) {
-    // This method is only called if isValid returns false, so value is non-null.
-    final nonNullValue = value;
-    final num extracted = valueExtractor(nonNullValue);
+  String buildMessage(T value) => _messageFor(value, valueExtractor(value));
+
+  String _messageFor(T value, num extracted) {
     if (customMessageBuilder != null) {
-      return customMessageBuilder!(nonNullValue, extracted);
+      return customMessageBuilder!(value, extracted);
     }
 
     // Default messages
