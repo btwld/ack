@@ -95,6 +95,7 @@ void main() {
           "|   '-- ack_tool.dart (2 KB)\n"
           "'-- pubspec.yaml (<1 KB)\n"
           '\n'
+          'Total compressed archive size: 12 KB.\n'
           'Package has 0 warnings.\n';
 
       expect(publishedFiles(output), ['lib/ack_tool.dart', 'pubspec.yaml']);
@@ -104,10 +105,23 @@ void main() {
       const output =
           'Publishing ack_tool 1.0.0 to https://pub.dev:\n'
           '├── lib\n'
-          '└── pubspec.yaml (12 MB)\n';
+          '└── pubspec.yaml (12 MB)\n'
+          '\n'
+          'Total compressed archive size: 12 MB.\n';
 
       expect(publishedFiles(output), ['pubspec.yaml']);
     });
+
+    test(
+      'a tree that the output cuts short is not mistaken for a whole one',
+      () {
+        const output =
+            'Publishing ack_tool 1.0.0 to https://pub.dev:\n'
+            '├── pubspec.yaml (<1 KB)\n';
+
+        expect(publishedFiles(output), isNull);
+      },
+    );
 
     test('output without an upload tree is not mistaken for an empty one', () {
       expect(publishedFiles('Package has 0 warnings.\n'), isNull);
@@ -166,6 +180,32 @@ void main() {
       );
     });
 
+    // The untracked `tool/secret.env` comes after the line that cannot be read.
+    for (final (description, unreadable) in const [
+      // How `pub` prints a file name that holds one or two line feeds.
+      ('an unreadable line', '    ├── a\nb.txt (<1 KB)\n'),
+      ('an empty line', '    ├── a\n\nb.txt (<1 KB)\n'),
+      ('an entry two levels below its parent', '        ├── a.txt (<1 KB)\n'),
+    ]) {
+      test('fails an upload tree with $description', () {
+        expect(
+          uploadFileSetFailure(
+            'ack_tool',
+            'Publishing ack_tool 1.0.0 to https://pub.dev:\n'
+                '├── pubspec.yaml (<1 KB)\n'
+                '└── tool\n'
+                '$unreadable'
+                '    └── secret.env (<1 KB)\n'
+                '\n'
+                'Total compressed archive size: <1 KB.\n'
+                'Package has 0 warnings.\n',
+            tracked: ['pubspec.yaml'],
+          ),
+          'ack_tool: publish validation printed no file list to verify',
+        );
+      });
+    }
+
     test('fails output without an upload tree', () {
       expect(
         uploadFileSetFailure(
@@ -195,6 +235,7 @@ void main() {
       'Publishing ack 1.0.0 to https://pub.dev:\n'
       '└── pubspec.yaml (<1 KB)\n'
       '\n'
+      'Total compressed archive size: <1 KB.\n'
       'Package has 0 warnings.\n'
       'END\n',
     );

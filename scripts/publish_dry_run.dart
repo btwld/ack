@@ -133,25 +133,29 @@ String? uploadFileSetFailure(
 }
 
 /// The package-relative paths of the files that a dry run would upload, or
-/// `null` when the output carries no file tree to read.
+/// `null` when the output carries no file tree that can be read to its end.
 ///
 /// `pub` draws the upload as a tree under a `Publishing ... to ...:` line. A
 /// file line ends with its size, such as `(2 KB)`; a directory line does not.
+/// An empty line and the archive size follow the tree. An empty line alone
+/// does not end it, because `pub` prints a line feed in a file name as it is.
 List<String>? publishedFiles(String output) {
   final lines = output.split('\n').map((line) => line.trimRight()).toList();
   final heading = lines.lastIndexWhere(_uploadTreeHeading.hasMatch);
-  if (heading < 0) return null;
+  final archiveSize = lines.lastIndexWhere(_archiveSizeLine.hasMatch);
+  if (heading < 0 || archiveSize < heading + 2) return null;
+  if (lines[archiveSize - 1].isNotEmpty) return null;
 
   final files = <String>[];
   final directories = <String>[];
-  for (final line in lines.skip(heading + 1)) {
+  for (final line in lines.sublist(heading + 1, archiveSize - 1)) {
     final entry = _uploadTreeEntry.firstMatch(line);
-    if (entry == null) break;
+    if (entry == null) return null;
 
     // Each level of the tree indents its entries by four characters.
     final depth = entry.group(1)!.length ~/ 4;
     final name = entry.group(2)!;
-    if (depth > directories.length) break;
+    if (depth > directories.length) return null;
     directories.removeRange(depth, directories.length);
     final size = _uploadFileSize.firstMatch(name);
     if (size == null) {
@@ -165,6 +169,8 @@ List<String>? publishedFiles(String output) {
 }
 
 final _uploadTreeHeading = RegExp(r'^Publishing \S+ \S+ to \S+:$');
+
+final _archiveSizeLine = RegExp(r'^Total compressed archive size: ');
 
 /// The indentation and the name of one tree line. `pub` draws the tree with
 /// ASCII characters where it cannot use Unicode.
