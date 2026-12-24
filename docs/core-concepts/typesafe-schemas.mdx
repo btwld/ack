@@ -404,8 +404,7 @@ values in `Map<String, Tag>`, choose a `Tag` schema that rejects null.
 Use `Map<String, Tag?>` when the map should keep a null value.
 
 To allow an omitted key and reject a present null, leave out the constructor
-default. In beta.4, writing `= null` explicitly can cause encoding to fail
-after a successful parse of `{}`.
+default.
 
 ```dart compile=optional-example
 @Schemable()

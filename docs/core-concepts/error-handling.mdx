@@ -65,9 +65,11 @@ A `SchemaError` describes one validation failure. Read its members to find what 
 | `stackTrace` | The stack trace of that exception, or `null`. |
 | `toString()` | One `path: message` line per failure. Ack never adds input values or callback exception text; a callback failure adds `(callback threw)`. Messages you write and paths built from input keys can still contain input, so review them before you show errors to users. |
 | `toErrorString()` | A single `message at path: path` string. |
-| `toMap()` | A map for logs. It includes `value` and `cause` text. |
+| `toMap()` | A map for logs. It includes `cause` text and the raw input as `value`. |
 
 `AckException.toJson()` returns the same data as pretty-printed JSON, and keeps the error structure. It represents unsupported diagnostic values as strings. Use `toMap()` and `toJson()` for diagnostic logs, never for end-user text.
+
+The `value` in `toMap()` is the input object itself, so `jsonEncode(error.toMap())` throws for an input that is not JSON-safe, such as a `DateTime`. For a serialized log, use `AckException.toJson()`.
 
 ```dart compile=body
 final userSchema = Ack.object({
@@ -97,7 +99,7 @@ if (result.isFail) {
 }
 ```
 
-When an object fails on more than one property, `getError()` returns a `SchemaNestedError`. Walk its `errors` to reach each failure. Each child has its own `path`. See [`SchemaNestedError`](#schemanestederror).
+When a property of an object fails, `getError()` returns a `SchemaNestedError`, also when only one property fails. Walk its `errors` to reach each failure. Each child has its own `path`. See [`SchemaNestedError`](#schemanestederror).
 
 ## Error types
 
@@ -142,27 +144,37 @@ if (result.isFail) {
 ### `SchemaNestedError`
 
 Raised when validation fails within nested objects or lists. Contains a list of child errors.
+The child for a nested object or list is itself a `SchemaNestedError`.
 
 ```dart compile=body
 final schema = Ack.object({
   'name': Ack.string().minLength(2),
-  'age': Ack.integer().min(0),
+  'address': Ack.object({
+    'city': Ack.string(),
+  }),
 });
 
 final result = schema.safeParse({
-  'name': 'J',    // Too short
-  'age': -5,      // Negative
+  'name': 'J', // Too short
+  'address': {'city': 123}, // Wrong type
 });
 
 if (result.isFail) {
   final error = result.getError() as SchemaNestedError;
-  print('Nested errors: ${error.errors.length}');
+  print('Nested errors: ${error.errors.length}'); // 2
 
   // Recursively inspect nested errors
-  for (final nestedError in error.errors) {
-    print('- Field: ${nestedError.name}');
-    print('- Error: ${nestedError.message}');
+  void printFailures(SchemaError error) {
+    if (error is SchemaNestedError) {
+      error.errors.forEach(printFailures);
+    } else {
+      print('${error.path}: ${error.message}');
+    }
   }
+
+  printFailures(error);
+  // #/name: Constraints not met: Too short. Minimum 2 characters, got 1.
+  // #/address/city: Expected string, got integer
 }
 ```
 

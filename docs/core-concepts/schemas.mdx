@@ -299,10 +299,11 @@ Ack compares collection defaults by their contents.
 
 If your default contains typed maps or lists, test the result of parsing
 an omitted key. For a map of roles, use `Ack.map(Ack.enumValues(Role.values))`.
-Read the validated default with `schema.parse(null)`. In beta.4, reading
-`schema.defaultValue` directly can throw a `TypeError` for a typed collection.
+Read the validated default with `schema.parse(null)`.
 An instance check such as `Ack.instance<Map<String, Role>>()` gives Ack
-no value schema to restore the enum type when it copies a map.
+no value schema to restore the enum type when it copies a map. With a default
+on that schema, parsing an omitted key fails with a type mismatch, and reading
+`schema.defaultValue` throws `UnsupportedError`.
 
 ## Object schema operations
 

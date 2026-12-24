@@ -183,7 +183,9 @@ Ack.string().toUpperCase()
 
 Apply these to [`Ack.integer()`](./schemas.mdx#number), [`Ack.double()`](./schemas.mdx#number), or [`Ack.number()`](./schemas.mdx#number) schemas.
 
-### `min(num limit)`
+A `limit` or `factor` has the number type of the schema: `int` on `Ack.integer()`, `double` on `Ack.double()` and `num` on `Ack.number()`. For example, `Ack.integer().min(0.5)` does not compile.
+
+### `min(limit)`
 Requires a value `>= limit` (inclusive).
 ```dart compile=expressions
 Ack.integer().min(0) // >= 0
@@ -191,7 +193,7 @@ Ack.double().min(0.0) // >= 0.0
 Ack.number().min(0) // >= 0
 ```
 
-### `max(num limit)`
+### `max(limit)`
 Requires a value `<= limit` (inclusive).
 ```dart compile=expressions
 Ack.integer().max(100) // <= 100
@@ -199,7 +201,7 @@ Ack.double().max(100.0) // <= 100.0
 Ack.number().max(100) // <= 100
 ```
 
-### `greaterThan(num limit)`
+### `greaterThan(limit)`
 Requires a value strictly `> limit` (exclusive).
 ```dart compile=expressions
 Ack.integer().greaterThan(0) // > 0
@@ -207,7 +209,7 @@ Ack.double().greaterThan(0.0) // > 0.0
 Ack.number().greaterThan(0) // > 0
 ```
 
-### `lessThan(num limit)`
+### `lessThan(limit)`
 Requires a value strictly `< limit` (exclusive).
 ```dart compile=expressions
 Ack.integer().lessThan(100) // < 100
@@ -215,7 +217,7 @@ Ack.double().lessThan(100.0) // < 100.0
 Ack.number().lessThan(100) // < 100
 ```
 
-### `multipleOf(num factor)`
+### `multipleOf(factor)`
 Requires a value that is a multiple of `factor`. The check uses exact arithmetic on the decimal representation. Round accumulated floating-point sums or validate integer units such as cents.
 ```dart compile=expressions
 Ack.integer().multipleOf(5) // Must be divisible by 5
