@@ -614,6 +614,75 @@ void main() {
       });
     });
 
+    test('stores the ip rule without a version in extensions', () {
+      final schema = Ack.string().ip();
+
+      final model = schema.toSchemaModel() as AckStringSchemaModel;
+
+      expect(schema.safeParse('not an address').isFail, isTrue);
+      expect(model.format, isNull);
+      expect(model.pattern, isNull);
+      expect(model.extensions, {
+        'anyOf': [
+          {'format': 'ipv4'},
+          {'format': 'ipv6'},
+        ],
+      });
+      expect(model.toJsonSchema(), {
+        'type': 'string',
+        'anyOf': [
+          {'format': 'ipv4'},
+          {'format': 'ipv6'},
+        ],
+      });
+
+      for (final version in [4, 6]) {
+        final versioned =
+            Ack.string().ip(version: version).toSchemaModel()
+                as AckStringSchemaModel;
+
+        expect(versioned.format, 'ipv$version');
+        expect(versioned.extensions, isEmpty);
+      }
+    });
+
+    test('stores the null exclusion of a codec over a union in extensions', () {
+      final union = Ack.anyOf([Ack.string().nullable(), Ack.integer()]);
+      final schema = CodecSchema.create<Object, Object, Object>(
+        inputSchema: union,
+        outputSchema: Ack.any(),
+        decoder: (value) => value,
+        encoder: (value) => value,
+      );
+
+      final model = schema.toSchemaModel() as AckAnyOfSchemaModel;
+
+      expect(schema.safeParse(null).isFail, isTrue);
+      expect(model.nullable, isFalse);
+      expect(model.schemas.first.nullable, isTrue);
+      expect(model.extensions, {
+        'allOf': [
+          {
+            'not': {'type': 'null'},
+          },
+        ],
+      });
+    });
+
+    test('stores the second of two rules for one keyword in extensions', () {
+      final schema = Ack.string().startsWith('a').endsWith('b');
+
+      final model = schema.toSchemaModel() as AckStringSchemaModel;
+
+      expect(schema.safeParse('ac').isFail, isTrue);
+      expect(model.pattern, '^a');
+      expect(model.extensions, {
+        'allOf': [
+          {'pattern': r'b$'},
+        ],
+      });
+    });
+
     test('stores a later value of a repeated keyword in extensions', () {
       final schema = Ack.string().minLength(2).minLength(5);
 
