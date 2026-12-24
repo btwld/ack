@@ -40,7 +40,7 @@ final class AckDataClassEmitter {
 
   final String? ackPrefix;
 
-  /// Private mixin applied by a hand-written `@AckModel` class.
+  /// Private mixin applied by a hand-written `@Schemable` class.
   String mixin({
     required String className,
     required String facadeName,
@@ -87,7 +87,7 @@ final class AckDataClassEmitter {
     ];
 
     return '''
-${includeValueMembers ? '${copyWithContract(className: className, parameters: copyWithParameters, supertypes: copyWithSupertypes)}\n\n' : ''}mixin ${'_\$${className}Ack'} {
+${includeValueMembers ? '${copyWithContract(className: className, parameters: copyWithParameters, supertypes: copyWithSupertypes)}\n\n' : ''}mixin ${ackClassMixinName(className)} {
   ${members.join('\n\n  ')}
 }''';
   }
