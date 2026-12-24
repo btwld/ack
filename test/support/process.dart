@@ -49,6 +49,9 @@ String runGit(Directory repository, List<String> args) {
 }
 
 /// Runs [command] in [directory] and fails the test unless it exits with 0.
+///
+/// The command gets no `GIT_*` variable, because the Flutter launcher runs
+/// git in its own checkout and rebuilds its cache when the answer changes.
 Future<void> runSuccessfully(
   Directory directory,
   String command,
@@ -58,6 +61,8 @@ Future<void> runSuccessfully(
     command,
     args,
     workingDirectory: directory.path,
+    environment: environmentWithoutGit(),
+    includeParentEnvironment: false,
   );
   expect(
     result.exitCode,
