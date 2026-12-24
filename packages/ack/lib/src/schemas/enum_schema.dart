@@ -48,19 +48,16 @@ final class EnumSchema<T extends Enum> extends AckSchema<String, T>
 
     if (parsed == null) {
       final allowed = values.map((e) => e.name).toList(growable: false);
-      final closest = findClosestStringMatch(value, allowed);
-      final suggestion = closest != null && closest != value
-          ? ' Did you mean "$closest"?'
-          : '';
+      final suggestion = stringMatchSuggestion(value, allowed);
 
       final error = ConstraintError(
         constraint: _EnumValuesConstraint(allowed),
         message:
-            'Invalid enum value. Allowed: ${allowed.map((s) => '"$s"').join(', ')}.$suggestion',
+            'Invalid enum value. Allowed: ${allowed.map((s) => '"$s"').join(', ')}.${suggestion.suffix}',
         context: {
           'received': value,
           'allowedValues': allowed,
-          'closestMatchSuggestion': ?closest,
+          'closestMatchSuggestion': ?suggestion.closest,
         },
       );
 
