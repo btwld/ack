@@ -147,6 +147,18 @@ void main() {
     ]);
   });
 
+  test('leaves a backslash as it is', () {
+    final schema = Ack.object({
+      'labels': Ack.map(
+        Ack.string().refine((_) => false, message: r'Bad\label'),
+      ),
+    });
+    final error = parseMcpToolArguments(schema, {
+      'labels': {r'a\nb': 'x'},
+    }).getError();
+    expect(describeAckValidationError(error), [r'#/labels/a\nb: Bad\label']);
+  });
+
   test('escapes the name of the tool in the error of a call', () {
     final error = parseMcpToolArguments(searchSchema(), {}).getError();
     final result = ackValidationErrorToCallToolResult(

@@ -289,7 +289,9 @@ void main() {
     ),
   ]) {
     test('advertises a pattern mcp_dart never compiles in $name', () {
-      expectAdvertised(schema, const <String, Object?>{});
+      const args = <String, Object?>{};
+      expectAdvertised(schema, args);
+      expect(schema.safeParse(args).isOk, isTrue);
     });
   }
 
@@ -580,6 +582,16 @@ void main() {
         },
       }),
       r'Local $ref is unresolved: #/definitions/missing',
+    ),
+    (
+      r'two schemas with one $id',
+      rendering({
+        'properties': {
+          'a': {r'$id': 'https://example.test/a'},
+          'b': {r'$id': 'https://example.test/a'},
+        },
+      }),
+      'Duplicate schema resource identifier: https://example.test/a',
     ),
     (
       r'a nested $schema that is not a string',
