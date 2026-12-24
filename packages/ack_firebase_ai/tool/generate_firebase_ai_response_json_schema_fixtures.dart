@@ -75,9 +75,11 @@ void _writeNativeFixtures(FirebaseAiNativeSchemaFixtureFamily family) {
     fixtureDir.createSync(recursive: true);
   }
 
+  // Build the cases first: a case without a mapping throws, and it must do
+  // so before the committed fixtures are removed.
+  final cases = firebaseAiNativeSchemaCases(family);
   _deleteStaleFixtures(fixtureDir);
 
-  final cases = firebaseAiNativeSchemaCases(family);
   final featureCoverage = <String, List<String>>{};
   final manifestFixtures = <Map<String, Object?>>[];
 
