@@ -752,11 +752,14 @@ void main() {
     final native = Ack.string().uri();
     final codec = Ack.uri();
 
-    // The rows of uri_validation_test.dart and a few more.
     const valid = [
       'https://example.com/path?x=1#section',
       'http://example.com',
       'ftp://files.example.com/resource.txt',
+      // Lenient on purpose. uri() is Dart's Uri parsing plus a scheme and a
+      // host. It is not an RFC 3986 check. Browsers, frameworks and other
+      // tools produce the values below, and a stricter format would be a
+      // breaking change for callers that validate them today.
       'https://example.com/my file.pdf',
       'https://example.com/search?q=hello world',
       'https://exa mple.com',
@@ -775,6 +778,8 @@ void main() {
       's3://bucket/key',
       'myapp://open/item/42',
       'file://server/share/doc.txt',
+      // Only ASCII control characters are rejected. Other control and
+      // separator characters are not.
       'https://example.com/a\u0080b',
       'https://example.com/a\u0085b',
       'https://example.com/a\u00a0b',
@@ -790,7 +795,7 @@ void main() {
     const invalid = [
       'not a uri',
       '',
-      // The control characters of uri_validation_test.dart.
+      // ASCII control characters.
       'https://example.com\n',
       'https://example.com/\r\nSet-Cookie: a=b',
       'https://exa\tmple.com/',
