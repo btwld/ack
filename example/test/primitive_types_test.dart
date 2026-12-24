@@ -194,21 +194,24 @@ void main() {
       in _valueModels) {
     group(name, () {
       test('the schema and the model decode and encode the same values', () {
+        expect(accepted, isNotEmpty);
         for (final MapEntry(key: wire, value: runtime) in accepted.entries) {
-          expect(schema.parse(wire), runtime);
-          expect(schema.encode(runtime), wire);
+          expect(schema.parse(wire), runtime, reason: '$wire');
+          expect(schema.encode(runtime), wire, reason: '$wire');
 
           final (value, json) = open(wire);
-          expect(value, runtime);
-          expect(json, wire);
-          expect(safeParse(wire).isOk, isTrue);
+          expect(value, runtime, reason: '$wire');
+          expect(json, wire, reason: '$wire');
+          expect(safeParse(wire).isOk, isTrue, reason: '$wire');
         }
       });
 
       test('the schema and the model reject the same values', () {
+        expect(rejected, isNotEmpty);
         for (final wire in rejected) {
           expect(schema.safeParse(wire).isFail, isTrue, reason: '$wire');
           expect(safeParse(wire).isFail, isTrue, reason: '$wire');
+          expect(safeParse(wire).getOrNull(), isNull, reason: '$wire');
           expect(
             () => schema.parse(wire),
             throwsA(isA<AckException>()),

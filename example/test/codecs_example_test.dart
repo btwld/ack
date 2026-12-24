@@ -23,6 +23,11 @@ void main() {
         'priority': Priority.high,
       });
       expect(eventSchema.encode(event), wire);
+      // The fraction of a second is optional on the wire.
+      expect(
+        eventSchema.parse({...wire, 'startsAt': '2026-01-01T09:00:00Z'}),
+        event,
+      );
     });
 
     test('custom codec round-trips in both directions', () {
