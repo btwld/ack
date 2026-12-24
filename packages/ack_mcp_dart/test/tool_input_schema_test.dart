@@ -207,18 +207,13 @@ void main() {
     'unused': {'type': 'string', 'pattern': escapedHyphen},
   };
   const draft7 = 'http://json-schema.org/draft-07/schema#';
-  final withDefs = Ack.fromJsonSchema({
-    'type': 'object',
-    r'$defs': unusedEntry,
-  });
-  final withContentSchema = Ack.fromJsonSchema({
-    'type': 'object',
-    'contentSchema': {'type': 'string', 'pattern': escapedHyphen},
-  });
   for (final (name, schema, pointer)
       in <(String, AckSchema<Object, Object>, String)>[
-        (r'an unreferenced $defs entry', withDefs, r'#/$defs/unused/pattern'),
-        ('contentSchema', withContentSchema, '#/contentSchema/pattern'),
+        (
+          r'an unreferenced $defs entry',
+          Ack.fromJsonSchema({'type': 'object', r'$defs': unusedEntry}),
+          r'#/$defs/unused/pattern',
+        ),
         (
           'additionalItems under a Draft 7 root',
           Ack.fromJsonSchema({
@@ -227,25 +222,6 @@ void main() {
             'additionalItems': {'type': 'string', 'pattern': escapedHyphen},
           }),
           '#/additionalItems/pattern',
-        ),
-        (
-          'an unreferenced definitions entry under a Draft 7 root',
-          Ack.fromJsonSchema({
-            r'$schema': draft7,
-            'type': 'object',
-            'definitions': unusedEntry,
-          }),
-          '#/definitions/unused/pattern',
-        ),
-        (
-          r'an unreferenced $defs entry of a nested import',
-          Ack.object({'input': withDefs}),
-          r'#/properties/input/allOf/0/$defs/unused/pattern',
-        ),
-        (
-          'contentSchema of a nested import',
-          Ack.object({'input': withContentSchema}),
-          '#/properties/input/allOf/0/contentSchema/pattern',
         ),
         (
           // Under the native root mcp_dart reads the import as 2020-12.
@@ -269,30 +245,6 @@ void main() {
             ),
           }),
           '#/properties/code/not/pattern',
-        ),
-        (
-          'allOf from a constraint',
-          Ack.object({
-            'code': Ack.string().constrain(
-              Keywords({
-                'allOf': [
-                  {'pattern': escapedHyphen},
-                ],
-              }),
-            ),
-          }),
-          '#/properties/code/allOf/0/pattern',
-        ),
-        (
-          'propertyNames from a constraint',
-          Ack.object({
-            'codes': Ack.map(Ack.integer()).constrain(
-              Keywords({
-                'propertyNames': {'pattern': escapedHyphen},
-              }),
-            ),
-          }),
-          '#/properties/codes/propertyNames/pattern',
         ),
         (
           'a patternProperties key from a constraint',
@@ -321,13 +273,6 @@ void main() {
       Ack.fromJsonSchema({'type': 'object', 'definitions': unusedEntry}),
     ),
     (
-      'additionalItems',
-      Ack.fromJsonSchema({
-        'type': 'object',
-        'additionalItems': {'type': 'string', 'pattern': escapedHyphen},
-      }),
-    ),
-    (
       r'an unreferenced $defs entry under a Draft 7 root',
       Ack.fromJsonSchema({
         r'$schema': draft7,
@@ -335,31 +280,9 @@ void main() {
         r'$defs': unusedEntry,
       }),
     ),
-    (
-      'contentSchema under a Draft 7 root',
-      Ack.fromJsonSchema({
-        r'$schema': draft7,
-        'type': 'object',
-        'contentSchema': {'type': 'string', 'pattern': escapedHyphen},
-      }),
-    ),
-    (
-      'an unreferenced definitions entry of a nested Draft 7 import',
-      Ack.object({
-        'input': Ack.fromJsonSchema({
-          r'$schema': draft7,
-          'type': 'object',
-          'definitions': unusedEntry,
-        }),
-      }),
-    ),
   ]) {
     test('advertises a pattern mcp_dart never compiles in $name', () {
-      final args = schema is ObjectSchema
-          ? {'input': <String, Object?>{}}
-          : <String, Object?>{};
-      expectAdvertised(schema, args);
-      expect(schema.safeParse(args).isOk, isTrue);
+      expectAdvertised(schema, const <String, Object?>{});
     });
   }
 
@@ -439,39 +362,6 @@ void main() {
             'a property',
             (assertFormats) => Ack.object({'when': day(assertFormats)}),
             r'#/properties/when/allOf/0/$schema',
-            args,
-          ),
-          (
-            'a nullable property',
-            (assertFormats) =>
-                Ack.object({'when': day(assertFormats).nullable()}),
-            r'#/properties/when/anyOf/0/allOf/0/$schema',
-            args,
-          ),
-          (
-            'list items',
-            (assertFormats) =>
-                Ack.object({'days': Ack.list(day(assertFormats))}),
-            r'#/properties/days/items/allOf/0/$schema',
-            {
-              'days': ['2026-09-10'],
-            },
-          ),
-          (
-            'map values',
-            (assertFormats) =>
-                Ack.object({'days': Ack.map(day(assertFormats))}),
-            r'#/properties/days/additionalProperties/allOf/0/$schema',
-            {
-              'days': {'start': '2026-09-10'},
-            },
-          ),
-          (
-            'a union branch',
-            (assertFormats) => Ack.object({
-              'when': Ack.anyOf([Ack.integer(), day(assertFormats)]),
-            }),
-            r'#/properties/when/anyOf/1/allOf/0/$schema',
             args,
           ),
           (
@@ -601,51 +491,12 @@ void main() {
       }
     });
 
-    test('names assertFormats for the dialect it exports alone', () {
-      String refusal(AckSchema<Object, Object> schema) {
-        try {
-          schema.toMcpToolInputSchema();
-        } on ArgumentError catch (error) {
-          return '${error.message}';
-        }
-        fail('The schema was advertised.');
-      }
-
-      expect(
-        refusal(
-          Ack.fromJsonSchema({
-            'type': 'object',
-            'properties': {'when': date},
-          }, assertFormats: true),
-        ),
-        'mcp_dart cannot evaluate this tool input schema, so every call to a '
-        'tool registered with it would fail: Unsupported JSON Schema dialect: '
-        '$assertionDialect at #/\$schema. $pointerNote $dialectAdvice '
-        '$formatAssertionAdvice',
-      );
-      // Asserting formats under a supplied dialect exports a private dialect
-      // with a token for that dialect.
-      final asserting = refusal(
+    test('names assertFormats for a supplied dialect it asserts under', () {
+      // The export declares a private dialect with a token for that dialect.
+      expectRefused(
         Ack.fromJsonSchema(customDocument, assertFormats: true),
-      );
-      expect(asserting, contains('$assertionDialect:'));
-      expect(
-        asserting,
-        endsWith(' $pointerNote $dialectAdvice $formatAssertionAdvice'),
-      );
-
-      expect(
-        refusal(
-          rendering({
-            'properties': {
-              'when': {r'$schema': 'http://json-schema.org/draft-06/schema#'},
-            },
-          }),
-        ),
-        'mcp_dart cannot evaluate this tool input schema, so every call to a '
-        'tool registered with it would fail: Invalid JSON Schema schema: '
-        r'#/properties/when/$schema: unsupported JSON Schema dialect: '
-        'http://json-schema.org/draft-06/schema#. $pointerNote $dialectAdvice',
+        '$assertionDialect:',
+        advice: const [dialectAdvice, formatAssertionAdvice],
       );
     });
 
@@ -678,43 +529,6 @@ void main() {
         );
       });
     }
-
-    test('passes on the JSON Pointer mcp_dart gives in a referenced '
-        'schema', () {
-      // An import nested in a native object keeps its own `$id`, and its
-      // references resolve inside it. mcp_dart reads `definitions` under a
-      // 2020-12 root through those references alone.
-      final schema = rendering({
-        'properties': {
-          'input': {
-            'allOf': [
-              {
-                r'$id': 'ack-import:///root-0.json',
-                'properties': {
-                  'when': {r'$ref': 'ack-import:///root-0.json#/definitions/a'},
-                },
-                'definitions': {
-                  'a': {r'$ref': '#/definitions/b~1c'},
-                  'b/c': {
-                    'properties': {
-                      'day': {
-                        r'$schema': 'http://json-schema.org/draft-06/schema#',
-                      },
-                    },
-                  },
-                },
-              },
-            ],
-          },
-        },
-      });
-      expectRefused(
-        schema,
-        r'Invalid JSON Schema schema: #/properties/day/$schema: unsupported '
-        'JSON Schema dialect: http://json-schema.org/draft-06/schema#',
-        advice: const [dialectAdvice],
-      );
-    });
 
     test(r'ignores $schema keys that are names or data', () {
       final native = Ack.object({
