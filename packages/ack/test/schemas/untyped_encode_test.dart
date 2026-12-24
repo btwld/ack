@@ -92,7 +92,6 @@ void main() {
         operation: SchemaOperation.encode,
       );
       // The public entry point requires a JsonMap at the root.
-      // ignore: invalid_use_of_protected_member
       expect(union.encodeWithContext(input, context).getOrThrow(), expected);
     });
 
