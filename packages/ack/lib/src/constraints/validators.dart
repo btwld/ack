@@ -140,15 +140,24 @@ final class ObjectRequiredPropertiesConstraint extends Constraint<JsonMap>
         description: 'Object must contain all required properties.',
       );
 
+  /// The violation for [missingPropertyKey], with no error context.
+  ///
+  /// Schemas report a missing key with this instead of [validate], which
+  /// copies the checked object and its `toString()` into the error. At that
+  /// point the object is caller input that has not been validated, so it can
+  /// be nested arbitrarily deep.
+  ConstraintError toError() =>
+      ConstraintError(constraint: this, message: _message);
+
+  String get _message => 'Required property "$missingPropertyKey" is missing.';
+
   @override
   bool isValid(JsonMap value) {
     return value.containsKey(missingPropertyKey);
   }
 
   @override
-  String buildMessage(JsonMap value) {
-    return 'Required property "$missingPropertyKey" is missing.';
-  }
+  String buildMessage(JsonMap value) => _message;
 
   @override
   bool operator ==(Object other) {

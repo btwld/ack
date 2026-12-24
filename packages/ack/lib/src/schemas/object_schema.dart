@@ -91,22 +91,22 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
       // satisfy the declared runtime shape.
       if (missing && (!parse || schema.parseDefault == null)) {
         if (schema.isOptional) continue;
-        final violation = ObjectRequiredPropertiesConstraint(
-          missingPropertyKey: key,
-        ).validate(mapValue);
-        if (violation != null) {
-          (errors ??= []).add(
-            SchemaConstraintsError(
-              constraints: [violation],
-              context: context.createChild(
-                name: key,
-                schema: schema,
-                value: null,
-                pathSegment: key,
-              ),
+        // The rest of the object is not validated yet, so the error must not
+        // carry the object.
+        (errors ??= []).add(
+          SchemaConstraintsError(
+            constraints: [
+              ObjectRequiredPropertiesConstraint(missingPropertyKey: key)
+                  .toError(),
+            ],
+            context: context.createChild(
+              name: key,
+              schema: schema,
+              value: null,
+              pathSegment: key,
             ),
-          );
-        }
+          ),
+        );
         continue;
       }
 

@@ -87,13 +87,15 @@ final class DiscriminatedObjectSchema<T extends Object>
     SchemaContext context,
   ) {
     if (!mapValue.containsKey(discriminatorKey)) {
-      final constraintError = ObjectRequiredPropertiesConstraint(
-        missingPropertyKey: discriminatorKey,
-      ).validate(mapValue);
-
+      // No branch has validated the object yet, so the error must not carry
+      // the object.
       return SchemaResult.fail(
         SchemaConstraintsError(
-          constraints: constraintError != null ? [constraintError] : [],
+          constraints: [
+            ObjectRequiredPropertiesConstraint(
+              missingPropertyKey: discriminatorKey,
+            ).toError(),
+          ],
           context: context.createChild(
             name: discriminatorKey,
             schema: const StringSchema(),
