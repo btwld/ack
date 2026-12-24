@@ -59,6 +59,11 @@ Ack.string()
 Ack.string().matches(r'[0-9]+')  // Matches "abc123xyz" ⚠️
 ```
 
+Write the pattern yourself and do not take it from a user. A pattern that
+backtracks heavily, such as `^(a+)+$`, can take over a second on a
+25-character string and many times longer on a slightly longer one. A length
+rule on the same schema does not prevent that.
+
 ### `contains(String substring, {String? example, String? message})`
 Requires a literal substring. Use `matches` for regular expressions.
 
