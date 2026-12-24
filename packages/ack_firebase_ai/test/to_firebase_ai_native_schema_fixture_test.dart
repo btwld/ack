@@ -1,6 +1,7 @@
 import 'package:test/test.dart';
 
 import 'support/firebase_ai_native_schema_cases.dart';
+import 'support/firebase_ai_response_json_schema_cases.dart';
 import 'support/fixture_files.dart';
 
 void main() {
@@ -9,6 +10,15 @@ void main() {
       group(family.fixtureDirectoryName, () {
         final fixtures = FixtureDirectory(family.fixtureDirectoryName);
         final cases = firebaseAiNativeSchemaCases(family);
+
+        // The manifest is generated from `cases`, so it cannot show that a
+        // family skips an adapter case.
+        test('covers every Ack adapter case', () {
+          expect(cases.map((schemaCase) => schemaCase.id), [
+            for (final ackCase in firebaseAiResponseJsonSchemaCases())
+              ackCase.id,
+          ]);
+        });
 
         test('manifest tracks every case and feature', () {
           final manifest = fixtures.manifest;
