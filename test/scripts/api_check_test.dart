@@ -46,62 +46,23 @@ exit 23
     );
   }, skip: Platform.isWindows ? 'Uses POSIX test executables.' : false);
 
-  for (final baseline in ['1.1.0', '1.2.0', '1.3.0']) {
-    test(
-      'new adapter API baseline $baseline respects its first release',
-      () async {
-        final fakeBin = Directory.systemTemp.createTempSync(
-          'ack-api-first-release-',
-        );
-        addTearDown(() => fakeBin.deleteSync(recursive: true));
-        _writeExecutable(fakeBin, 'dart', '#!/bin/sh\nexit 23\n');
-        final result = await Process.run(
-          Platform.resolvedExecutable,
-          ['scripts/api_check.dart', 'ack_mcp_dart', baseline],
-          environment: {
-            ...Platform.environment,
-            'PATH': '${fakeBin.path}:/usr/bin:/bin',
-          },
-        );
-        if (baseline != '1.3.0') {
-          expect(result.exitCode, 0, reason: processOutput(result));
-          expect(
-            result.stdout,
-            contains('ack_mcp_dart first releases in 1.3.0'),
-          );
-          expect(result.stderr, isEmpty);
-        } else {
-          expect(result.exitCode, 1, reason: processOutput(result));
-          expect(result.stderr, contains('Unable to activate dart_apitool'));
-        }
-      },
-      skip: Platform.isWindows ? 'Uses POSIX test executables.' : false,
-    );
-  }
+  test('a baseline before the first release of a package is skipped', () async {
+    final result = await _checkWithFailingActivation('ack_mcp_dart', '1.2.0');
 
-  test(
-    'activation failures stop API checks with a non-zero exit code',
-    () async {
-      final fakeBin = Directory.systemTemp.createTempSync('ack-api-check-');
-      addTearDown(() => fakeBin.deleteSync(recursive: true));
+    expect(result.exitCode, 0, reason: processOutput(result));
+    expect(result.stdout, contains('ack_mcp_dart first releases in 1.3.0'));
+    expect(result.stderr, isEmpty);
+  }, skip: Platform.isWindows ? 'Uses POSIX test executables.' : false);
 
-      _writeExecutable(fakeBin, 'dart', '#!/bin/sh\nexit 23\n');
+  // The first release itself is a baseline, so the check must reach the
+  // activation instead of skipping the package.
+  test('an activation failure stops the check at the first release', () async {
+    final result = await _checkWithFailingActivation('ack_mcp_dart', '1.3.0');
 
-      final result = await Process.run(
-        Platform.resolvedExecutable,
-        ['scripts/api_check.dart', 'ack', '1.0.0'],
-        environment: {
-          ...Platform.environment,
-          'PATH': '${fakeBin.path}:/usr/bin:/bin',
-        },
-      );
-
-      expect(result.exitCode, 1, reason: processOutput(result));
-      expect(result.stderr, contains('Unable to activate dart_apitool'));
-      expect(result.stdout, isNot(contains('Checking ack package')));
-    },
-    skip: Platform.isWindows ? 'Uses POSIX test executables.' : false,
-  );
+    expect(result.exitCode, 1, reason: processOutput(result));
+    expect(result.stderr, contains('Unable to activate dart_apitool'));
+    expect(result.stdout, isNot(contains('Checking ack_mcp_dart package')));
+  }, skip: Platform.isWindows ? 'Uses POSIX test executables.' : false);
 
   test('stale reports do not satisfy the current API check', () async {
     final fakeBin = Directory.systemTemp.createTempSync('ack-api-check-');
@@ -131,6 +92,26 @@ exit 23
     expect(result.stderr, contains('did not create'));
     expect(staleReport.existsSync(), isFalse);
   }, skip: Platform.isWindows ? 'Uses POSIX test executables.' : false);
+}
+
+/// Runs the API check with a `dart` executable that always fails, so the check
+/// cannot activate `dart_apitool`.
+Future<ProcessResult> _checkWithFailingActivation(
+  String package,
+  String baseline,
+) {
+  final fakeBin = Directory.systemTemp.createTempSync('ack-api-check-');
+  addTearDown(() => fakeBin.deleteSync(recursive: true));
+  _writeExecutable(fakeBin, 'dart', '#!/bin/sh\nexit 23\n');
+
+  return Process.run(
+    Platform.resolvedExecutable,
+    ['scripts/api_check.dart', package, baseline],
+    environment: {
+      ...Platform.environment,
+      'PATH': '${fakeBin.path}:/usr/bin:/bin',
+    },
+  );
 }
 
 void _writeExecutable(Directory directory, String name, String contents) {
