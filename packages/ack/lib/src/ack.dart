@@ -23,7 +23,7 @@ final class Ack {
   /// Import schema documents from sources you trust. Compilation and
   /// validation costs depend on the shape of the schema. A `$dynamicRef`
   /// cycle or a schema nested several thousand levels deep can throw
-  /// [StackOverflowError] during import
+  /// [StackOverflowError] during import or validation
   /// ([tracked for 2.0.x in #279](https://github.com/btwld/ack/issues/279)).
   ///
   /// [unicodeNormalizer] supplies Unicode NFKC normalization for the
