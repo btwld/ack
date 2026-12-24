@@ -67,6 +67,10 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
   });
 
   /// Creates a codec while preserving the input schema's runtime type.
+  ///
+  /// Unlike `Ack.codec` and the `codec` extension method, this factory does
+  /// not copy nullability or optionality from [inputSchema]: [isNullable] and
+  /// [isOptional] are false unless you pass them.
   static CodecSchema<Boundary, Runtime> create<
     Boundary extends Object,
     InputRuntime extends Object,
