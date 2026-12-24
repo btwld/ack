@@ -1,4 +1,5 @@
-/// AOT workloads for conversion, nested validation, errors and schema reuse.
+/// AOT workloads for conversion, string rules, unions, nested validation,
+/// errors and schema reuse.
 /// See harness.dart for the sampling method and build command.
 library;
 
@@ -8,6 +9,8 @@ import 'harness.dart';
 
 void main() {
   _collections();
+  _strings();
+  _union();
   _failures();
   _imported();
   _export();
@@ -64,6 +67,53 @@ void _collections() {
   final any = Ack.any();
   check('snapshot rows', any.safeParse(input).isOk);
   report('100 nested rows (any)', () => any.safeParse(input));
+}
+
+void _strings() {
+  final limited = Ack.string().minLength(1).maxLength(50);
+  final ascii = 'a' * 40;
+  // 80 UTF-16 code units, so only the count of code points settles maxLength.
+  final emoji = '😀' * 40;
+  final long = 'a' * 1000;
+  check('ASCII length', limited.parse(ascii) == ascii);
+  check('emoji length', limited.parse(emoji) == emoji);
+  check('too long', limited.safeParse(long).isFail);
+  report('length rules, 40 ASCII', () => limited.safeParse(ascii));
+  report('length rules, 40 emoji', () => limited.safeParse(emoji));
+  report('length rules, reject 1000 ASCII', () => limited.safeParse(long));
+
+  final date = Ack.date();
+  final uri = Ack.uri();
+  const day = '2024-02-29';
+  const link = 'https://example.com/items/42?page=2#top';
+  check('date', date.parse(day) == DateTime(2024, 2, 29));
+  check('uri', uri.parse(link) == Uri.parse(link));
+  report('Ack.date()', () => date.safeParse(day));
+  report('Ack.uri()', () => uri.safeParse(link));
+}
+
+void _union() {
+  final union = Ack.discriminated<JsonMap>(
+    discriminatorKey: 'kind',
+    schemas: {
+      for (final kind in ['created', 'updated', 'deleted'])
+        kind: Ack.object({
+          for (var i = 0; i < 5; i++) ...{
+            'text$i': Ack.string(),
+            'count$i': Ack.integer(),
+          },
+        }),
+    },
+  );
+  final event = {
+    'kind': 'updated',
+    for (var i = 0; i < 5; i++) ...{'text$i': 'value $i', 'count$i': i},
+  };
+  final output = union.parse(event)!;
+  check('parse union', output['kind'] == 'updated' && output['count4'] == 4);
+  check('encode union', union.encode(output)!['count4'] == 4);
+  report('union, 10 fields (parse)', () => union.safeParse(event));
+  report('union, 10 fields (encode)', () => union.safeEncode(output));
 }
 
 void _failures() {
