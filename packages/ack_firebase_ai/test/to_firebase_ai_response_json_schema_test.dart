@@ -1,3 +1,5 @@
+import 'package:ack/ack.dart';
+import 'package:ack_firebase_ai/ack_firebase_ai.dart';
 import 'package:firebase_ai/firebase_ai.dart' as firebase_ai;
 import 'package:test/test.dart';
 
@@ -45,6 +47,28 @@ void main() {
         _expectGenerationConfigKeeps(jsonSchema);
       });
     }
+  });
+
+  test('imported Draft 2020-12 schema keeps its resources and dialect', () {
+    const document = {
+      r'$schema': 'https://json-schema.org/draft/2020-12/schema',
+      r'$id': 'https://example.test/point',
+      'type': 'array',
+      'prefixItems': [
+        {r'$ref': r'#/$defs/coordinate'},
+        {r'$ref': r'#/$defs/coordinate'},
+      ],
+      'items': false,
+      r'$defs': {
+        'coordinate': {'type': 'number'},
+      },
+    };
+
+    final jsonSchema = Ack.fromJsonSchema(document)
+        .toFirebaseAiResponseJsonSchema();
+
+    expectMatchesFixture(jsonSchema, document);
+    _expectGenerationConfigKeeps(jsonSchema);
   });
 }
 
