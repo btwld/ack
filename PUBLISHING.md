@@ -63,6 +63,15 @@ References: [Melos versioning](https://melos.invertase.dev/commands/version),
    release, 1.7.1. Use the Unreleased notes and include changes from prereleases
    that still apply to 2.0.0.
 
+   For a prerelease, `melos version` writes a `## <version>` list of commit
+   subjects above each `## Unreleased` section, and a dated section at the top
+   of the root changelog. Delete those generated sections, then rename each
+   `## Unreleased` heading to `## <version>`. Give a package without
+   unreleased notes a `## <version>` section that names the `ack` version it
+   requires, as its `## 2.0.0-beta.5` section does. The tag check does not
+   fail for a leftover `## Unreleased` heading, and a published changelog
+   section cannot be changed.
+
    Raise sibling `ack` constraints to the release version. For 2.0.0, set
    `ack: ^2.0.0` in the four sibling packages. In `example/pubspec.yaml`, set
    `ack: ^2.0.0` and `ack_generator: ^2.0.0`. Update installation snippets to
