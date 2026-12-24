@@ -283,20 +283,10 @@ bool isValidUriFormat(String value) => tryParseUriFormat(value) != null;
 ///
 /// `Ack.uri()` decodes with this, so a URI is parsed once.
 Uri? tryParseUriFormat(String value) {
-  if (_hasAsciiControl(value)) return null;
+  if (hasAsciiControl(value)) return null;
   final u = Uri.tryParse(value);
 
   return u != null && u.hasScheme && u.host.isNotEmpty ? u : null;
-}
-
-/// Whether [value] holds a code unit in U+0000..U+001F, or U+007F.
-bool _hasAsciiControl(String value) {
-  for (var i = 0; i < value.length; i++) {
-    final unit = value.codeUnitAt(i);
-    if (unit < 0x20 || unit == 0x7f) return true;
-  }
-
-  return false;
 }
 
 /// Validates the ISO 8601 date format (`YYYY-MM-DD`) of native strings.

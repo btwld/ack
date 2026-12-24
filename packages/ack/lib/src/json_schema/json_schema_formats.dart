@@ -462,7 +462,7 @@ bool _isEmail(
     return false;
   }
   if (local.startsWith('"')) {
-    if (RegExp(r'[\u0000-\u001f\u007f]').hasMatch(local)) return false;
+    if (hasAsciiControl(local)) return false;
   } else {
     final atom = international
         ? RegExp(r'^[^\s@\x00-\x20\x7f(),:;<>\[\]"\\]+$')
