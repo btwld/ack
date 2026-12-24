@@ -115,7 +115,8 @@ Ack.string().time()
 #### `uri()`
 Requires a valid absolute URI with a scheme and host. This is the network-URI
 subset Ack accepts, rather than every relative or non-host URI permitted by RFC
-3986.
+3986. A string that contains an ASCII control character (U+0000 to U+001F, or
+U+007F) is rejected. Spaces and non-ASCII characters are accepted.
 ```dart compile=expressions
 Ack.string().uri()
 ```

@@ -1,5 +1,29 @@
 ## Unreleased
 
+* **Breaking:** An object that allows additional properties validates each
+  unknown value like a property declared `Ack.any().nullable()`. Parse and
+  encode now fail for a value that is not JSON-safe, that contains itself, or
+  that exceeds the collection depth limit, and report the failure under the
+  property's path. Parsing returns a detached, unmodifiable copy of each
+  unknown value, so changing a nested unknown value of a parse result throws
+  `UnsupportedError`.
+* **Breaking:** A generated model that captures unknown properties reports a
+  cyclic or too deeply nested value as a validation failure, an
+  `AckException` from `parse`, where it threw `ArgumentError` before. A
+  value that is not JSON-safe fails the same way, and `toJson()` throws
+  `AckException` for one given to the constructor.
+* **Breaking:** `Ack.string().uri()` and `Ack.uri()` reject a string that
+  contains an ASCII control character (U+0000 to U+001F, or U+007F), such as
+  a URI that ends with a newline. Nothing else is stricter, and the JSON
+  Schema output is unchanged.
+* Report a missing required property or a missing discriminator without
+  reading the input. A deeply nested body with a missing key no longer makes
+  `safeParse` throw `StackOverflowError`. The `ConstraintError` of these
+  failures has no `context`, so `toMap()` and `AckException.toJson()` no
+  longer include `context.inputValue` and `context.stringValue` for them.
+  The message, the constraint key and the path are unchanged.
+* `SchemaError.toErrorString()` prints a carriage return or line feed as
+  `\r` or `\n`, like `toString()`, so the text stays on one line.
 * Reduce allocations when parsing and encoding collections, objects and
   codecs. Convert common numeric values without allocating large integers.
 * Look up enum labels faster and build deeply nested error paths in one pass.

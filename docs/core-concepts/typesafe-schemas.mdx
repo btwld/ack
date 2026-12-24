@@ -701,8 +701,10 @@ schema-first model with an `Ack.anyOf(...)` field of native JSON branches.
 
 Raw object validation and class projection are separate decisions.
 `Ack.object(..., additionalProperties: true)` accepts unknown keys and preserves
-them in the returned `JsonMap`. A later class-first projection then decides
-whether the Dart class rejects, discards, or captures those keys.
+them in the returned `JsonMap`. It validates each unknown value as
+[a JSON value](./schemas.mdx#additional-properties). A later class-first
+projection then decides whether the Dart class rejects, discards, or captures
+those keys.
 
 `@Schemable` uses `AckUnknownPropertyPolicy` through `unknownProperties`:
 
@@ -718,6 +720,11 @@ discriminator cannot be replaced by an extra value. Models that must round-trip
 unknown keys must use `capture`, not `discard`. Hand-written constructors can
 call `deepUnmodifiableJsonMap` to detach and recursively freeze direct map
 inputs without validating them.
+
+Ack validates a captured value before it builds the model. For a value that
+is not JSON-safe or is nested too deeply, `parse` throws `AckException` and
+`safeParse` returns the failure. `toJson()` throws `AckException` when the
+constructor received a value that is not JSON-safe.
 
 ### Reusing generated schemas
 

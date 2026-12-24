@@ -415,6 +415,13 @@ final passthrough = baseSchema.passthrough();
 passthrough.safeParse({'id': '1', 'name': 'John', 'role': 'admin'}); // ✅ Passes
 ```
 
+An object that allows additional properties validates each unknown value like
+a property declared `Ack.any().nullable()`. The value must be `null` or
+JSON-safe, must not contain itself, and counts toward the
+[collection depth limit](#limits). A failure is reported under the property's
+path, such as `#/role`. Parsing returns a detached, unmodifiable copy of each
+unknown value. Encoding rejects the same values.
+
 **Common use cases:**
 
 - **Strict mode**: API request validation and form validation where only known fields are allowed
