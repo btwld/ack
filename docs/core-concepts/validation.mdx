@@ -64,6 +64,12 @@ backtracks heavily, such as `^(a+)+$`, can take over a second on a
 25-character string and many times longer on a slightly longer one. A length
 rule on the same schema does not prevent that.
 
+A pattern in a schema that you export to JSON Schema, for example as the
+input of an MCP tool, must also be valid in ECMA-262 Unicode mode.
+`Ack.fromJsonSchema` and `registerAckTool` from `ack_mcp_dart` reject one that
+is not, such as `^\d{3}\-\d{4}$`. See
+[Differences between native Ack and imported schemas](../guides/json-schema-integration.mdx#differences-between-native-ack-and-imported-schemas).
+
 ### `contains(String substring, {String? example, String? message})`
 Requires a literal substring. Use `matches` for regular expressions.
 

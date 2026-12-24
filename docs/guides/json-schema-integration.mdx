@@ -103,6 +103,16 @@ final timestamp = Ack.fromJsonSchema(
 timestamp.parse('2024-02-29T12:34:56.123456789+02:00');
 ```
 
+A schema imported with `assertFormats: true` exports the private dialect
+`urn:ack:json-schema:2020-12:format-assertion` as its `$schema`. A consumer
+that evaluates only the standard dialects refuses it. `registerAckTool` and
+`toMcpToolInputSchema()` from `ack_mcp_dart` throw `ArgumentError` for a tool
+input that contains such an import. For an MCP tool, advertise the schema
+imported without `assertFormats` and parse the arguments with the
+`assertFormats` import, as the
+[`ack_mcp_dart` README](https://github.com/btwld/ack/blob/main/packages/ack_mcp_dart/README.md#json-schema-dialect)
+describes.
+
 Date-time validation uses RFC 3339 syntax, calendar dates, offsets, and the
 bundled list of announced positive leap-second dates. The list is updated in
 Ack releases when IERS announces new leap seconds; validation never fetches
@@ -181,6 +191,9 @@ A native pattern can match differently after export and import. A native
 pattern that is invalid in Unicode mode exports a schema that this importer and
 Ajv reject. For example, an escaped hyphen outside a character class
 (`^\d{3}\-\d{4}$`) is invalid in Unicode mode; write the hyphen unescaped.
+`mcp_dart` compiles patterns in Unicode mode too, so `registerAckTool` and
+`toMcpToolInputSchema()` from `ack_mcp_dart` throw `ArgumentError` for a tool
+input with such a pattern.
 `pattern` compiles with the `u` flag as the JSON Schema Test Suite requires
 and Ajv does by default, so `pattern: "^.$"` accepts `"😀"`.
 
