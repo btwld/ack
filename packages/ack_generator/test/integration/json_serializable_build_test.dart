@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import '../test_utils/dart_process.dart';
 import 'offline_build_versions.dart';
 
 Directory _projectRoot() {
@@ -15,19 +16,6 @@ Directory _projectRoot() {
     projectRoot = projectRoot.parent;
   }
   return projectRoot;
-}
-
-Future<ProcessResult> _run(Directory directory, List<String> arguments) {
-  return Process.run('dart', arguments, workingDirectory: directory.path);
-}
-
-void _expectSuccess(ProcessResult result, String command) {
-  expect(
-    result.exitCode,
-    0,
-    reason:
-        '$command failed\nSTDOUT:\n${result.stdout}\nSTDERR:\n${result.stderr}',
-  );
 }
 
 int _helperDefinitionCount(String source, String className, String suffix) {
@@ -73,12 +61,12 @@ final userSchema = Ack.object({
 });
 ''');
 
-      _expectSuccess(
-        await _run(temporary, ['pub', 'get', '--offline']),
+      expectSuccess(
+        await runDart(temporary, ['pub', 'get', '--offline']),
         'dart pub get --offline',
       );
-      _expectSuccess(
-        await _run(temporary, ['run', 'build_runner', 'build']),
+      expectSuccess(
+        await runDart(temporary, ['run', 'build_runner', 'build']),
         'clean build_runner build',
       );
 
@@ -171,16 +159,16 @@ void main() {
 }
 ''');
 
-      _expectSuccess(
-        await _run(temporary, ['pub', 'get', '--offline']),
+      expectSuccess(
+        await runDart(temporary, ['pub', 'get', '--offline']),
         'dart pub get --offline',
       );
-      _expectSuccess(
-        await _run(temporary, ['run', 'build_runner', 'build']),
+      expectSuccess(
+        await runDart(temporary, ['run', 'build_runner', 'build']),
         'build_runner build',
       );
-      _expectSuccess(
-        await _run(temporary, ['analyze', '--fatal-infos']),
+      expectSuccess(
+        await runDart(temporary, ['analyze', '--fatal-infos']),
         'dart analyze --fatal-infos',
       );
 
@@ -195,7 +183,7 @@ void main() {
       expect(_helperDefinitionCount(combinedJson, 'SameEnvelope', 'ToJson'), 1);
       expect(combinedJson, contains('User._fromAckRuntime'));
       expect(combinedJson, contains('JsonSerializableGenerator'));
-      _expectSuccess(await _run(temporary, ['test']), 'dart test');
+      expectSuccess(await runDart(temporary, ['test']), 'dart test');
     } finally {
       temporary.deleteSync(recursive: true);
     }
@@ -261,16 +249,16 @@ void main() {
 }
 ''');
 
-        _expectSuccess(
-          await _run(temporary, ['pub', 'get', '--offline']),
+        expectSuccess(
+          await runDart(temporary, ['pub', 'get', '--offline']),
           'dart pub get --offline',
         );
-        _expectSuccess(
-          await _run(temporary, ['run', 'build_runner', 'build']),
+        expectSuccess(
+          await runDart(temporary, ['run', 'build_runner', 'build']),
           'clean build_runner build',
         );
-        _expectSuccess(
-          await _run(temporary, ['analyze', '--fatal-infos']),
+        expectSuccess(
+          await runDart(temporary, ['analyze', '--fatal-infos']),
           'dart analyze --fatal-infos',
         );
 
@@ -278,7 +266,7 @@ void main() {
             .readAsStringSync();
         expect(generatedPart, contains('support.AckModelAdapter'));
         expect(generatedPart, contains('final support.Role role;'));
-        _expectSuccess(await _run(temporary, ['test']), 'dart test');
+        expectSuccess(await runDart(temporary, ['test']), 'dart test');
       } finally {
         temporary.deleteSync(recursive: true);
       }
@@ -460,16 +448,16 @@ void main() {
 }
 ''');
 
-        _expectSuccess(
-          await _run(temporary, ['pub', 'get', '--offline']),
+        expectSuccess(
+          await runDart(temporary, ['pub', 'get', '--offline']),
           'dart pub get --offline',
         );
-        _expectSuccess(
-          await _run(temporary, ['run', 'build_runner', 'build']),
+        expectSuccess(
+          await runDart(temporary, ['run', 'build_runner', 'build']),
           'build_runner build',
         );
-        _expectSuccess(
-          await _run(temporary, ['analyze', '--fatal-infos']),
+        expectSuccess(
+          await runDart(temporary, ['analyze', '--fatal-infos']),
           'dart analyze --fatal-infos',
         );
 
@@ -478,7 +466,7 @@ void main() {
         ).readAsStringSync();
         expect(combinedPart, contains('AckModelGenerator'));
         expect(combinedPart, contains('JsonSerializableGenerator'));
-        _expectSuccess(await _run(temporary, ['test']), 'dart test');
+        expectSuccess(await runDart(temporary, ['test']), 'dart test');
 
         // json_serializable cannot see the generated facade of its own
         // package, so naming it in the annotation fails the build.
@@ -503,7 +491,7 @@ final class Receipt {
   Map<String, dynamic> toJson() => _$ReceiptToJson(this);
 }
 ''');
-        final facadeInAnnotation = await _run(temporary, [
+        final facadeInAnnotation = await runDart(temporary, [
           'run',
           'build_runner',
           'build',
