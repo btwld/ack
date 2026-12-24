@@ -466,7 +466,7 @@ void main() {
       }
     });
 
-    test('names assertFormats for a supplied dialect it asserts under', () {
+    test('rejects the private dialect that names a supplied dialect', () {
       // The export declares a private dialect with a token for that dialect.
       expectRefused(
         Ack.fromJsonSchema(customDocument, assertFormats: true),
