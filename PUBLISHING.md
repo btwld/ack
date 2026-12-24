@@ -159,7 +159,8 @@ for versions already published, while retaining validation. This handles the
 manually bootstrapped MCP adapter and retries after a partially completed
 release. Network/server failures stop the job instead of being mistaken for a
 missing version. Rerun failed jobs on the **same tag**; never move a published tag
-or republish different contents under an existing version.
+or republish different contents under an existing version. If a rerun cannot
+finish, [recover from the incomplete release](#recover-from-an-incomplete-release).
 
 After all five exact versions are visible, create the GitHub Release from the
 existing tag using the prepared release notes. Mark it as a prerelease for a
@@ -170,3 +171,92 @@ After a stable release, raise `API_BASELINE_VERSION` in
 `.github/workflows/preflight.yml` to that version in the first PR. After the
 first stable release of a major line, the API check keeps accepting every
 breaking change until the baseline is raised.
+
+## Recover from an incomplete release
+
+Rerun the failed jobs on the same tag first. When the failure needs a change in
+the repository, the tag cannot finish: its contents are fixed, and pub.dev
+never replaces an uploaded version. This happens, for example, when `ack` is
+uploaded and `ack_generator` then fails its analysis against the hosted
+dependencies. Finish with a new version:
+
+1. Keep the tag and the uploaded versions. Do not create a GitHub Release for
+   the incomplete version.
+2. Fix the cause on `main` in a reviewed PR.
+3. Prepare and publish the next patch version of all five packages with the
+   procedures above: `2.0.1` after an incomplete `2.0.0`, or the next
+   prerelease after an incomplete prerelease. The packages that were already
+   uploaded get the new version too, because all five share one version and one
+   tag.
+4. In the changelog of each package that was not uploaded, say that the
+   incomplete version was never published. The publish dry run reports an
+   advisory version-skip hint for those packages.
+5. Keep `API_BASELINE_VERSION` for this release and raise it to the new version
+   afterwards. The API check needs the baseline version of every package, so an
+   incomplete version cannot be the baseline. If the incomplete version is the
+   first stable version of a major line (`X.0.0`), also add it to
+   `incompleteAckReleases` in `scripts/src/workspace_packages.dart`. Without
+   that entry, a root test requires a baseline from the `X` line.
+
+The versions uploaded before the stop stay published. Retract one only for the
+reasons in the next section.
+
+## Fix or retract a defective version
+
+pub.dev keeps every published version, so the remedy for a defect is a fixed
+version: release the next patch version of all five packages. Consumers on a
+caret constraint receive it with their next `dart pub upgrade`.
+
+Also retract the defective version when the fixed version does not keep new
+consumers away from it. The main case is a missing or too wide dependency
+constraint: the solver can still select the old version after a newer one
+exists. For other defects, prefer the fixed version alone, because a retraction
+can leave consumers with a resolution failure until they change their
+dependencies.
+[pub.dev's retraction rules](https://dart.dev/tools/pub/publishing#retract)
+apply:
+
+- A version can be retracted within seven days of its publication, and restored
+  within seven days of its retraction. Confirm both limits on that page before
+  you rely on them.
+- Retraction does not delete. pub.dev lists the version as retracted, and
+  version solving skips it unless a project already has it in `pubspec.lock` or
+  pins it in `dependency_overrides`.
+- An uploader of the package, or an admin of its verified publisher, retracts
+  or restores a version on the **Admin** tab of the package page. Each of the
+  five packages has its own page: retract the version in every package that has
+  the defect.
+
+Publish the fixed version first when you can, so that consumers have a version
+to move to.
+
+Nothing returns pub.dev to its state before the upload. What you can restore is
+the version that consumers resolve:
+
+- After the fixed version is published, `dart pub upgrade <package>` selects it.
+- After a retraction, a new resolution selects the newest version that is not
+  retracted and that the consumer's constraint allows. A project that locked
+  the retracted version keeps it until it runs `dart pub upgrade <package>`.
+- When the constraint allows no other version, such as `^2.0.0` while `2.0.0`
+  is the only 2.x release, resolution fails. The consumer returns to the
+  previous release by constraining `ack` and every `ack_*` package they use to
+  its last good version, such as `^1.7.1`. The same constraint is the
+  workaround while a defective version is not retracted and has no fix.
+
+Tell consumers which case applies. Edit the GitHub Release of the defective
+version to name the defect, the fixed version, and the constraint to use until
+they upgrade. Keep the release and its tag. For a vulnerability, follow
+[SECURITY.md](SECURITY.md).
+
+## Retire a package
+
+A retired package stays on pub.dev, so mark it as
+[discontinued](https://dart.dev/tools/pub/publishing#discontinue). An uploader
+of the package, or an admin of its verified publisher, sets the mark on the
+**Admin** tab of the package page and can suggest a replacement there. Existing
+projects keep resolving the package; pub.dev shows a discontinued badge and
+leaves the package out of search results.
+
+`ack_annotations` was retired in 1.7.0, when `ack` took over its annotations,
+and is not marked yet. Its owner should mark it as discontinued with `ack` as
+the suggested replacement.
