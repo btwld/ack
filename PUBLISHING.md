@@ -179,28 +179,74 @@ Rerun the failed jobs on the same tag first. When the failure needs a change in
 the repository, the tag cannot finish: its contents are fixed, and pub.dev
 never replaces an uploaded version. This happens, for example, when `ack` is
 uploaded and `ack_generator` then fails its analysis against the hosted
-dependencies. Finish with a new version:
+dependencies.
+
+Find out which packages were uploaded. Each line of this output ends in `true`
+when pub.dev has that version of the package, and in `false` when it does not:
+
+```sh
+for package in ack ack_generator ack_json_schema_builder ack_mcp_dart ack_firebase_ai; do
+  printf '%s: ' "$package"
+  dart scripts/pub_release_status.dart "$package" 2.0.0
+done
+```
+
+The tag exists in every case, because pushing it starts the workflow. A GitHub
+Release exists only if someone created it by hand: no workflow creates one.
+
+### Some packages were uploaded
+
+Finish with the next patch version of all five packages: `2.0.1` after an
+incomplete `2.0.0`, or the next prerelease after an incomplete prerelease. The
+uploaded packages get the new version too, because all five share one version
+and one tag.
 
 1. Keep the tag and the uploaded versions. Do not create a GitHub Release for
    the incomplete version.
 2. Fix the cause on `main` in a reviewed PR.
-3. Prepare and publish the next patch version of all five packages with the
-   procedures above: `2.0.1` after an incomplete `2.0.0`, or the next
-   prerelease after an incomplete prerelease. The packages that were already
-   uploaded get the new version too, because all five share one version and one
-   tag.
-4. In the changelog of each package that was not uploaded, say that the
-   incomplete version was never published. The publish dry run reports an
-   advisory version-skip hint for those packages.
-5. Keep `API_BASELINE_VERSION` for this release and raise it to the new version
-   afterwards. The API check needs the baseline version of every package, so an
-   incomplete version cannot be the baseline. If the incomplete version is the
-   first stable version of a major line (`X.0.0`), also add it to
-   `incompleteAckReleases` in `scripts/src/workspace_packages.dart`. Without
-   that entry, a root test requires a baseline from the `X` line.
+3. Prepare the release PR for the new version as described above. Make these
+   changes in it as well:
+   - In the changelog of each package that was not uploaded, say that the
+     incomplete version was never published.
+   - Keep `API_BASELINE_VERSION`. The API check needs the baseline version of
+     every package, so an incomplete version cannot be the baseline.
+   - If the incomplete version is the first stable version of a major line
+     (`X.0.0`), add it to `incompleteAckReleases` in
+     `scripts/src/workspace_packages.dart`. Without that entry, a root test
+     requires a baseline from the `X` line. With it, the API check still
+     compares against the previous major line and accepts every breaking
+     change, so compare each uploaded package with its incomplete version
+     yourself:
+
+     ```sh
+     dart scripts/api_check.dart ack 2.0.0
+     ```
+
+     The command must report `ack: API check completed` and exit with 0. It
+     fails when the API differs in a way that a patch version cannot carry, and
+     lists the differences in `api-compat-ack-vs-2.0.0.md`.
+4. Publish the new version as described above. The publish dry run reports an
+   advisory version-skip hint for each package that was not uploaded.
+5. If the new version is stable, raise `API_BASELINE_VERSION` to it in the
+   first PR after the release.
 
 The versions uploaded before the stop stay published. Retract one only for the
-reasons in the next section.
+reasons in [Fix or retract a defective version](#fix-or-retract-a-defective-version).
+
+### Nothing was uploaded
+
+This is the case when the tag verification, the preflight, or the approval
+fails, and when `ack` fails before its upload: every other package waits for
+`ack`.
+
+Release the next version with the steps above. The pushed tag stays as it is.
+Every changelog then says that the skipped version was never published, and
+step 3 has no uploaded package to compare.
+
+Reusing the version instead means deleting the pushed tag and creating it again
+on the fixed commit. Only the repository owner decides that. A clone or fork
+that fetched the tag keeps the old commit, repository rules can refuse the
+change, and this guide never moves a tag in any other case.
 
 ## Fix or retract a defective version
 
