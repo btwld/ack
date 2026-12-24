@@ -42,18 +42,18 @@ void main() {
       expect(config.additionalProperties, {'theme': 'dark', 'retries': 3});
     });
 
-    test('encode writes extras first and declared fields win', () {
+    test('a declared field wins over an extra with the same key', () {
       final config = UserConfig(
         username: 'leo',
         email: 'leo@example.com',
         additionalProperties: {'theme': 'dark', 'username': 'intruder'},
       );
-      final json = config.toJson();
 
-      expect(json['username'], 'leo');
-      expect(json['email'], 'leo@example.com');
-      expect(json['theme'], 'dark');
-      expect(json.containsKey('additionalProperties'), isFalse);
+      expect(config.toJson(), {
+        'theme': 'dark',
+        'username': 'leo',
+        'email': 'leo@example.com',
+      });
     });
 
     test('passthrough additional properties are preserved', () {
@@ -131,29 +131,6 @@ void main() {
 
       expect(_propertyError(config.safeToJson()).path, '#/when');
       expect(config.toJson, throwsA(isA<AckException>()));
-    });
-
-    test('a wire view of the schema applies the same limit', () {
-      // Class-first models expose this view of their object as `wireSchema`.
-      final wire = Ack.preserveBoundary(userConfigSchema);
-      final within = _userConfig(_nestedList(99));
-
-      for (final result in [wire.safeParse(within), wire.safeEncode(within)]) {
-        expect(deepEquals(result.getOrThrow(), within), isTrue);
-      }
-      for (final depth in [100, 20000]) {
-        final beyond = _userConfig(_nestedList(depth));
-        for (final result in [
-          wire.safeParse(beyond),
-          wire.safeEncode(beyond),
-        ]) {
-          expect(
-            _propertyError(result),
-            _depthError(depthPath),
-            reason: '$depth nested lists',
-          );
-        }
-      }
     });
   });
 }

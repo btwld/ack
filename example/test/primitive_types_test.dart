@@ -2,184 +2,270 @@ import 'package:ack/ack.dart';
 import 'package:ack_example/schema_types_primitives.dart';
 import 'package:test/test.dart' hide Tags;
 
-/// Tests for primitive schemas.
+/// One annotated schema with the value model generated from it.
 ///
-/// Generated value models are available for annotated primitive schemas, while
-/// these tests exercise the underlying schemas directly.
+/// [open] parses a wire value with the model and returns the wrapped value and
+/// the encoded model.
+typedef _ValueModel = ({
+  String name,
+  AckSchema<Object, Object> schema,
+  (Object, Object) Function(Object? wire) open,
+  SchemaResult<Object> Function(Object? wire) safeParse,
+  Map<Object, Object> accepted,
+  List<Object> rejected,
+});
+
+final _valueModels = <_ValueModel>[
+  (
+    name: 'Password',
+    schema: passwordSchema,
+    open: (wire) {
+      final model = Password.parse(wire);
+      return (model.value, model.toJson());
+    },
+    safeParse: Password.safeParse,
+    accepted: {'12345678': '12345678'},
+    rejected: ['1234567', 12345678],
+  ),
+  (
+    name: 'Age',
+    schema: ageSchema,
+    open: (wire) {
+      final model = Age.parse(wire);
+      return (model.value, model.toJson());
+    },
+    safeParse: Age.safeParse,
+    accepted: {0: 0, 150: 150},
+    rejected: [-1, 151, '25'],
+  ),
+  (
+    name: 'RefinedAge',
+    schema: refinedAgeSchema,
+    open: (wire) {
+      final model = RefinedAge.parse(wire);
+      return (model.value, model.toJson());
+    },
+    safeParse: RefinedAge.safeParse,
+    accepted: {0: 0, 149: 149},
+    rejected: [-1, 150],
+  ),
+  (
+    name: 'Price',
+    schema: priceSchema,
+    open: (wire) {
+      final model = Price.parse(wire);
+      return (model.value, model.toJson());
+    },
+    safeParse: Price.safeParse,
+    accepted: {19.99: 19.99},
+    rejected: [-0.5, '19.99'],
+  ),
+  (
+    name: 'Active',
+    schema: activeSchema,
+    open: (wire) {
+      final model = Active.parse(wire);
+      return (model.value, model.toJson());
+    },
+    safeParse: Active.safeParse,
+    accepted: {true: true, false: false},
+    rejected: ['true'],
+  ),
+  (
+    name: 'Tags',
+    schema: tagsSchema,
+    open: (wire) {
+      final model = Tags.parse(wire);
+      return (model.value, model.toJson());
+    },
+    safeParse: Tags.safeParse,
+    accepted: {
+      ['dart', 'flutter']: ['dart', 'flutter'],
+    },
+    rejected: [
+      ['dart', 1],
+    ],
+  ),
+  (
+    name: 'Scores',
+    schema: scoresSchema,
+    open: (wire) {
+      final model = Scores.parse(wire);
+      return (model.value, model.toJson());
+    },
+    safeParse: Scores.safeParse,
+    accepted: {
+      [10, 20]: [10, 20],
+    },
+    rejected: [
+      [10, 'twenty'],
+    ],
+  ),
+  (
+    name: 'StatusLiteral',
+    schema: statusSchema,
+    open: (wire) {
+      final model = StatusLiteral.parse(wire);
+      return (model.value, model.toJson());
+    },
+    safeParse: StatusLiteral.safeParse,
+    accepted: {'active': 'active'},
+    rejected: ['inactive'],
+  ),
+  (
+    name: 'OptionalStatus',
+    schema: optionalStatusSchema,
+    open: (wire) {
+      final model = OptionalStatus.parse(wire);
+      return (model.value, model.toJson());
+    },
+    safeParse: OptionalStatus.safeParse,
+    accepted: {'active': 'active'},
+    rejected: ['inactive'],
+  ),
+  (
+    name: 'Role',
+    schema: roleSchema,
+    open: (wire) {
+      final model = Role.parse(wire);
+      return (model.value, model.toJson());
+    },
+    safeParse: Role.safeParse,
+    accepted: {'admin': 'admin', 'user': 'user', 'guest': 'guest'},
+    rejected: ['superadmin'],
+  ),
+  (
+    name: 'UserRoleModel',
+    schema: userRoleSchema,
+    open: (wire) {
+      final model = UserRoleModel.parse(wire);
+      return (model.value, model.toJson());
+    },
+    safeParse: UserRoleModel.safeParse,
+    accepted: {
+      'admin': UserRole.admin,
+      'user': UserRole.user,
+      'guest': UserRole.guest,
+    },
+    // An enum is written by name, never by index.
+    rejected: ['superadmin', 0],
+  ),
+  (
+    name: 'StatusEnum',
+    schema: statusEnumSchema,
+    open: (wire) {
+      final model = StatusEnum.parse(wire);
+      return (model.value, model.toJson());
+    },
+    safeParse: StatusEnum.safeParse,
+    accepted: {
+      'active': Status.active,
+      'inactive': Status.inactive,
+      'pending': Status.pending,
+    },
+    rejected: ['archived'],
+  ),
+  (
+    name: 'DefaultedEnum',
+    schema: defaultedEnumSchema,
+    open: (wire) {
+      final model = DefaultedEnum.parse(wire);
+      return (model.value, model.toJson());
+    },
+    safeParse: DefaultedEnum.safeParse,
+    accepted: {'admin': UserRole.admin},
+    rejected: ['superadmin'],
+  ),
+  (
+    name: 'ChainedEnumString',
+    schema: chainedEnumStringSchema,
+    open: (wire) {
+      final model = ChainedEnumString.parse(wire);
+      return (model.value, model.toJson());
+    },
+    safeParse: ChainedEnumString.safeParse,
+    accepted: {'read': 'read', 'write': 'write', 'execute': 'execute'},
+    rejected: ['delete'],
+  ),
+];
+
 void main() {
-  group('Primitive Schemas', () {
-    test('passwordSchema validates and returns String', () {
-      final result = passwordSchema.safeParse('mySecurePassword123');
+  for (final (:name, :schema, :open, :safeParse, :accepted, :rejected)
+      in _valueModels) {
+    group(name, () {
+      test('the schema and the model decode and encode the same values', () {
+        for (final MapEntry(key: wire, value: runtime) in accepted.entries) {
+          expect(schema.parse(wire), runtime);
+          expect(schema.encode(runtime), wire);
 
-      expect(result.isOk, true);
-      final password = result.getOrNull();
-      expect(password, isA<String>());
-      expect(password?.length, 19);
-      expect(password?.toUpperCase(), 'MYSECUREPASSWORD123');
+          final (value, json) = open(wire);
+          expect(value, runtime);
+          expect(json, wire);
+          expect(safeParse(wire).isOk, isTrue);
+        }
+      });
+
+      test('the schema and the model reject the same values', () {
+        for (final wire in rejected) {
+          expect(schema.safeParse(wire).isFail, isTrue, reason: '$wire');
+          expect(safeParse(wire).isFail, isTrue, reason: '$wire');
+          expect(
+            () => schema.parse(wire),
+            throwsA(isA<AckException>()),
+            reason: '$wire',
+          );
+          expect(
+            () => open(wire),
+            throwsA(isA<AckException>()),
+            reason: '$wire',
+          );
+        }
+      });
     });
+  }
 
-    test('passwordSchema validates min length', () {
-      final result = passwordSchema.safeParse('short');
-      expect(result.isFail, true);
-    });
+  test('a default replaces null in the schema and the model', () {
+    expect(defaultedEnumSchema.parse(null), UserRole.guest);
+    expect(DefaultedEnum.parse(null).value, UserRole.guest);
 
-    test('ageSchema validates and returns int', () {
-      final result = ageSchema.safeParse(25);
-
-      expect(result.isOk, true);
-      final age = result.getOrNull();
-      expect(age, isA<int>());
-      expect(age, 25);
-    });
-
-    test('ageSchema validates range', () {
-      expect(ageSchema.safeParse(-1).isFail, true);
-      expect(ageSchema.safeParse(200).isFail, true);
-    });
-
-    test('priceSchema validates and returns double', () {
-      final result = priceSchema.safeParse(19.99);
-
-      expect(result.isOk, true);
-      final price = result.getOrNull();
-      expect(price, isA<double>());
-      expect(price, closeTo(19.99, 0.01));
-    });
-
-    test('priceSchema validates min value', () {
-      expect(priceSchema.safeParse(-1.0).isFail, true);
-    });
-
-    test('activeSchema validates and returns bool', () {
-      final result = activeSchema.safeParse(true);
-
-      expect(result.isOk, true);
-      final active = result.getOrNull();
-      expect(active, isA<bool>());
-      expect(active, true);
-    });
-
-    test('tagsSchema validates and returns List<String>', () {
-      final result = tagsSchema.safeParse(['dart', 'flutter', 'validation']);
-
-      expect(result.isOk, true);
-      final tags = result.getOrNull();
-      expect(tags, isA<List>());
-      expect(tags?.length, 3);
-      expect(tags?[0], 'dart');
-    });
-
-    test('scoresSchema validates and returns List<int>', () {
-      final result = scoresSchema.safeParse([10, 20, 30, 40]);
-
-      expect(result.isOk, true);
-      final scores = result.getOrNull();
-      expect(scores, isA<List>());
-      expect(scores?.length, 4);
-    });
-
-    test('Using parse() for valid input', () {
-      final password = passwordSchema.parse('mySecurePassword123');
-      expect(password, 'mySecurePassword123');
-    });
-
-    test('parse() throws AckException for invalid input', () {
-      expect(() => ageSchema.parse(-5), throwsA(isA<AckException>()));
-    });
-
-    test('safeParse captures validation errors', () {
-      final result = ageSchema.safeParse(200); // max(150)
-
-      expect(result.isFail, true);
-      expect(result.isOk, false);
-      expect(result.getError(), isNotNull);
-      expect(result.getOrNull(), isNull);
-    });
-
-    test('Error messages include constraint information', () {
-      try {
-        ageSchema.parse(-5); // min(0)
-        fail('Should have thrown AckException');
-      } catch (e) {
-        expect(e, isA<AckException>());
-        final message = e.toString();
-        expect(message, '#: Constraints not met: Must be at least 0.');
-      }
-    });
-
-    test('List element types are strongly typed at runtime', () {
-      final tags = tagsSchema.parse(['dart', 'flutter', 'validation'])!;
-
-      // Type is preserved at runtime
-      expect(tags, isA<List<String>>());
-
-      // Can use String methods on elements
-      final uppercaseTags = tags.map((t) => t.toUpperCase()).toList();
-      expect(uppercaseTags, ['DART', 'FLUTTER', 'VALIDATION']);
-    });
-
-    test('Tags.toJson returns a mutable top-level list', () {
-      final json = Tags.parse(['dart', 'flutter']).toJson();
-      json.add('ack');
-      expect(json, ['dart', 'flutter', 'ack']);
-    });
+    expect(chainedEnumStringSchema.parse(null), 'read');
+    expect(ChainedEnumString.parse(null).value, 'read');
   });
 
-  group('EnumValues Schema', () {
-    test('userRoleSchema validates and returns enum value', () {
-      final result = userRoleSchema.safeParse('admin');
+  test('nullable schemas accept null and their own values', () {
+    expect(nullableRoleSchema.safeParse('admin').getOrThrow(), 'admin');
+    expect(nullableRoleSchema.safeParse(null).getOrThrow(), isNull);
+    expect(nullableRoleSchema.safeParse('guest').isFail, isTrue);
 
-      expect(result.isOk, true);
-      final role = result.getOrNull();
-      expect(role, isA<UserRole>());
-      expect(role, UserRole.admin);
-
-      final encoded = userRoleSchema.safeEncode(UserRole.admin);
-      expect(encoded.isOk, true);
-      expect(encoded.getOrNull(), 'admin');
-    });
-
-    test('statusEnumSchema validates and returns Status enum', () {
-      final result = statusEnumSchema.safeParse('active');
-
-      expect(result.isOk, true);
-      final status = result.getOrNull();
-      expect(status, isA<Status>());
-      expect(status, Status.active);
-
-      final encoded = statusEnumSchema.safeEncode(Status.active);
-      expect(encoded.isOk, true);
-      expect(encoded.getOrNull(), 'active');
-    });
+    expect(
+      optionalNullableLiteralSchema.safeParse('pending').getOrThrow(),
+      'pending',
+    );
+    expect(optionalNullableLiteralSchema.safeParse(null).getOrThrow(), isNull);
+    expect(optionalNullableLiteralSchema.safeParse('active').isFail, isTrue);
   });
 
-  group('String Enum Schema', () {
-    test('roleSchema validates and returns string', () {
-      final result = roleSchema.safeParse('admin');
-
-      expect(result.isOk, true);
-      final role = result.getOrNull();
-      expect(role, 'admin');
-    });
-
-    test('roleSchema rejects invalid values', () {
-      final result = roleSchema.safeParse('superuser');
-      expect(result.isFail, true);
-    });
+  test('list elements are strongly typed at runtime', () {
+    expect(tagsSchema.parse(['dart']), isA<List<String>>());
+    expect(scoresSchema.parse([10]), isA<List<int>>());
   });
 
-  group('Literal Schema', () {
-    test('statusSchema validates and returns literal', () {
-      final result = statusSchema.safeParse('active');
+  test('Tags.toJson returns a mutable top-level list', () {
+    final json = Tags.parse(['dart', 'flutter']).toJson();
+    json.add('ack');
+    expect(json, ['dart', 'flutter', 'ack']);
+  });
 
-      expect(result.isOk, true);
-      final status = result.getOrNull();
-      expect(status, 'active');
-    });
-
-    test('statusSchema rejects non-literal values', () {
-      final result = statusSchema.safeParse('inactive');
-      expect(result.isFail, true);
-    });
+  test('an exception message names the failed constraint', () {
+    expect(
+      () => ageSchema.parse(-5),
+      throwsA(
+        isA<AckException>().having(
+          (error) => error.toString(),
+          'toString()',
+          '#: Constraints not met: Must be at least 0.',
+        ),
+      ),
+    );
   });
 }

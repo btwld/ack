@@ -11,8 +11,15 @@ void main() {
     expect(account.copyWith(role: 'admin').role, 'admin');
     expect(AccountSchema.safeParse({'display_name': 'A'}).isFail, isTrue);
     expect(AccountSchema.toJsonSchema()['type'], 'object');
-    expect(AccountSchema.toSchemaModel(), isNotNull);
-    expect(AccountSchema.wireSchema, isNotNull);
+    expect(
+      AccountSchema.toSchemaModel().toJsonSchema(),
+      AccountSchema.toJsonSchema(),
+    );
+
+    // The wire schema returns the validated JSON, not the decoded values.
+    final wire = {'display_name': 'Ada', 'website': 'https://example.com'};
+    expect(AccountSchema.wireSchema.parse(wire), wire);
+    expect(AccountSchema.wireSchema.safeParse({'role': 'x'}).isFail, isTrue);
   });
 
   test('explicit descriptions and tags become schema descriptions', () {
@@ -38,6 +45,13 @@ void main() {
 
     expect(pet, isA<Cat>());
     expect(pet.toJson(), {'type': 'cat', 'id': 'c1', 'lives': 9});
+
+    // Without a `discriminatorValue`, a branch uses its class name.
+    final dogJson = {'type': 'Dog', 'id': 'd1', 'breed': 'Poodle'};
+    final dog = PetSchema.parse(dogJson);
+    expect(dog, isA<Dog>());
+    expect(dog.toJson(), dogJson);
+
     expect((pet as Cat).copyWith(lives: 8).id, 'c1');
     expect(CatSchema.parse({'id': 'c2', 'lives': 7}).toJson(), {
       'type': 'cat',
