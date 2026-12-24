@@ -92,6 +92,56 @@ void main() {
     ]);
   });
 
+  test('escapes tab, NUL, ESC and DEL in map keys and custom messages', () {
+    final schema = Ack.object({
+      'labels': Ack.map(
+        Ack.string().refine(
+          (_) => false,
+          message: 'Bad\t\x00\x1b[31m\x7flabel',
+        ),
+      ),
+    });
+    final error = parseMcpToolArguments(schema, {
+      'labels': {'a\t\x00\x1b[31m\x7fb': 'x'},
+    }).getError();
+    const expected =
+        r'#/labels/a\u0009\u0000\u001b[31m\u007fb: '
+        r'Bad\u0009\u0000\u001b[31m\u007flabel';
+    expect(describeAckValidationError(error), [expected]);
+    final result = ackValidationErrorToCallToolResult(error, toolName: 'save');
+    expect(
+      (result.content.single as TextContent).text,
+      "Invalid arguments for tool 'save':\n$expected",
+    );
+  });
+
+  test('no C0 control character or DEL reaches the error text', () {
+    final controls = [for (var code = 0; code < 0x20; code++) code, 0x7f];
+    final raw = String.fromCharCodes(controls);
+    final escaped = [
+      for (final code in controls)
+        switch (code) {
+          0x0a => r'\n',
+          0x0d => r'\r',
+          _ => '\\u${code.toRadixString(16).padLeft(4, '0')}',
+        },
+    ].join();
+    final schema = Ack.object({
+      'labels': Ack.map(
+        Ack.string().refine((_) => false, message: 'Bad${raw}label'),
+      ),
+    });
+    final error = parseMcpToolArguments(schema, {
+      'labels': {'a${raw}b': 'x'},
+    }).getError();
+    final line = describeAckValidationError(error).single;
+    expect(line, '#/labels/a${escaped}b: Bad${escaped}label');
+    expect(
+      line.codeUnits.where((unit) => unit < 0x20 || unit == 0x7f),
+      isEmpty,
+    );
+  });
+
   test('never includes cause, stack trace or context value', () {
     final error = SchemaValidationError(
       message: 'Invalid input',

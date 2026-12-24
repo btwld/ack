@@ -41,8 +41,11 @@ SchemaResult<R> parseMcpToolArguments<R extends Object>(
 ///
 /// Nested errors are unwrapped recursively. Empty nested errors retain their
 /// own message. Cause-backed messages are replaced with a generic message.
-/// Carriage returns and newlines in paths and messages are escaped so each
-/// failure stays on one line. Keys and custom messages can contain input data.
+/// C0 control characters and DEL (U+0000 to U+001F, U+007F) in paths and
+/// messages are escaped, so each failure stays on one line and carries no
+/// terminal control sequence. A carriage return becomes `\r`, a newline `\n`,
+/// and any other one `\u` with four hex digits, such as `\u001b`. Keys and
+/// custom messages can contain input data.
 List<String> describeAckValidationError(SchemaError error) {
   final lines = <String>[];
   _appendValidationError(error, lines);
@@ -60,8 +63,20 @@ void _appendValidationError(SchemaError error, List<String> lines) {
       ? error.message
       : 'Argument validation failed.';
   final line = '${error.path}: $message';
-  lines.add(line.replaceAll('\r', r'\r').replaceAll('\n', r'\n'));
+  lines.add(
+    line.replaceAllMapped(
+      _controlCharacters,
+      (match) => switch (match[0]!) {
+        '\r' => r'\r',
+        '\n' => r'\n',
+        final character =>
+          '\\u${character.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}',
+      },
+    ),
+  );
 }
+
+final _controlCharacters = RegExp(r'[\x00-\x1f\x7f]');
 
 /// Returns a tool error containing only leaf validation paths and messages.
 CallToolResult ackValidationErrorToCallToolResult(
