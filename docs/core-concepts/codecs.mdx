@@ -115,16 +115,21 @@ if (result.isOk) {
 }
 ```
 
-Both methods take the runtime value. The schema decides whether `null` is accepted. During encoding,
-schemas validate untyped nested lists and maps, including those produced by
-`jsonDecode`, and apply the numeric coercions of the relevant schemas. Parse
-values first when they need a codec's decoder, such as a date-time string that
-must become a `DateTime`.
+Both methods take the runtime value. The schema decides whether `null` is accepted. An object schema
+takes a `Map<String, Object?>`, so it accepts a map that `jsonDecode`
+returned. Inside that map, schemas validate untyped lists and maps and apply
+the numeric coercions of the relevant schemas. Parse values first when they
+need a codec's decoder, such as a date-time string that must become a
+`DateTime`.
 
 The value you pass must have the schema's runtime type, also when the
 variable is typed `AckSchema<Object, Object>`. Through such a reference,
 `safeEncode(42)` on `Ack.string()` throws `TypeError` and returns no failure.
-A wrongly typed value inside an object or a list is reported as a failure.
+So does a `List<dynamic>`, such as the result of `jsonDecode`, on
+`Ack.list(Ack.string())`, which takes a `List<String>`. A wrongly typed value
+inside an object, including an item of a list field, is reported as a
+failure. A JavaScript build compiled with `-O3` or `-O4` omits the type
+check: there the call does not throw, and the schema validates the value.
 
 ### Callback failures
 

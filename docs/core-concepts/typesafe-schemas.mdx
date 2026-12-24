@@ -872,9 +872,11 @@ Two top-level functions work in place of the converter class. Write
 `@JsonKey(fromJson: _accountFromJson, toJson: _accountToJson)` on the field.
 
 Inside the package that declares `Account`, `@JsonKey` cannot name the
-generated facade, as in `fromJson: AccountSchema.fromJson`. Ack and
-`json_serializable` write to the same `.g.dart` part, so `json_serializable`
-does not see the facade and the build fails with "Could not generate
-`fromJson` code". For an Ack class from another package,
+generated facade, as in `fromJson: AccountSchema.fromJson`. The facade is
+generated in the same build, so `json_serializable` does not see it and the
+build fails with "Could not generate `fromJson` code". This holds in the
+library that declares `Account` and in every other library of the package.
+The facade of an Ack class from another package is already generated when
+your build runs, so for that class
 `@JsonKey(fromJson: AccountSchema.fromJson, toJson: AccountSchema.encode)`
 works.

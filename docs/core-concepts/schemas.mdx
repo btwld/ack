@@ -318,8 +318,9 @@ an omitted key. For a map of roles, use `Ack.map(Ack.enumValues(Role.values))`.
 Read the validated default with `schema.parse(null)`.
 An instance check such as `Ack.instance<Map<String, Role>>()` gives Ack
 no value schema to restore the enum type when it copies a map. With a default
-on that schema, parsing an omitted key fails with a type mismatch, and reading
-`schema.defaultValue` throws `UnsupportedError`.
+on that schema, parsing an omitted key fails with a `SchemaValidationError`
+(`Expected instance of Map<String, Role>, got UnmodifiableMapView<String, Object?>`),
+and reading `schema.defaultValue` throws `UnsupportedError`.
 
 ## Object schema operations
 
