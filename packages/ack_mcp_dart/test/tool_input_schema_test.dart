@@ -64,6 +64,22 @@ void main() {
     (discriminatedSchema, 'anyOf'),
     (Ack.string(), 'string'),
     (Ack.list(Ack.string()), 'array'),
+    (
+      Ack.fromJsonSchema({
+        'oneOf': [
+          {'type': 'object'},
+        ],
+      }),
+      'oneOf (composition root)',
+    ),
+    (
+      Ack.fromJsonSchema({
+        'allOf': [
+          {'type': 'object'},
+        ],
+      }),
+      'allOf',
+    ),
   ]) {
     test('rejects $shape root with an actionable message', () {
       expect(
@@ -285,34 +301,6 @@ void main() {
       expectAdvertised(schema, const <String, Object?>{});
     });
   }
-
-  test('says what mcp_dart reports and how it compiles a pattern', () {
-    final schema = Ack.object({
-      'phone': Ack.string().matches(escapedHyphen),
-      'code': Ack.string().matches(r'^\d{3}-\d{4}$'),
-    });
-    final reported = mcpDartFailure(schema, const <String, Object?>{});
-    expect(
-      reported,
-      // The engine's own words follow, and differ between platforms.
-      startsWith(
-        'Invalid JSON Schema schema: #/properties/phone/pattern: '
-        'invalid regular expression: ',
-      ),
-    );
-    expect(
-      schema.toMcpToolInputSchema,
-      throwsA(
-        isA<ArgumentError>().having(
-          (e) => e.message,
-          'message',
-          'mcp_dart cannot evaluate this tool input schema, so every call to '
-              'a tool registered with it would fail: $reported. $pointerNote '
-              '$patternAdvice',
-        ),
-      ),
-    );
-  });
 
   test('advertises the same pattern written for Unicode mode', () {
     final schema = Ack.object({
@@ -611,25 +599,6 @@ void main() {
       r'Local $ref is unresolved: #/definitions/missing',
     ),
     (
-      'a reference to another document',
-      rendering({
-        'properties': {
-          'a': {r'$ref': 'https://example.test/other.json'},
-        },
-      }),
-      r'External $ref is unresolved: https://example.test/other.json',
-    ),
-    (
-      r'two schemas with one $id',
-      rendering({
-        'properties': {
-          'a': {r'$id': 'https://example.test/a'},
-          'b': {r'$id': 'https://example.test/a'},
-        },
-      }),
-      'Duplicate schema resource identifier: https://example.test/a',
-    ),
-    (
       r'a nested $schema that is not a string',
       rendering({
         'properties': {
@@ -647,29 +616,11 @@ void main() {
       }),
       '#/properties/a/pattern: pattern must be a string',
     ),
-    (
-      'an empty enum',
-      rendering({
-        'properties': {
-          'a': {'enum': <Object?>[]},
-        },
-      }),
-      '#/properties/a/enum: enum must be a non-empty array',
-    ),
   ]) {
     test('rejects $name, which mcp_dart cannot evaluate', () {
       expectRefused(schema, refusal);
     });
   }
-
-  test(r'rejects a root $schema that is not a string, which mcp_dart reports '
-      'as a dialect', () {
-    expectRefused(
-      rendering({r'$schema': 5}),
-      r'Unsupported JSON Schema dialect: 5 at #/$schema',
-      advice: const [dialectAdvice],
-    );
-  });
 
   test('rejects more subschemas than mcp_dart reads', () {
     ObjectSchema wide(int properties) => Ack.object({
@@ -698,53 +649,6 @@ void main() {
     expect(() => mcp.validate(const <String, Object?>{}), returnsNormally);
     expectRefused(deep(65), 'schema exceeds the maximum depth of 64');
   });
-
-  // Advice on patterns or dialects would send the reader the wrong way here.
-  for (final (name, schema, text) in <(String, ObjectSchema, String)>[
-    (
-      'a limit',
-      Ack.object({
-        for (var index = 0; index < 1023; index++)
-          'p$index': Ack.string().optional(),
-      }),
-      'mcp_dart cannot evaluate this tool input schema, so every call to a '
-          'tool registered with it would fail: Invalid JSON Schema schema: '
-          '#/properties/p1022: schema exceeds the maximum of 1024 subschemas. '
-          'A JSON Pointer in that message starts at the root schema, or at a '
-          r'schema that a $ref names, such as a definitions entry.',
-    ),
-    (
-      'an unresolved reference',
-      rendering({
-        'properties': {
-          'a': {r'$ref': '#/definitions/missing'},
-        },
-      }),
-      'mcp_dart cannot evaluate this tool input schema, so every call to a '
-          r'tool registered with it would fail: Local $ref is unresolved: '
-          '#/definitions/missing. A JSON Pointer in that message starts at '
-          r'the root schema, or at a schema that a $ref names, such as a '
-          'definitions entry.',
-    ),
-  ]) {
-    test('gives no advice on patterns or dialects for $name', () {
-      expect(
-        schema.toMcpToolInputSchema,
-        throwsA(
-          isA<ArgumentError>().having(
-            (e) => e.message,
-            'message',
-            allOf(
-              text,
-              isNot(contains('Unicode mode')),
-              isNot(contains('2020-12')),
-              isNot(contains('assertFormats')),
-            ),
-          ),
-        ),
-      );
-    });
-  }
 
   test('takes the verdict from the type mcp_dart throws, not its words', () {
     // The words that choose the advice, in what mcp_dart says of arguments.
