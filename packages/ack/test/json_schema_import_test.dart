@@ -343,6 +343,20 @@ void main() {
       );
     });
 
+    // The official suite's optional/float-overflow.json case.
+    test('multipleOf accepts an integer whose quotient overflows', () {
+      final schema = Ack.fromJsonSchema({
+        r'$schema': 'https://json-schema.org/draft/2020-12/schema',
+        'type': 'integer',
+        'multipleOf': 0.5,
+      });
+      final roundTrip = Ack.fromJsonSchema(schema.toJsonSchema());
+
+      expect(schema.safeParse(1e308).isOk, isTrue);
+      expect(schema.safeEncode(1e308).isOk, isTrue);
+      expect(roundTrip.safeParse(1e308).isOk, isTrue);
+    });
+
     test('multipleOf compares decimal values exactly', () {
       final schema = Ack.fromJsonSchema({'type': 'number', 'multipleOf': 0.1});
       for (final value in [0, 0.3, -0.3, 1.0, 1e2]) {
