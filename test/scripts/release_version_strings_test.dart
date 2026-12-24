@@ -30,7 +30,12 @@ void main() {
         if (_recordsHistory(path) || !file.existsSync()) continue;
 
         final text = utf8.decode(file.readAsBytesSync(), allowMalformed: true);
-        for (final mention in _prereleaseMentions(text, of: version)) {
+        final mentions = _prereleaseMentions(
+          text,
+          of: version,
+          pinsAndLinksOnly: _narratesHistory(path),
+        );
+        for (final mention in mentions) {
           stale.add('$path:$mention');
         }
       }
@@ -39,7 +44,9 @@ void main() {
     if (stale.isNotEmpty) {
       fail(
         'The packages declare a stable version, but these lines still name '
-        'one of its prereleases. Update them to the stable version:\n'
+        'one of its prereleases. Update them to the stable version. In '
+        'ARCHITECTURE.md and the migration guide, only a dependency '
+        'constraint or a link is reported:\n'
         '${stale.map((line) => '  $line').join('\n')}',
       );
     }
@@ -84,36 +91,110 @@ void main() {
       expect(_prereleaseMentions(text, of: stable), isEmpty);
     });
 
-    test('are not searched for in files that record history', () {
+    test('are not searched for in changelogs and root tests', () {
       expect(_recordsHistory('CHANGELOG.md'), isTrue);
       expect(_recordsHistory('packages/ack/CHANGELOG.md'), isTrue);
-      expect(_recordsHistory('ARCHITECTURE.md'), isTrue);
+      expect(_recordsHistory('test/scripts/api_baseline_test.dart'), isTrue);
+
+      expect(_recordsHistory('ARCHITECTURE.md'), isFalse);
       expect(
         _recordsHistory('docs/getting-started/migration-guide.mdx'),
-        isTrue,
+        isFalse,
       );
-
       expect(_recordsHistory('README.md'), isFalse);
       expect(_recordsHistory('docs.json'), isFalse);
       expect(_recordsHistory('packages/ack/README.md'), isFalse);
       expect(_recordsHistory('docs/getting-started/installation.mdx'), isFalse);
+    });
+
+    test('are limited to constraints and links in two history files', () {
+      expect(_narratesHistory('ARCHITECTURE.md'), isTrue);
+      expect(
+        _narratesHistory('docs/getting-started/migration-guide.mdx'),
+        isTrue,
+      );
+
+      expect(_narratesHistory('README.md'), isFalse);
+      expect(
+        _narratesHistory('docs/getting-started/installation.mdx'),
+        isFalse,
+      );
+      expect(_narratesHistory('packages/ack/ARCHITECTURE.md'), isFalse);
+    });
+
+    // The four ways that ARCHITECTURE.md and the migration guide name a
+    // prerelease today.
+    test('skip a prerelease that a history file names in a sentence', () {
+      const text =
+          'The namespace remains as deprecated constructors in 9.4.0-beta.3 and\n'
+          'Date: 2026-10-14. Status: superseded in 9.4.0-beta.3. History: #190.\n'
+          '| **Rule annotations** | `9.4.0-beta.3` | Use the top-level classes. |\n'
+          'These are breaking changes in 9.4.0-beta.2:\n';
+
+      expect(
+        _prereleaseMentions(text, of: stable, pinsAndLinksOnly: true),
+        isEmpty,
+      );
+      expect(_prereleaseMentions(text, of: stable), hasLength(4));
+    });
+
+    test('report a prerelease that a history file pins or links', () {
+      const text =
+          'Add the packages:\n'
+          'dart pub add ack:^9.4.0-beta.5\n'
+          '  ack: ^9.4.0-beta.5\n'
+          '  ack_generator: 9.4.0-rc.1\n'
+          "  ack: '>=9.4.0-beta.5 <10.0.0'\n"
+          'See https://github.com/btwld/ack/blob/v9.4.0-beta.5/README.md.\n'
+          'See https://pub.dev/packages/ack/versions/9.4.0-beta.5.\n'
+          'Superseded in 9.4.0-beta.3 by `ack: ^9.4.0-beta.4`.\n';
+
+      expect(_prereleaseMentions(text, of: stable, pinsAndLinksOnly: true), [
+        '2: 9.4.0-beta.5',
+        '3: 9.4.0-beta.5',
+        '4: 9.4.0-rc.1',
+        '5: 9.4.0-beta.5',
+        '6: 9.4.0-beta.5',
+        '7: 9.4.0-beta.5',
+        '8: 9.4.0-beta.4',
+      ]);
     });
   });
 }
 
 /// Whether [path] may keep naming prereleases after the stable release.
 ///
-/// The changelogs, the architecture record and the migration guide say which
-/// prerelease changed what. The root tests name versions as examples.
+/// The changelogs say which prerelease changed what. The root tests name
+/// versions as examples.
 bool _recordsHistory(String path) =>
-    p.basename(path) == 'CHANGELOG.md' ||
+    p.basename(path) == 'CHANGELOG.md' || p.isWithin('test', path);
+
+/// Whether [path] may keep naming prereleases in its sentences.
+///
+/// The architecture record and the migration guide say which prerelease
+/// changed what. A reader copies a dependency constraint and follows a link,
+/// so those must name the stable version in these files too.
+bool _narratesHistory(String path) =>
     path == 'ARCHITECTURE.md' ||
-    path == 'docs/getting-started/migration-guide.mdx' ||
-    p.isWithin('test', path);
+    path == 'docs/getting-started/migration-guide.mdx';
+
+/// The text before a version that makes it a dependency constraint or part of
+/// a link: a caret, a slash with an optional `v` of a tag, or the key of a
+/// pubspec-style line.
+final _pinOrLinkPrefix = RegExp(
+  r'''(?:\^|/v?)$|^\s*[\w-]+:\s*["']?[<>=]*\s*$''',
+);
 
 /// The `line: version` of every prerelease of the stable version [of] that
 /// [text] names.
-List<String> _prereleaseMentions(String text, {required Version of}) {
+///
+/// With [pinsAndLinksOnly], a prerelease counts only as a dependency
+/// constraint or in a link.
+List<String> _prereleaseMentions(
+  String text, {
+  required Version of,
+  bool pinsAndLinksOnly = false,
+}) {
   final prerelease = RegExp(
     '(?<![0-9.])${RegExp.escape('$of')}-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*',
   );
@@ -122,7 +203,10 @@ List<String> _prereleaseMentions(String text, {required Version of}) {
   return [
     for (final (index, line) in lines.indexed)
       for (final version in {
-        for (final match in prerelease.allMatches(line)) match[0],
+        for (final match in prerelease.allMatches(line))
+          if (!pinsAndLinksOnly ||
+              _pinOrLinkPrefix.hasMatch(line.substring(0, match.start)))
+            match[0],
       })
         '${index + 1}: $version',
   ];

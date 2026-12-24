@@ -74,8 +74,9 @@ References: [Melos versioning](https://melos.invertase.dev/commands/version),
    Update the documented version in `docs.json` (`variables.versions.default`
    and `isPrerelease`), the root `README.md`, `llms.txt`, `SUPPORT.md`, and the
    guides under `docs/`. For a stable release, a root test fails while any file
-   other than the changelogs, `ARCHITECTURE.md`, and the migration guide still
-   names a prerelease of that version.
+   other than the changelogs still names a prerelease of that version.
+   `ARCHITECTURE.md` and the migration guide may name one in a sentence, but
+   not in a dependency constraint or a link.
 5. Compare against the stable API baseline configured by `API_BASELINE_VERSION`
    in `.github/workflows/preflight.yml` (currently `1.7.0`). Keep that baseline
    through prereleases. A new major version permits every breaking change, so
