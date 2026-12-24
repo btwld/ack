@@ -621,6 +621,51 @@ void memberNameTests(String name) {
         Ack.instance<Map<int, String>>(),
         {1: name, 2: 'x'},
       );
+
+      // When the stored copy does not have the schema's type, `Ack.map`
+      // rebuilds it as a map of nullable values, so the nullable rows above
+      // pass whatever type the copy has. An opaque schema cannot rebuild the
+      // copy: these rows fail unless the copy has the type itself.
+      expectTypedDefault(
+        'an opaque map of int?',
+        Ack.instance<Map<String, int?>>(),
+        {name: null, 'x': 2},
+      );
+      expectTypedDefault(
+        'an opaque map of double?',
+        Ack.instance<Map<String, double?>>(),
+        {name: null, 'x': 2.5},
+      );
+      expectTypedDefault(
+        'an opaque map of num?',
+        Ack.instance<Map<String, num?>>(),
+        <String, num?>{name: null, 'x': 2.5},
+      );
+      expectTypedDefault(
+        'an opaque map of bool?',
+        Ack.instance<Map<String, bool?>>(),
+        {name: null, 'x': false},
+      );
+      expectTypedDefault(
+        'an opaque map of String?',
+        Ack.instance<Map<String, String?>>(),
+        {name: null, 'x': 'b'},
+      );
+      expectTypedDefault(
+        'an opaque map of DateTime?',
+        Ack.instance<Map<String, DateTime?>>(),
+        {name: null, 'x': day},
+      );
+      expectTypedDefault(
+        'an opaque map of Uri?',
+        Ack.instance<Map<String, Uri?>>(),
+        {name: null, 'x': site},
+      );
+      expectTypedDefault(
+        'an opaque map of Duration?',
+        Ack.instance<Map<String, Duration?>>(),
+        {name: null, 'x': second},
+      );
     });
 
     test('returned by a decoder that was handed a default', () {
