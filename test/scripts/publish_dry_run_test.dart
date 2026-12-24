@@ -4,6 +4,7 @@ import 'package:test/test.dart';
 
 import '../../scripts/publish_dry_run.dart';
 import '../../scripts/src/workspace_packages.dart';
+import '../support/process.dart';
 
 void main() {
   group('publishValidationCounts', () {
@@ -176,6 +177,52 @@ void main() {
       );
     });
   });
+
+  test('the dry run fails when the upload lacks a tracked library file', () {
+    final repository = Directory.systemTemp.createTempSync('ack-dry-run-');
+    addTearDown(() => repository.deleteSync(recursive: true));
+    File file(String path) =>
+        File('${repository.path}/$path')..createSync(recursive: true);
+    void run(String command, List<String> args) {
+      final result = Process.runSync(
+        command,
+        args,
+        workingDirectory: repository.path,
+      );
+      expect(result.exitCode, 0, reason: processOutput(result));
+    }
+
+    file('packages/ack/pubspec.yaml').writeAsStringSync('name: ack\n');
+    file('packages/ack/lib/src/tool/marker.dart');
+    run('git', ['init']);
+    run('git', ['add', '.']);
+    // A `pub` that validates cleanly and leaves the library file out.
+    file('bin/dart').writeAsStringSync(
+      '#!/bin/sh\n'
+      'cat <<END\n'
+      'Publishing ack 1.0.0 to https://pub.dev:\n'
+      '└── pubspec.yaml (<1 KB)\n'
+      '\n'
+      'Package has 0 warnings.\n'
+      'END\n',
+    );
+    run('chmod', ['+x', 'bin/dart']);
+
+    final result = Process.runSync(
+      Platform.resolvedExecutable,
+      [File('scripts/publish_dry_run.dart').absolute.path, 'ack'],
+      workingDirectory: repository.path,
+      environment: {'PATH': '${repository.path}/bin:/usr/bin:/bin'},
+    );
+
+    expect(result.exitCode, 1, reason: processOutput(result));
+    expect(
+      result.stderr,
+      contains(
+        'ack: tracked file lib/src/tool/marker.dart is not in the upload',
+      ),
+    );
+  }, skip: Platform.isWindows ? 'Uses POSIX test executables.' : false);
 
   test('every .pubignore directory rule is anchored to the package root', () {
     // A rule such as `tool/` also matches `lib/src/tool/`, so `pub` would
