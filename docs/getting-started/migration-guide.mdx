@@ -277,7 +277,6 @@ changelogs describe each one.
 | Code that reads `context` from the `ConstraintError` of a missing required property or a missing discriminator | `2.0.0` | `context` is null for these failures, so `toMap()` and `AckException.toJson()` have no `context.inputValue` or `context.stringValue` for them. Read the path, the constraint key and the message. |
 | Code that splits `SchemaError.toErrorString()` into lines | `2.0.0` | The text is one line. A carriage return or line feed is printed as `\r` or `\n`. |
 | An MCP tool whose input schema `mcp_dart` cannot evaluate: a `matches()` pattern that is not valid in Unicode mode, such as `^\d{3}\-\d{4}$`, or an import made with `assertFormats: true` (`ack_mcp_dart`) | `2.0.0` | `registerAckTool` and `toMcpToolInputSchema()` throw `ArgumentError`. Before, the tool registered and every call failed. Write the pattern for Unicode mode (`^\d{3}-\d{4}$`). To keep asserting formats, advertise the schema imported without `assertFormats` with `registerTool`, and parse the arguments in its callback with the `assertFormats` import. |
-| A `.schema.json` definition named after a `dart:core` declaration, such as `Error` or `Stream`, or an inline object whose generated name is one, such as `StateError` | `2.0.0` | Regenerate. A validated value model gets the `Model` suffix, such as `ErrorModel`. In `auto` mode the file now builds and uses validated value models. To get typed fields, rename the definition, or move the inline object to `$defs` under another name. |
 
 ### Beta.3 to 2.0: generated models
 

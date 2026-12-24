@@ -1,4 +1,5 @@
-// Generated models never take the name of a `dart:core` declaration.
+// A `dart:core` name never becomes a typed model. A validated value model
+// keeps it, unless generated code refers to that name without a prefix.
 import 'dart:convert';
 
 import 'package:ack_generator/ack_generator.dart';
@@ -45,26 +46,31 @@ AckJsonSchemaLibrary _generate(
   options: AckJsonSchemaLibraryOptions(modelMode: modelMode),
 );
 
+/// The schema variable of the value model [name].
+String _variable(String name) =>
+    '${name[0].toLowerCase()}${name.substring(1)}Schema';
+
 Matcher _diagnostic(String pointer, String message) =>
     isA<AckJsonSchemaDiagnostic>()
         .having((d) => d.pointer, 'pointer', pointer)
         .having((d) => d.message, 'message', contains(message));
 
 void main() {
-  test('the shared name set covers every dart:core export', () async {
+  test('the shared name sets match the dart:core exports', () async {
     final exported = await resolveSource('library names;', (resolver) async {
       final core = await resolver.findLibraryByName('dart.core');
       return core!.exportNamespace.definedNames2.keys.toSet();
     });
     expect(exported, containsAll(['Error', 'Exception', 'StateError']));
+    expect(exported, containsAll(unprefixedCoreNames));
     // A name from another SDK version may stay listed. One that this SDK
-    // exports and the set lacks would fail a build or shadow the SDK type.
+    // exports and the set lacks would fail a build in auto mode.
     final missing = exported.difference(dartCoreNames).toList()..sort();
     expect(missing, isEmpty, reason: 'Add them to dartCoreNames.');
   });
 
   group('a definition named after a dart:core type', () {
-    test('uses renamed validated value models in auto mode', () {
+    test('uses validated value models in auto mode', () {
       final library = _generate(_coreNamed);
       expect(library.outputKind, AckJsonSchemaOutputKind.validated);
       expect(library.fallbackDiagnostics, [
@@ -77,44 +83,56 @@ void main() {
           'Model name "Error" shadows a dart:core type.',
         ),
       ]);
-      expect(library.source, contains('final class ExceptionModel {'));
-      expect(library.source, contains('final class ErrorModel {'));
-      expect(library.source, isNot(contains('final class Exception {')));
-      expect(library.source, isNot(contains('final class Error {')));
     });
 
-    test('is renamed in validated mode', () {
-      final library = _generate(
-        _coreNamed,
-        modelMode: AckJsonSchemaModelMode.validated,
-      );
-      expect(library.fallbackDiagnostics, isEmpty);
-      expect(library.source, contains('final class ExceptionModel {'));
-      expect(library.source, contains('final class ErrorModel {'));
-      expect(library.source, isNot(contains('final class Exception {')));
-      expect(library.source, isNot(contains('final class Error {')));
-    });
+    // Callers refer to the class and to the schema variable.
+    for (final mode in AckJsonSchemaModelMode.values) {
+      for (final (description, root) in [
+        ('without a root schema', const <String, Object?>{}),
+        ('with a root schema', const {'type': 'object'}),
+      ]) {
+        test('keeps its name in ${mode.name} mode $description', () {
+          final names = dartCoreNames
+              .difference(unprefixedCoreNames)
+              .where((name) => name.startsWith(RegExp('[A-Z]')));
+          expect(names, containsAll(['Error', 'Exception', 'Stream']));
+          final library = _generate({
+            ...root,
+            r'$defs': {for (final name in names) name: _object},
+          }, modelMode: mode);
+          expect(library.outputKind, AckJsonSchemaOutputKind.validated);
+          for (final name in names) {
+            expect(library.source, contains('final class $name {'));
+            expect(library.source, contains('final ${_variable(name)} = '));
+            expect(library.source, isNot(contains('${name}Model')));
+          }
+        });
+      }
 
-    test('keeps the rename of a long-reserved name', () {
-      for (final mode in AckJsonSchemaModelMode.values) {
+      test('is renamed in ${mode.name} mode if generated code uses it', () {
         final library = _generate({
-          r'$defs': {'Duration': _object},
+          r'$defs': {for (final name in unprefixedCoreNames) name: _object},
         }, modelMode: mode);
         expect(library.outputKind, AckJsonSchemaOutputKind.validated);
-        expect(library.source, contains('final class DurationModel {'));
-        expect(library.source, isNot(contains('final class Duration {')));
+        for (final name in unprefixedCoreNames) {
+          expect(library.source, contains('final class ${name}Model {'));
+          expect(
+            library.source,
+            contains('final ${_variable('${name}Model')} = '),
+          );
+          expect(library.source, isNot(contains('final class $name {')));
+        }
+      });
+    }
+
+    test('keeps the name that a lower-case or hyphenated key produces', () {
+      final library = _generate({
+        r'$defs': {'error': _object, 'stack-trace': _object},
+      });
+      for (final name in ['Error', 'StackTrace']) {
+        expect(library.source, contains('final class $name {'));
+        expect(library.source, contains('final ${_variable(name)} = '));
       }
-      expect(
-        _generate({
-          r'$defs': {'Duration': _object},
-        }).fallbackDiagnostics,
-        [
-          _diagnostic(
-            r'#/$defs/Duration',
-            'Model name "Duration" shadows a dart:core type.',
-          ),
-        ],
-      );
     });
   });
 
@@ -147,10 +165,18 @@ void main() {
   });
 
   group('the JSON Schema and model builders together', () {
-    for (final MapEntry(key: name, value: document) in {
-      'definitions named Exception and Error': _coreNamed,
-      'an inline object hoisted to StateError': _hoisting('State', 'error'),
-    }.entries) {
+    for (final (name, document, classes) in [
+      (
+        'definitions named Exception and Error',
+        _coreNamed,
+        ['Exception', 'Error'],
+      ),
+      (
+        'an inline object hoisted to StateError',
+        _hoisting('State', 'error'),
+        ['State'],
+      ),
+    ]) {
       for (final mode in AckJsonSchemaModelMode.values) {
         test('build $name in ${mode.name} mode', () async {
           final errors = <String>[];
@@ -175,9 +201,13 @@ void main() {
           );
           // Validated value models need no generated part.
           expect(source, isNot(contains("part '")));
-          for (final coreName in ['Exception', 'Error', 'StateError']) {
-            expect(source, isNot(contains('final class $coreName {')));
-          }
+          expect(
+            RegExp(
+              r'^final class (\w+) ',
+              multiLine: true,
+            ).allMatches(source).map((match) => match[1]),
+            classes,
+          );
         });
       }
     }

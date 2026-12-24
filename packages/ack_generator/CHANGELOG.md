@@ -1,13 +1,12 @@
 ## Unreleased
 
-* **Breaking:** A JSON Schema model is never named after a public `dart:core`
-  declaration. In `auto` mode, a definition named `Error` or `Exception`, or
-  an inline object whose generated name is `StateError`, failed the build.
-  Such a file now generates validated value models, and `fallbackDiagnostics`
-  gives the reason. In both modes the value model gets the `Model` suffix, so
-  `Error` becomes `ErrorModel`. With `model_mode: validated` this renames 51
-  more names than before, for example `Stream` to `StreamModel`. Regenerate
-  and update references to a renamed class.
+* Build a `.schema.json` file in `auto` mode when a definition is named after
+  a `dart:core` declaration, such as `Error` or `Exception`, or when an inline
+  object gets such a generated name, such as `StateError`. The build failed
+  unless another rule already selected validated value models. The file now
+  generates them, and `fallbackDiagnostics` gives the reason. The value model
+  of a definition named `Error` keeps that name, as it does with
+  `model_mode: validated`.
 * Keep a description inside its generated doc comment. Text from a schema
   document could become code in the generated file: a description from a
   `.schema.json` file or a schema-first `.describe(...)` that contained a

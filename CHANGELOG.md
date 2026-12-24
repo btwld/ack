@@ -22,12 +22,13 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 * **Breaking:** Escape control characters and line separators in the error
   text of `ack_mcp_dart`, so a tab prints as `\u0009`. This affects code that
   matches the text of these errors.
-* **Breaking:** Never name a generated JSON Schema model after a `dart:core`
-  declaration. A validated value model gets the `Model` suffix, such as
-  `ErrorModel`. Regenerate and update references to a renamed class.
 * Keep a schema description inside its generated doc comment, where a lone
   carriage return could turn the text into code. Decode a class-first
   default written as a conditional expression correctly.
+* Build a `.schema.json` file in `auto` mode when a definition is named after
+  a `dart:core` declaration such as `Error`, or an inline object would get
+  such a name, such as `StateError`. The build failed. The file now generates
+  validated value models, and the definition keeps its name.
 * Handle a map key named `hasOwnProperty` in JavaScript compiled by dart2js,
   where the SDK's constant map made `safeParse` and `safeEncode` throw, or
   return a map that threw on every lookup, for a schema, a default or an

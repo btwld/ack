@@ -1,25 +1,53 @@
+/// The `dart:core` names that a generated library may refer to without a
+/// prefix.
+///
+/// A class with one of these names would change what the generated library
+/// itself means, so a validated value model gets the `Model` suffix instead.
+/// A value model with any other `dart:core` name is legal Dart and keeps its
+/// name. Do not add a name that generated code does not use: it would rename
+/// a class and a schema variable that users refer to.
+const unprefixedCoreNames = <String>{
+  'Comparable',
+  'DateTime',
+  'Duration',
+  'Enum',
+  'Function',
+  'Future',
+  'Iterable',
+  'Iterator',
+  'List',
+  'Map',
+  'MapEntry',
+  'Never',
+  'Null',
+  'Object',
+  'Record',
+  'RegExp',
+  'Set',
+  'String',
+  'Symbol',
+  'Type',
+  'Uri',
+};
+
 /// Every public name that `dart:core` exports.
 ///
-/// Each library sees these names without a prefix. The model generator
-/// rejects a model class with one of them, and a validated value model with
-/// one would shadow the SDK declaration in every library that imports the
-/// generated file. The JSON Schema builder therefore never gives a model one
-/// of these names.
+/// The model generator rejects a model class whose name an unprefixed import
+/// already provides, and every library imports `dart:core`. A definition or
+/// an inline object with one of these names therefore cannot become a typed
+/// model.
 ///
 /// `test/json_schema/json_schema_model_names_test.dart` fails when the SDK
 /// under test exports a name that is missing here.
 const dartCoreNames = <String>{
+  ...unprefixedCoreNames,
   'ArgumentError',
   'AssertionError',
   'BigInt',
-  'Comparable',
   'Comparator',
   'ConcurrentModificationError',
-  'DateTime',
   'DateTimeCopyWith',
   'Deprecated',
-  'Duration',
-  'Enum',
   'EnumByName',
   'EnumName',
   'Error',
@@ -27,8 +55,6 @@ const dartCoreNames = <String>{
   'Expando',
   'Finalizer',
   'FormatException',
-  'Function',
-  'Future',
   'FutureExtensions',
   'FutureIterable',
   'FutureRecord2',
@@ -42,43 +68,28 @@ const dartCoreNames = <String>{
   'IndexError',
   'IntegerDivisionByZeroException',
   'Invocation',
-  'Iterable',
   'IterableExtensions',
-  'Iterator',
-  'List',
-  'Map',
-  'MapEntry',
   'Match',
-  'Never',
   'NoSuchMethodError',
-  'Null',
   'NullableIterableExtensions',
-  'Object',
   'OutOfMemoryError',
   'ParallelWaitError',
   'Pattern',
   'RangeError',
-  'Record',
-  'RegExp',
   'RegExpMatch',
   'RuneIterator',
   'Runes',
-  'Set',
   'Sink',
   'StackOverflowError',
   'StackTrace',
   'StateError',
   'Stopwatch',
   'Stream',
-  'String',
   'StringBuffer',
   'StringSink',
-  'Symbol',
-  'Type',
   'TypeError',
   'UnimplementedError',
   'UnsupportedError',
-  'Uri',
   'UriData',
   'WeakReference',
   'bool',
