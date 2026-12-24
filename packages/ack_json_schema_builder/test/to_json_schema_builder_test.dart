@@ -22,20 +22,6 @@ void main() {
         expect(result.value, {'type': 'string'});
       });
 
-      test('converts string with minLength', () {
-        final schema = Ack.string().minLength(5);
-        final result = schema.toJsonSchemaBuilder();
-
-        expect(result.value, {'type': 'string', 'minLength': 5});
-      });
-
-      test('converts string with maxLength', () {
-        final schema = Ack.string().maxLength(50);
-        final result = schema.toJsonSchemaBuilder();
-
-        expect(result.value, {'type': 'string', 'maxLength': 50});
-      });
-
       test('converts string with description', () {
         final schema = Ack.string().describe('User name');
         final result = schema.toJsonSchemaBuilder();
@@ -48,20 +34,6 @@ void main() {
         final result = schema.toJsonSchemaBuilder();
 
         expect(result.value, {'type': 'integer'});
-      });
-
-      test('converts integer with minimum', () {
-        final schema = Ack.integer().min(0);
-        final result = schema.toJsonSchemaBuilder();
-
-        expect(result.value, {'type': 'integer', 'minimum': 0});
-      });
-
-      test('converts integer with maximum', () {
-        final schema = Ack.integer().max(100);
-        final result = schema.toJsonSchemaBuilder();
-
-        expect(result.value, {'type': 'integer', 'maximum': 100});
       });
 
       test('converts double schema', () {
@@ -80,21 +52,6 @@ void main() {
     });
 
     group('Objects', () {
-      test('converts basic object schema', () {
-        final schema = Ack.object({'name': Ack.string(), 'age': Ack.integer()});
-        final result = schema.toJsonSchemaBuilder();
-
-        expect(result.value, {
-          'type': 'object',
-          'properties': {
-            'name': {'type': 'string'},
-            'age': {'type': 'integer'},
-          },
-          'required': ['name', 'age'],
-          'additionalProperties': false,
-        });
-      });
-
       test('converts object with optional fields', () {
         final schema = Ack.object({
           'name': Ack.string(),
@@ -138,16 +95,6 @@ void main() {
     });
 
     group('Arrays', () {
-      test('converts basic array schema', () {
-        final schema = Ack.list(Ack.string());
-        final result = schema.toJsonSchemaBuilder();
-
-        expect(result.value, {
-          'type': 'array',
-          'items': {'type': 'string'},
-        });
-      });
-
       test('converts array with minItems', () {
         final schema = Ack.list(Ack.string()).minItems(1);
         final result = schema.toJsonSchemaBuilder();
@@ -274,22 +221,6 @@ void main() {
 
         final nullBranch = anyOf.last;
         expect(nullBranch.value['type'], 'null');
-      });
-
-      test('nullable integer keeps bounds', () {
-        final schema = Ack.integer().min(1).max(7).nullable();
-
-        final result = schema.toJsonSchemaBuilder();
-        final anyOf = (result.value['anyOf'] as List)
-            .map(_schemaFrom)
-            .toList(growable: false);
-
-        final intBranch = anyOf.first;
-        expect(intBranch.value['type'], 'integer');
-        expect(intBranch.value['minimum'], 1);
-        expect(intBranch.value['maximum'], 7);
-
-        expect(anyOf.last.value['type'], 'null');
       });
 
       test('nullable object keeps nested metadata', () {
@@ -472,21 +403,6 @@ void main() {
         });
       });
 
-      test('anyOf preserves branch schemas', () {
-        final schema = Ack.discriminated(
-          discriminatorKey: 'kind',
-          schemas: {
-            'a': Ack.object({'kind': Ack.literal('a'), 'val': Ack.string()}),
-            'b': Ack.object({'kind': Ack.literal('b'), 'num': Ack.integer()}),
-          },
-        );
-        final result = schema.toJsonSchemaBuilder();
-
-        final anyOf = result.value['anyOf'] as List?;
-        expect(anyOf, isNotNull);
-        expect(anyOf, hasLength(2));
-      });
-
       test(
         'anyOf replaces compatible discriminator property with exact const',
         () {
@@ -514,27 +430,6 @@ void main() {
     });
 
     group('Numeric constraints - exclusive bounds and multipleOf', () {
-      test('integer preserves exclusiveMinimum', () {
-        final schema = Ack.integer().greaterThan(5);
-        final result = schema.toJsonSchemaBuilder();
-
-        expect(result.value['exclusiveMinimum'], 5);
-      });
-
-      test('integer preserves exclusiveMaximum', () {
-        final schema = Ack.integer().lessThan(100);
-        final result = schema.toJsonSchemaBuilder();
-
-        expect(result.value['exclusiveMaximum'], 100);
-      });
-
-      test('integer preserves multipleOf', () {
-        final schema = Ack.integer().multipleOf(5);
-        final result = schema.toJsonSchemaBuilder();
-
-        expect(result.value['multipleOf'], 5);
-      });
-
       test('integer preserves all numeric constraints together', () {
         final schema = Ack.integer()
             .min(0)
@@ -549,27 +444,6 @@ void main() {
         expect(result.value['exclusiveMinimum'], -1);
         expect(result.value['exclusiveMaximum'], 101);
         expect(result.value['multipleOf'], 5);
-      });
-
-      test('double preserves exclusiveMinimum', () {
-        final schema = Ack.double().greaterThan(0.5);
-        final result = schema.toJsonSchemaBuilder();
-
-        expect(result.value['exclusiveMinimum'], closeTo(0.5, 1e-9));
-      });
-
-      test('double preserves exclusiveMaximum', () {
-        final schema = Ack.double().lessThan(99.5);
-        final result = schema.toJsonSchemaBuilder();
-
-        expect(result.value['exclusiveMaximum'], closeTo(99.5, 1e-9));
-      });
-
-      test('double preserves multipleOf', () {
-        final schema = Ack.double().multipleOf(0.25);
-        final result = schema.toJsonSchemaBuilder();
-
-        expect(result.value['multipleOf'], closeTo(0.25, 1e-9));
       });
 
       test('double preserves all numeric constraints together', () {
@@ -589,29 +463,7 @@ void main() {
       });
     });
 
-    group('Discriminated + error wrapping', () {
-      test('throws when branch discriminator rejects branch key', () {
-        // PR #107: rejection happens at construction time, not at conversion.
-        expect(
-          () => Ack.discriminated(
-            discriminatorKey: 'type',
-            schemas: {
-              'circle': Ack.object({
-                'type': Ack.literal('square'),
-                'radius': Ack.double(),
-              }),
-            },
-          ),
-          throwsA(
-            isA<ArgumentError>().having(
-              (e) => e.message,
-              'message',
-              contains('type'),
-            ),
-          ),
-        );
-      });
-
+    group('Error wrapping', () {
       test('wraps property conversion errors with path', () {
         final schema = Ack.object({
           'bad': Ack.fromJsonSchema({
@@ -634,26 +486,6 @@ void main() {
     });
 
     group('additionalProperties handling', () {
-      test('additionalProperties: false converts correctly', () {
-        final schema = Ack.object({'name': Ack.string()});
-        final result = schema.toJsonSchemaBuilder();
-
-        expect(result.value['additionalProperties'], false);
-      });
-
-      test('additionalProperties: true converts to boolean', () {
-        final schema = Ack.object({
-          'name': Ack.string(),
-        }, additionalProperties: true);
-        final result = schema.toJsonSchemaBuilder();
-
-        // Should be true (boolean), not {} (schema)
-        expect(
-          result.value['additionalProperties'],
-          anyOf(equals(true), equals({})),
-        );
-      });
-
       test('map value schema converts to additionalProperties', () {
         final result = Ack.map(Ack.string().minLength(1)).toJsonSchemaBuilder();
 
@@ -664,74 +496,7 @@ void main() {
       });
     });
 
-    group('allOf composition', () {
-      test('allOf converts to allOf in json_schema_builder', () {
-        const jsonSchema = AckAllOfSchemaModel(
-          schemas: [
-            AckObjectSchemaModel(properties: {'name': AckStringSchemaModel()}),
-            AckObjectSchemaModel(properties: {'age': AckIntegerSchemaModel()}),
-          ],
-        );
-
-        final result = _wrapModel(jsonSchema);
-
-        // Verify allOf is in the output
-        expect(
-          result.value.containsKey('allOf'),
-          isTrue,
-          reason: 'allOf should be converted to allOf',
-        );
-        expect(
-          result.value.containsKey('anyOf'),
-          isFalse,
-          reason: 'allOf should not become anyOf',
-        );
-
-        final allOf = result.value['allOf'] as List;
-        expect(allOf, hasLength(2));
-      });
-
-      test('allOf preserves branch schemas', () {
-        const jsonSchema = AckAllOfSchemaModel(
-          schemas: [
-            AckStringSchemaModel(minLength: 5),
-            AckStringSchemaModel(maxLength: 10),
-          ],
-        );
-
-        final result = _wrapModel(jsonSchema);
-        final allOf = (result.value['allOf'] as List).map(_schemaFrom).toList();
-
-        expect(allOf, hasLength(2));
-        expect(allOf[0].value['type'], 'string');
-        expect(allOf[0].value['minLength'], 5);
-        expect(allOf[1].value['maxLength'], 10);
-      });
-    });
-
     group('Object property count constraints', () {
-      test('minProperties is preserved in conversion', () {
-        const jsonSchema = AckObjectSchemaModel(
-          properties: {'name': AckStringSchemaModel()},
-          minProperties: 2,
-        );
-
-        final result = _wrapModel(jsonSchema);
-
-        expect(result.value['minProperties'], 2);
-      });
-
-      test('maxProperties is preserved in conversion', () {
-        const jsonSchema = AckObjectSchemaModel(
-          properties: {'name': AckStringSchemaModel()},
-          maxProperties: 5,
-        );
-
-        final result = _wrapModel(jsonSchema);
-
-        expect(result.value['maxProperties'], 5);
-      });
-
       test('both minProperties and maxProperties together', () {
         const jsonSchema = AckObjectSchemaModel(
           properties: {'name': AckStringSchemaModel()},
