@@ -11,8 +11,10 @@
   document could become code in the generated file: a description from a
   `.schema.json` file or a schema-first `.describe(...)` that contained a
   lone carriage return ended the `///` comment. A description now starts a
-  new `///` line at each line break, and other control characters are
-  written as a space.
+  new `///` line at each carriage return, line feed or pair of the two.
+  Every other control character below U+0020 except the tab, and U+007F, is
+  written as a space. The tab, U+0085, U+2028 and U+2029 do not end a Dart
+  comment and are not replaced.
 * Decode a class-first constructor default written as a conditional
   expression. A default such as `flag ? false : true` made a `bool` field
   decode to the wrong value, and a field of another type generated code that

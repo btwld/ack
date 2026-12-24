@@ -869,8 +869,9 @@ final Account account;
 ```
 
 `JsonConverter` comes from `package:json_annotation/json_annotation.dart`. An
-invalid nested value fails with the Ack error, for example
-`AckException: #/display_name: Constraints not met: Too short. Minimum 2 characters, got 1.`
+invalid nested value fails with an `AckException`. Its text is the Ack error,
+for example
+`#/display_name: Constraints not met: Too short. Minimum 2 characters, got 1.`
 
 Two top-level functions work in place of the converter class. Write
 `_accountFromJson` to return `AccountSchema.fromJson(json)` and
