@@ -255,6 +255,27 @@ void main() {
       });
     });
 
+    test('renders a boolean const literal', () {
+      for (final value in [true, false]) {
+        expect(AckBooleanSchemaModel(constValue: value).toJsonSchema(), {
+          'type': 'boolean',
+          'const': value,
+        });
+      }
+    });
+
+    test('renders object property counts', () {
+      const model = AckObjectSchemaModel(minProperties: 1, maxProperties: 10);
+
+      expect(
+        model.toJsonSchema(),
+        allOf(
+          containsPair('minProperties', 1),
+          containsPair('maxProperties', 10),
+        ),
+      );
+    });
+
     test('keeps number and integer as distinct variants', () {
       const integer = AckIntegerSchemaModel(minimum: 1);
       const number = AckNumberSchemaModel(minimum: 1.5);
