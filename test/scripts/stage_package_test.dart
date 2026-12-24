@@ -17,7 +17,7 @@ void main() {
   test('a staged package leaves the workspace and keeps the lint config', () {
     final result = _stage(['ack_firebase_ai', '${output.path}/staged']);
 
-    expect(result.exitCode, 0, reason: '${result.stderr}');
+    expect(result.exitCode, 0, reason: _output(result));
     final staged = '${result.stdout}'.trim();
     expect(staged, endsWith('packages/ack_firebase_ai'));
 
@@ -49,7 +49,7 @@ void main() {
       '--local-deps',
     ]);
 
-    expect(result.exitCode, 0, reason: '${result.stderr}');
+    expect(result.exitCode, 0, reason: _output(result));
     final staged = '${result.stdout}'.trim();
 
     final pubspec =
@@ -73,7 +73,7 @@ void main() {
   test('an unknown package reports the usage', () {
     final result = _stage(['not_an_ack_package', '${output.path}/staged']);
 
-    expect(result.exitCode, 64);
+    expect(result.exitCode, 64, reason: _output(result));
     expect(result.stderr, contains('Unknown package'));
   });
 }
@@ -82,3 +82,9 @@ ProcessResult _stage(List<String> args) => Process.runSync(
   Platform.resolvedExecutable,
   ['scripts/stage_package.dart', ...args],
 );
+
+/// The output of a child process, for the `reason` of an expectation on its
+/// exit code. Without it, a child that fails for an unexpected reason leaves
+/// only the exit code in the test log.
+String _output(ProcessResult result) =>
+    'stdout:\n${result.stdout}\nstderr:\n${result.stderr}';

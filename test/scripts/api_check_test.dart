@@ -28,7 +28,7 @@ exit 23
       workingDirectory: workingDirectory.path,
       environment: environment,
     );
-    expect(additive.exitCode, 1);
+    expect(additive.exitCode, 1, reason: _output(additive));
     expect(arguments.readAsStringSync(), contains('onlyBreakingChanges'));
 
     final strict = await Process.run(
@@ -37,7 +37,7 @@ exit 23
       workingDirectory: workingDirectory.path,
       environment: environment,
     );
-    expect(strict.exitCode, 1);
+    expect(strict.exitCode, 1, reason: _output(strict));
     expect(
       arguments.readAsStringSync(),
       isNot(contains('onlyBreakingChanges')),
@@ -62,14 +62,14 @@ exit 23
           },
         );
         if (baseline != '1.3.0') {
-          expect(result.exitCode, 0);
+          expect(result.exitCode, 0, reason: _output(result));
           expect(
             result.stdout,
             contains('ack_mcp_dart first releases in 1.3.0'),
           );
           expect(result.stderr, isEmpty);
         } else {
-          expect(result.exitCode, 1);
+          expect(result.exitCode, 1, reason: _output(result));
           expect(result.stderr, contains('Unable to activate dart_apitool'));
         }
       },
@@ -94,7 +94,7 @@ exit 23
         },
       );
 
-      expect(result.exitCode, 1);
+      expect(result.exitCode, 1, reason: _output(result));
       expect(result.stderr, contains('Unable to activate dart_apitool'));
       expect(result.stdout, isNot(contains('Checking ack package')));
     },
@@ -125,7 +125,7 @@ exit 23
       },
     );
 
-    expect(result.exitCode, 1);
+    expect(result.exitCode, 1, reason: _output(result));
     expect(result.stderr, contains('did not create'));
     expect(staleReport.existsSync(), isFalse);
   }, skip: Platform.isWindows ? 'Uses POSIX test executables.' : false);
@@ -136,3 +136,9 @@ void _writeExecutable(Directory directory, String name, String contents) {
   final chmod = Process.runSync('chmod', ['+x', file.path]);
   expect(chmod.exitCode, 0);
 }
+
+/// The output of a child process, for the `reason` of an expectation on its
+/// exit code. Without it, a child that fails for an unexpected reason leaves
+/// only the exit code in the test log.
+String _output(ProcessResult result) =>
+    'stdout:\n${result.stdout}\nstderr:\n${result.stderr}';
