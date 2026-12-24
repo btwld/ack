@@ -70,6 +70,12 @@ References: [Melos versioning](https://melos.invertase.dev/commands/version),
    and Cursor `plugin.json` versions, the baseline constraint in
    `skills/using-ack/SKILL.md`, and the version-matched repository links in the
    skills to the new release tag.
+
+   Update the documented version in `docs.json` (`variables.versions.default`
+   and `isPrerelease`), the root `README.md`, `llms.txt`, `SUPPORT.md`, and the
+   guides under `docs/`. For a stable release, a root test fails while any file
+   other than the changelogs, `ARCHITECTURE.md`, and the migration guide still
+   names a prerelease of that version.
 5. Compare against the stable API baseline configured by `API_BASELINE_VERSION`
    in `.github/workflows/preflight.yml` (currently `1.7.0`). Keep that baseline
    through prereleases. A new major version permits every breaking change, so
