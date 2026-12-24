@@ -12,12 +12,46 @@ import 'package:test/test.dart';
 
 import '../test_utils/isolate_sources.dart';
 
-/// Dart code that a description must never turn into a declaration.
-const _payload = 'final Object? injected = (() => 1)();';
+/// Characters that a description holds between its text and the Dart code, with
+/// what the doc comment writes for them.
+const _characters = {
+  // Each line break starts another doc line.
+  'a lone CR': ('\r', '\n/// '),
+  'CR LF': ('\r\n', '\n/// '),
+  'LF': ('\n', '\n/// '),
+  // Control characters become a space.
+  'NUL': ('\x00', ' '),
+  'VT': ('\x0b', ' '),
+  'FF': ('\x0c', ' '),
+  'ESC': ('\x1b', ' '),
+  'DEL': ('\x7f', ' '),
+  // None of these ends a Dart comment, and none is a control byte.
+  'a tab': ('\t', '\t'),
+  'U+2028': ('\u2028', '\u2028'),
+  'U+2029': ('\u2029', '\u2029'),
+};
 
-/// Builds a schema-first model whose root and field carry [description].
-Future<String> _schemaFirstPart(String description) async {
-  final literal = dartStringLiteral(description);
+/// Dart code that a description must never turn into a declaration.
+String _payload(int index) => 'final Object? injected$index = (() => 1)();';
+
+/// One description for each of [_characters].
+final _descriptions = [
+  for (final (index, (character, _)) in _characters.values.indexed)
+    'Body text $index.$character${_payload(index)}',
+];
+
+/// Builds one schema-first model for each description, which its root and its
+/// field carry.
+Future<String> _schemaFirstPart() async {
+  final models = [
+    for (final (index, description) in _descriptions.indexed)
+      '''
+@Schemable()
+final memo${index}Schema = Ack.object({
+  'body': Ack.string().describe(${dartStringLiteral(description)}),
+}).describe(${dartStringLiteral(description)});
+''',
+  ];
   final readerWriter = await createTestReaderWriter();
   final result = await testBuilder(
     ackModelBuilder(BuilderOptions.empty),
@@ -28,10 +62,7 @@ import 'package:ack/ack.dart';
 
 part 'memo.g.dart';
 
-@Schemable()
-final memoSchema = Ack.object({
-  'body': Ack.string().describe($literal),
-}).describe($literal);
+${models.join('\n')}
 ''',
     },
     generateFor: const {'test_pkg|lib/memo.dart'},
@@ -44,9 +75,9 @@ final memoSchema = Ack.object({
   );
 }
 
-/// Builds a JSON Schema document whose model and property carry
-/// [description], through both builders, as a real build does.
-Future<String> _jsonSchemaPart(String description) async {
+/// Builds a JSON Schema document with one model for each description, which the
+/// model and its property carry, through both builders, as a real build does.
+Future<String> _jsonSchemaPart() async {
   final readerWriter = await createTestReaderWriter();
   final result = await testBuilders(
     [
@@ -56,14 +87,15 @@ Future<String> _jsonSchemaPart(String description) async {
     {
       'test_pkg|lib/memo.schema.json': jsonEncode({
         r'$defs': {
-          'Memo': {
-            'type': 'object',
-            'description': description,
-            'properties': {
-              'body': {'type': 'string', 'description': description},
+          for (final (index, description) in _descriptions.indexed)
+            'Memo$index': {
+              'type': 'object',
+              'description': description,
+              'properties': {
+                'body': {'type': 'string', 'description': description},
+              },
+              'required': ['body'],
             },
-            'required': ['body'],
-          },
         },
       }),
     },
@@ -86,76 +118,48 @@ final class _DeclaredNames extends RecursiveAstVisitor<void> {
   }
 }
 
-/// The doc-comment lines of [source] that mention the description.
-List<String> _descriptionDocs(String source) {
-  final parsed = parseString(content: source, throwIfDiagnostics: false);
-  expect(parsed.errors, isEmpty, reason: source);
-
-  final declared = _DeclaredNames();
-  parsed.unit.accept(declared);
-  expect(declared.values, isNot(contains('injected')), reason: source);
-
-  // Line feeds are the generator's own. Of the control characters a
-  // description can hold, only a tab may reach the generated file.
-  expect(source, isNot(contains(RegExp(r'[\x00-\x08\x0b-\x1f\x7f]'))));
-
-  final lines = [
-    for (final line in source.split('\n'))
-      if (line.contains('Body text.') || line.contains('injected')) line.trim(),
-  ];
-  expect(lines, everyElement(startsWith('///')), reason: source);
-  return lines;
-}
-
 void main() {
-  const lineBreaks = {'a lone CR': '\r', 'CR LF': '\r\n', 'LF': '\n'};
-  const controls = {
-    'NUL': '\x00',
-    'VT': '\x0b',
-    'FF': '\x0c',
-    'ESC': '\x1b',
-    'DEL': '\x7f',
-  };
-  // None of these ends a Dart comment, and none is a control byte.
-  const kept = {'a tab': '\t', 'U+2028': '\u2028', 'U+2029': '\u2029'};
-
   for (final MapEntry(key: entryPoint, value: build) in {
     'a schema-first describe': _schemaFirstPart,
     'a JSON Schema description': _jsonSchemaPart,
   }.entries) {
     group('$entryPoint stays inside the doc comment', () {
-      for (final MapEntry(key: name, value: lineBreak) in lineBreaks.entries) {
-        test('across $name', () async {
-          final source = await build('Body text.$lineBreak$_payload');
-          // Once on the model and once on the field, one doc line per line.
-          expect(_descriptionDocs(source), [
-            '/// Body text.',
-            '/// $_payload',
-            '/// Body text.',
-            '/// $_payload',
-          ]);
+      late String source;
+      setUpAll(() async => source = await build());
+
+      for (final (index, MapEntry(key: name, value: (_, written)))
+          in _characters.entries.indexed) {
+        test('with $name', () {
+          final docs = '/// Body text $index.$written${_payload(index)}'.split(
+            '\n',
+          );
+          final lines = [
+            for (final line in source.split('\n'))
+              if (line.contains('Body text $index.') ||
+                  line.contains('injected$index '))
+                line.trim(),
+          ];
+          // Once on the model and once on the field.
+          expect(lines, [...docs, ...docs]);
         });
       }
 
-      for (final MapEntry(key: name, value: control) in controls.entries) {
-        test('with $name written as a space', () async {
-          final source = await build('Body text.$control$_payload');
-          expect(_descriptionDocs(source), [
-            '/// Body text. $_payload',
-            '/// Body text. $_payload',
-          ]);
-        });
-      }
+      test('and declares nothing in the generated part', () {
+        final parsed = parseString(content: source, throwIfDiagnostics: false);
+        expect(parsed.errors, isEmpty, reason: source);
 
-      for (final MapEntry(key: name, value: character) in kept.entries) {
-        test('with $name kept as text', () async {
-          final source = await build('Body text.$character$_payload');
-          expect(_descriptionDocs(source), [
-            '/// Body text.$character$_payload',
-            '/// Body text.$character$_payload',
-          ]);
-        });
-      }
+        final declared = _DeclaredNames();
+        parsed.unit.accept(declared);
+        expect(
+          declared.values,
+          isNot(contains(startsWith('injected'))),
+          reason: source,
+        );
+
+        // Line feeds are the generator's own. Of the control characters a
+        // description can hold, only a tab may reach the generated file.
+        expect(source, isNot(contains(RegExp(r'[\x00-\x08\x0b-\x1f\x7f]'))));
+      });
     });
   }
 }
