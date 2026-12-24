@@ -24,6 +24,13 @@ siblings are applied as in draft 2020-12. Draft-4 boolean `exclusiveMinimum`
 and `exclusiveMaximum` values are rejected, and Draft-4 `integer` rejects `1.0`
 where this importer accepts it.
 
+A Draft-7 document also gets the 2020-12 keywords that Draft-7 does not
+define: `prefixItems`, `minContains`, `dependentRequired` and
+`unevaluatedProperties` are enforced. An anchor written as an `$id` fragment,
+such as `"$id": "#name"`, is rejected with "Schema IDs must not contain
+fragments." Exporting an imported Draft-7 document keeps its Draft-7
+`$schema`, together with any `$ref` siblings and 2020-12 keywords it uses.
+
 ```dart compile=body
 import 'package:ack/ack.dart';
 
@@ -53,8 +60,10 @@ match `integer`, and null array elements are supported.
 validating a schema can grow with nested composition and repeated references.
 Reuse the compiled validator when checking multiple values against the same
 schema. A `$dynamicRef` cycle or a schema nested several thousand levels deep
-can throw `StackOverflowError` during import
+can throw `StackOverflowError` during import or validation
 ([tracked for 2.0.x in #279](https://github.com/btwld/ack/issues/279)).
+A cycle behind a condition such as `if`/`then` imports, and overflows when a
+value takes that branch.
 
 ### Importing an existing export
 

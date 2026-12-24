@@ -295,9 +295,12 @@ Ack.list(Ack.string()).unique()
 ## Primitive inputs and numeric normalization
 
 String and boolean schemas require the expected Dart runtime type. Numeric
-schemas require a `num`, but normalize by mathematical value so native and web
-builds behave identically. Non-numeric inputs surface as a `TypeMismatchError`
-rather than being silently coerced.
+schemas require a `num`, but normalize by mathematical value, so `42` and
+`42.0` give the same result on native and web builds. A build compiled to
+JavaScript differs for integers beyond the safe range: see
+[Number](./schemas.mdx#number).
+Non-numeric inputs surface as a `TypeMismatchError` rather than being silently
+coerced.
 
 | Schema          | Accepted boundary value                         | Runtime value                        |
 | --------------- | ----------------------------------------------- | ------------------------------------ |
@@ -347,6 +350,32 @@ final stringOrNumber = Ack.anyOf([
 stringOrNumber.safeParse('42');  // ✅ Matches string branch
 stringOrNumber.safeParse(42);    // ✅ Matches integer branch
 ```
+
+### Object branches that overlap
+
+Encoding also goes through the first branch that accepts the value, and an
+object encodes more leniently than it parses: a `null` field with a default is
+written as the default, and a `null` optional field is omitted. With
+overlapping object branches, an earlier branch can therefore encode a value
+that a later branch parsed.
+
+```dart compile=body
+final current = Ack.object({
+  'name': Ack.string(),
+  'role': Ack.string().withDefault('user'),
+});
+final legacy = Ack.object({
+  'name': Ack.string(),
+  'role': Ack.string().nullable(),
+});
+final account = Ack.anyOf([current, legacy]);
+
+final parsed = account.parse({'name': 'a', 'role': null}); // legacy branch
+account.encode(parsed); // {'name': 'a', 'role': 'user'} from the current branch
+```
+
+Use `Ack.discriminated` for a union of objects, or order overlapping branches
+so that the one that accepts `null` comes first.
 
 ### Converting boundary types
 

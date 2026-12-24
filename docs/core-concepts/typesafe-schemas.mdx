@@ -154,6 +154,10 @@ put `Ack.map(...)` in an object field, such as
 `Ack.object({'scores': Ack.map(Ack.integer())})`. To validate a map at
 the root, use `Ack.map(...)` directly without generation.
 
+The `fromJson` of a list-rooted model takes a typed list, such as
+`List<String>`. The result of `jsonDecode` is a `List<dynamic>`, so pass it to
+`parse` or `safeParse`, which accept raw JSON.
+
 | Field schema | Generated Dart type |
 | --- | --- |
 | `Ack.any()` | `Object` for a JSON-safe value |
@@ -177,6 +181,12 @@ One-way transforms cannot back a generated model because there is no encoder.
 Generation also rejects nullable roots, `Ack.any()`, `Ack.map()`, and
 `Ack.anyOf()` roots, bare `Ack.instance<T>()`, anonymous inline object fields,
 unresolved dynamic schema factories, and cross-library union branches.
+
+The generator reads `.nullable()` and `.optional()` from the method names in
+the schema expression, also through a top-level variable. It does not follow
+a helper that hides them, such as an extension method that returns
+`nullable()`. The generated field is then non-nullable and required, and
+parsing a null or an omitted value throws `TypeError`.
 
 ### Schema-first unions
 
