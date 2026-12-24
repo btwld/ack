@@ -172,15 +172,15 @@ final class DiscriminatedObjectSchema<T extends Object>
     // codec outputs consistently immutable (like object branches) so the
     // discriminator cannot be mutated post-parse into a different encode branch.
     final Object normalized = switch (parsed) {
-      Map<String, String>() => unmodifiableMapCopy<String, String>({
+      Map<String, String>() => UnmodifiableMapView<String, String>({
         discriminatorKey: discValue,
         ...parsed,
       }),
-      Map<String, Object>() => unmodifiableMapCopy<String, Object>({
+      Map<String, Object>() => UnmodifiableMapView<String, Object>({
         discriminatorKey: discValue,
         ...parsed,
       }),
-      _ => unmodifiableMapCopy<String, Object?>({
+      _ => UnmodifiableMapView<String, Object?>({
         discriminatorKey: discValue,
         ...mapValue,
       }),
@@ -249,7 +249,7 @@ final class DiscriminatedObjectSchema<T extends Object>
     if (encodeThrough is ObjectSchema && existing != null) return encoded;
 
     return SchemaResult.ok(
-      unmodifiableMapCopy<String, Object?>({
+      UnmodifiableMapView<String, Object?>({
         discriminatorKey: discValue,
         ...boundary,
       }),
