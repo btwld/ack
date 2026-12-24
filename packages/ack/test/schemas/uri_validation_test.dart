@@ -111,6 +111,12 @@ void main() {
         'an object storage URI': 's3://bucket/key',
         'an app link': 'myapp://open/item/42',
         'a file URI with a host': 'file://server/share/doc.txt',
+        // Only ASCII control characters are rejected. Other control and
+        // separator characters are not.
+        'U+0080 in the path': 'https://example.com/a\u0080b',
+        'U+0085 in the path': 'https://example.com/a\u0085b',
+        'U+00A0 in the path': 'https://example.com/a\u00a0b',
+        'U+2028 in the path': 'https://example.com/a\u2028b',
       };
 
       for (final MapEntry(key: name, value: schema) in schemas.entries) {
