@@ -59,6 +59,33 @@ bool printsBackAsDate(String text) {
 
 String twoDigits(int value) => value.toString().padLeft(2, '0');
 
+/// Expects [codec] to parse each of [texts] as its input schema and decoder
+/// do on their own.
+///
+/// A codec may validate and decode a string in one step. A copy with a
+/// replaced input schema never does, so it shows what the two steps return.
+void expectTwoStepResults<T extends Object>(
+  CodecSchema<String, T> codec,
+  Iterable<String> texts,
+) {
+  final twoStep = codec.copyWithInner(codec.inner);
+  for (final text in texts) {
+    final result = codec.safeParse(text);
+    final expected = twoStep.safeParse(text);
+
+    expect(result.isOk, expected.isOk, reason: text);
+    if (expected.isOk) {
+      expect(result.getOrNull(), expected.getOrNull(), reason: text);
+    } else {
+      expect(
+        result.getError().toMap(),
+        expected.getError().toMap(),
+        reason: text,
+      );
+    }
+  }
+}
+
 void main() {
   group('dates', () {
     final native = Ack.string().date();
@@ -252,6 +279,17 @@ void main() {
       // 365 days in ten of the years and 366 in 0000, 0004, 0400, 1600, 2000
       // and 2024... of which 0100, 1900 and 2100 are not leap years.
       expect(accepted, 8 * 365 + 6 * 366);
+    });
+
+    test('every row decodes as the input schema and the decoder do', () {
+      expectTwoStepResults(codec, [
+        ...valid.keys,
+        ...invalid,
+        for (final year in years)
+          for (var month = 0; month <= 13; month++)
+            for (var day = 0; day <= 32; day++)
+              '$year-${twoDigits(month)}-${twoDigits(day)}',
+      ]);
     });
 
     test('a date with one character changed, added or removed agrees with '
@@ -661,6 +699,15 @@ void main() {
       }
     });
 
+    test('every row decodes as the input schema and the decoder do', () {
+      expectTwoStepResults(codec, [
+        ...valid.keys,
+        ...fine,
+        ...leapSeconds,
+        ...invalid,
+      ]);
+    });
+
     test('other inputs and wrappers keep their results', () {
       final list = Ack.list(Ack.datetime());
 
@@ -861,6 +908,10 @@ void main() {
         expect(codecRejected, expected);
       });
     }
+
+    test('every row decodes as the input schema and the decoder do', () {
+      expectTwoStepResults(codec, [...valid, ...invalid]);
+    });
 
     test('other inputs and wrappers keep their results', () {
       final object = Ack.object({'site': Ack.uri().optional()});
