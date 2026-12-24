@@ -6,6 +6,7 @@ import 'package:pub_semver/pub_semver.dart';
 
 import '../analyzer/schema_first_names.dart';
 import '../utils/string_literal.dart';
+import 'dart_core_names.dart';
 import 'json_schema_generation_exception.dart';
 
 part 'json_schema_emitter.dart';

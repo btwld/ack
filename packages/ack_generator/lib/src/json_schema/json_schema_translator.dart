@@ -60,31 +60,6 @@ const _typeKeywords = {
   },
 };
 
-// Dart names that a generated library already uses unprefixed.
-const _reservedModelNames = {
-  'Object',
-  'String',
-  'List',
-  'Map',
-  'MapEntry',
-  'Set',
-  'Iterable',
-  'Iterator',
-  'Future',
-  'Comparable',
-  'Null',
-  'Never',
-  'Function',
-  'Type',
-  'Record',
-  'Enum',
-  'Symbol',
-  'Duration',
-  'DateTime',
-  'Uri',
-  'RegExp',
-};
-
 final class _Declaration {
   _Declaration(this.name, this.code);
 
@@ -262,7 +237,7 @@ final class _Translator {
           pointer,
           'Model name "$name" must be UpperCamelCase letters and digits.',
         );
-      } else if (_reservedModelNames.contains(name)) {
+      } else if (dartCoreNames.contains(name)) {
         _fail(pointer, 'Model name "$name" shadows a dart:core type.');
       }
     }
@@ -965,6 +940,15 @@ final class _Translator {
         pointer,
         'The generated model name "$hoistName" for this inline '
         'object is already used. Move it to "\$defs" under a unique name.',
+      );
+      return null;
+    }
+    if (dartCoreNames.contains(hoistName)) {
+      _fail(
+        pointer,
+        'The generated model name "$hoistName" for this inline '
+        'object shadows a dart:core type. Move it to "\$defs" under another '
+        'name.',
       );
       return null;
     }
