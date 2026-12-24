@@ -48,7 +48,9 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
     super.description,
     super.constraints,
     super.refinements,
-  }) : properties = Map.unmodifiable(properties ?? const {});
+  }) : properties = unmodifiableMapCopy<String, AnyAckSchema>(
+         properties ?? const {},
+       );
 
   @override
   @internal

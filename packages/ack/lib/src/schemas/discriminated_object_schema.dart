@@ -26,7 +26,7 @@ final class DiscriminatedObjectSchema<T extends Object>
     super.description,
     super.constraints,
     super.refinements,
-  }) : schemas = Map.unmodifiable(schemas) {
+  }) : schemas = unmodifiableMapCopy<String, AckSchema<JsonMap, T>>(schemas) {
     if (discriminatorKey.isEmpty) {
       throw ArgumentError.value(
         discriminatorKey,
@@ -172,15 +172,15 @@ final class DiscriminatedObjectSchema<T extends Object>
     // codec outputs consistently immutable (like object branches) so the
     // discriminator cannot be mutated post-parse into a different encode branch.
     final Object normalized = switch (parsed) {
-      Map<String, String>() => Map<String, String>.unmodifiable({
+      Map<String, String>() => unmodifiableMapCopy<String, String>({
         discriminatorKey: discValue,
         ...parsed,
       }),
-      Map<String, Object>() => Map<String, Object>.unmodifiable({
+      Map<String, Object>() => unmodifiableMapCopy<String, Object>({
         discriminatorKey: discValue,
         ...parsed,
       }),
-      _ => Map<String, Object?>.unmodifiable({
+      _ => unmodifiableMapCopy<String, Object?>({
         discriminatorKey: discValue,
         ...mapValue,
       }),
@@ -249,7 +249,10 @@ final class DiscriminatedObjectSchema<T extends Object>
     if (encodeThrough is ObjectSchema && existing != null) return encoded;
 
     return SchemaResult.ok(
-      Map.unmodifiable({discriminatorKey: discValue, ...boundary}),
+      unmodifiableMapCopy<String, Object?>({
+        discriminatorKey: discValue,
+        ...boundary,
+      }),
     );
   }
 
