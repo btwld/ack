@@ -730,8 +730,8 @@ those keys.
   `additionalProperties` and may be `args`.
 
 Capture requires a declared `Map<String, Object?>` field initialized by the
-constructor. Encoding writes extras first, so a declared field or
-discriminator cannot be replaced by an extra value. Models that must round-trip
+constructor. On encode, a declared field or discriminator wins over an extra
+value with the same key. Models that must round-trip
 unknown keys must use `capture`, not `discard`. Hand-written constructors can
 call `deepUnmodifiableJsonMap` to detach and recursively freeze direct map
 inputs without validating them.

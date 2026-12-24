@@ -141,8 +141,8 @@ reference to the private variable `_accountSchema` also works.
 ### Changes runtime behavior
 
 The rows under [Beta.5 to 2.0](#beta5-to-20) about additional properties,
-`uri()`, `ConstraintError.context`, `toErrorString()` and MCP tool input
-schemas also apply to an upgrade from 1.x.
+`uri()`, `ConstraintError.context`, `toErrorString()`, MCP tool input
+schemas and MCP error text also apply to an upgrade from 1.x.
 
 | Removed or changed item | Changed in | Replace with |
 | --- | --- | --- |
@@ -277,6 +277,7 @@ changelogs describe each one.
 | Code that reads `context` from the `ConstraintError` of a missing required property or a missing discriminator | `2.0.0` | `context` is null for these failures, so `toMap()` and `AckException.toJson()` have no `context.inputValue` or `context.stringValue` for them. Read the path, the constraint key and the message. |
 | Code that splits `SchemaError.toErrorString()` into lines | `2.0.0` | The text is one line. A carriage return or line feed is printed as `\r` or `\n`. |
 | An MCP tool whose input schema `mcp_dart` cannot evaluate: a `matches()` pattern that is not valid in Unicode mode, such as `^\d{3}\-\d{4}$`, or an import made with `assertFormats: true` (`ack_mcp_dart`) | `2.0.0` | `registerAckTool` and `toMcpToolInputSchema()` throw `ArgumentError`. Before, the tool registered and every call failed. Write the pattern for Unicode mode (`^\d{3}-\d{4}$`). To keep asserting formats, advertise the schema imported without `assertFormats` with `registerTool`, and parse the arguments in its callback with the `assertFormats` import. |
+| Code that matches the text of an `ack_mcp_dart` error: the invalid-arguments error of a tool call or the registration error | `2.0.0` | Control characters and line separators in paths, messages and the tool name are escaped, so a tab prints as `\u0009`. `\r` and `\n` were already escaped in paths and messages. Match the escaped text, or pass `onInvalidArguments` to `registerAckTool` and read the path and the message from the `SchemaError`. |
 
 ### Beta.3 to 2.0: generated models
 
