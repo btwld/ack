@@ -46,7 +46,7 @@ bool _isValidJsonSchemaFormat(
   String value, [
   _UnicodeNormalizer? normalizer,
 ]) => switch (format) {
-  'date' => _isFullDate(value),
+  'date' => parseFullDate(value) != null,
   'time' => _isFullTime(value),
   'date-time' => isValidRfc3339DateTime(value),
   'duration' => _isDuration(value),
@@ -116,18 +116,6 @@ BigInt? _integralBigInt(num value) {
   final divisor = BigInt.from(10).pow(scale);
   if (coefficient % divisor != BigInt.zero) return null;
   return coefficient ~/ divisor;
-}
-
-bool _isFullDate(String value) {
-  final match = RegExp(r'^([0-9]{4})-([0-9]{2})-([0-9]{2})$').firstMatch(value);
-  if (match == null) return false;
-  final year = int.parse(match[1]!);
-  final month = int.parse(match[2]!);
-  final day = int.parse(match[3]!);
-  if (month < 1 || month > 12 || day < 1) return false;
-  final leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-  final days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  return day <= days[month - 1];
 }
 
 final _fullTimePattern = RegExp(

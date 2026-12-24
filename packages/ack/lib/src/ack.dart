@@ -234,6 +234,7 @@ final class Ack {
       ),
       decoder: DateTime.parse,
       encoder: _encodeIsoDate,
+      decodeValidString: tryParseLocalDate,
     );
   }
 
@@ -274,6 +275,7 @@ final class Ack {
       ),
       decoder: Uri.parse,
       encoder: _encodeUri,
+      decodeValidString: tryParseUriFormat,
     );
   }
 

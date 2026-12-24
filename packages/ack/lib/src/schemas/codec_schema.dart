@@ -41,6 +41,15 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
   final Object Function(Runtime value)? _encoder;
   final Object _decoderIdentity;
 
+  /// Validates and decodes a string in one step, for a codec whose input
+  /// check and decoder would each parse it.
+  ///
+  /// A result other than `null` must be what [_decoder] returns for a string
+  /// that [inputSchema] accepts. `null` means only that this function cannot
+  /// say so: the string then goes through [inputSchema] and [_decoder], which
+  /// alone report errors.
+  final Runtime? Function(String value)? _decodeValidString;
+
   /// Whether this codec has its own encoder.
   ///
   /// False for a one-way [AckSchemaExtensions.transform], whose encode always
@@ -57,6 +66,7 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
     required this._decoder,
     required this._encoder,
     required this._decoderIdentity,
+    this._decodeValidString,
     this.projectsConstraintsToBoundary = false,
     this.isGeneratedField = false,
     super.isNullable,
@@ -108,6 +118,12 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
   SchemaResult<Runtime> parseWithContext(Object? value, SchemaContext context) {
     final nullResult = handleNullInput(value, context);
     if (nullResult != null && parseDefault == null) return nullResult;
+
+    final decodeValidString = _decodeValidString;
+    if (decodeValidString != null && value is String) {
+      final decoded = decodeValidString(value);
+      if (decoded != null) return validateRuntimeWithContext(decoded, context);
+    }
 
     final inputResult = inputSchema.parseWithContext(value, context);
     if (inputResult.isFail) {
@@ -221,6 +237,8 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
       decoder: _decoder,
       encoder: _encoder,
       decoderIdentity: _decoderIdentity,
+      // It vouches for the input schema this codec was built with.
+      decodeValidString: input == null ? _decodeValidString : null,
       projectsConstraintsToBoundary: projectsConstraintsToBoundary,
       isGeneratedField: isGeneratedField,
       isNullable: isNullable,
@@ -245,6 +263,7 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
       decoder: _decoder,
       encoder: _encoder,
       decoderIdentity: _decoderIdentity,
+      decodeValidString: _decodeValidString,
       projectsConstraintsToBoundary: projectsConstraintsToBoundary,
       isGeneratedField: isGeneratedField,
       isNullable: isNullable ?? this.isNullable,
@@ -301,6 +320,7 @@ CodecSchema<Boundary, Runtime> createCodecSchemaInternal<
   required AckSchema<dynamic, Runtime> outputSchema,
   required Runtime Function(InputRuntime value) decoder,
   required InputRuntime Function(Runtime value)? encoder,
+  Runtime? Function(String value)? decodeValidString,
   bool projectsConstraintsToBoundary = false,
   bool? isNullable,
   bool isOptional = false,
@@ -314,6 +334,7 @@ CodecSchema<Boundary, Runtime> createCodecSchemaInternal<
     decoder: (value) => decoder(value as InputRuntime),
     encoder: encoder,
     decoderIdentity: decoder,
+    decodeValidString: decodeValidString,
     projectsConstraintsToBoundary: projectsConstraintsToBoundary,
     isNullable: isNullable ?? inputSchema.acceptsNull,
     isOptional: isOptional,
