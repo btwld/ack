@@ -183,19 +183,11 @@ void main() {
     addTearDown(() => repository.deleteSync(recursive: true));
     File file(String path) =>
         File('${repository.path}/$path')..createSync(recursive: true);
-    void run(String command, List<String> args) {
-      final result = Process.runSync(
-        command,
-        args,
-        workingDirectory: repository.path,
-      );
-      expect(result.exitCode, 0, reason: processOutput(result));
-    }
 
     file('packages/ack/pubspec.yaml').writeAsStringSync('name: ack\n');
     file('packages/ack/lib/src/tool/marker.dart');
-    run('git', ['init']);
-    run('git', ['add', '.']);
+    runGit(repository, ['init']);
+    runGit(repository, ['add', '.']);
     // A `pub` that validates cleanly and leaves the library file out.
     file('bin/dart').writeAsStringSync(
       '#!/bin/sh\n'
@@ -206,13 +198,18 @@ void main() {
       'Package has 0 warnings.\n'
       'END\n',
     );
-    run('chmod', ['+x', 'bin/dart']);
+    final chmod = Process.runSync('chmod', ['+x', file('bin/dart').path]);
+    expect(chmod.exitCode, 0, reason: processOutput(chmod));
 
     final result = Process.runSync(
       Platform.resolvedExecutable,
       [File('scripts/publish_dry_run.dart').absolute.path, 'ack'],
       workingDirectory: repository.path,
-      environment: {'PATH': '${repository.path}/bin:/usr/bin:/bin'},
+      environment: {
+        ...environmentWithoutGit(),
+        'PATH': '${repository.path}/bin:/usr/bin:/bin',
+      },
+      includeParentEnvironment: false,
     );
 
     expect(result.exitCode, 1, reason: processOutput(result));

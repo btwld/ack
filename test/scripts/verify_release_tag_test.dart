@@ -34,10 +34,10 @@ void main() {
     late Directory repository;
 
     setUpAll(() {
-      repository = _releaseRepository();
+      repository = Directory.systemTemp.createTempSync('ack-release-tag-');
+      addTearDown(() => repository.deleteSync(recursive: true));
+      _createRelease(repository);
     });
-
-    tearDownAll(() => repository.deleteSync(recursive: true));
 
     test('a tag that the release branch contains is releasable', () async {
       final result = await _verify([
@@ -96,15 +96,17 @@ void main() {
 
 /// Runs the script in [repository], or in this checkout when it is `null`.
 Future<ProcessResult> _verify(List<String> args, {Directory? repository}) =>
-    Process.run(Platform.resolvedExecutable, [
-      File('scripts/verify_release_tag.dart').absolute.path,
-      ...args,
-    ], workingDirectory: repository?.path);
+    Process.run(
+      Platform.resolvedExecutable,
+      [File('scripts/verify_release_tag.dart').absolute.path, ...args],
+      workingDirectory: repository?.path,
+      environment: repository == null ? null : environmentWithoutGit(),
+      includeParentEnvironment: repository == null,
+    );
 
-/// Creates a repository whose `main` has moved on since the tag `v1.2.3`, and
-/// whose branch `unreviewed` is one commit ahead of `main`.
-Directory _releaseRepository() {
-  final repository = Directory.systemTemp.createTempSync('ack-release-tag-');
+/// Fills [repository] with a `main` that has moved on since the tag `v1.2.3`,
+/// and a branch `unreviewed` that is one commit ahead of `main`.
+void _createRelease(Directory repository) {
   for (final package in publishableAckPackages) {
     final directory = '${repository.path}/packages/$package';
     File('$directory/pubspec.yaml')
@@ -113,24 +115,13 @@ Directory _releaseRepository() {
     File('$directory/CHANGELOG.md').writeAsStringSync('## 1.2.3\n');
   }
 
-  void git(List<String> args) {
-    final result = Process.runSync('git', [
-      ...['-c', 'user.name=Test', '-c', 'user.email=test@example.com'],
-      ...['-c', 'commit.gpgSign=false', '-c', 'tag.gpgSign=false'],
-      ...args,
-    ], workingDirectory: repository.path);
-    expect(result.exitCode, 0, reason: processOutput(result));
-  }
-
-  git(['init', '--initial-branch=main']);
-  git(['add', '.']);
-  git(['commit', '--message=Release']);
-  git(['tag', '--annotate', 'v1.2.3', '--message=Release']);
-  git(['commit', '--allow-empty', '--message=Later']);
-  git(['switch', '--create', 'unreviewed']);
-  git(['commit', '--allow-empty', '--message=Unreviewed']);
-
-  return repository;
+  runGit(repository, ['init', '--initial-branch=main']);
+  runGit(repository, ['add', '.']);
+  runGit(repository, ['commit', '--message=Release']);
+  runGit(repository, ['tag', '--annotate', 'v1.2.3', '--message=Release']);
+  runGit(repository, ['commit', '--allow-empty', '--message=Later']);
+  runGit(repository, ['switch', '--create', 'unreviewed']);
+  runGit(repository, ['commit', '--allow-empty', '--message=Unreviewed']);
 }
 
 /// Reads the version that the core package currently declares.
