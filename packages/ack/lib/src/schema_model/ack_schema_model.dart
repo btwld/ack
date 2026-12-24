@@ -165,6 +165,25 @@ sealed class AckSchemaModel {
   /// include warnings from definitions and descendants.
   final List<AckSchemaModelWarning> warnings;
   final List<AckSchemaModelWarning> _definitionWarnings;
+
+  /// JSON Schema keywords that have no typed field on this model.
+  /// [toJsonSchema] writes them into its output.
+  ///
+  /// An entry can change what the schema accepts, so an adapter that reads
+  /// only the typed fields must interpret the entries or reject a model
+  /// whose map is not empty. For a native schema, these three do:
+  ///
+  /// - `definitions`, on the root model, holds the target of every
+  ///   [AckRefSchemaModel] as a rendered JSON Schema map, not as a model.
+  /// - `allOf` holds `{'not': {'type': 'null'}}` on a non-null reference
+  ///   whose target accepts null. [nullable] is false on the reference, and
+  ///   the definition still accepts null.
+  /// - `allOf` holds each later, different value of a keyword that the
+  ///   schema sets more than once. For
+  ///   `Ack.string().minLength(2).minLength(5)` the typed `minLength` is 2,
+  ///   and this map is `{'allOf': [{'minLength': 5}]}`.
+  ///
+  /// A keyword from a custom `JsonSchemaSpec` constraint is stored here too.
   final Map<String, Object?> extensions;
 
   /// Export warnings in order from this node, its definitions, and then its
