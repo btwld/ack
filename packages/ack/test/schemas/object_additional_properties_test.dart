@@ -1,21 +1,7 @@
 import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
-List<Object?> _nestedList(int depth) {
-  var value = <Object?>[];
-  for (var i = 1; i < depth; i++) {
-    value = [value];
-  }
-  return value;
-}
-
-Matcher _depthError(String path) => isA<SchemaConstraintsError>()
-    .having((error) => error.path, 'path', path)
-    .having(
-      (error) => error.constraints.single.constraint.constraintKey,
-      'constraint key',
-      'max_collection_depth',
-    );
+import '../support/collection_depth.dart';
 
 Matcher _notJsonError(String path) => isA<SchemaValidationError>()
     .having((error) => error.path, 'path', path)
@@ -61,24 +47,21 @@ void main() {
       ('declared Ack.any().nullable() property', declared),
     ]) {
       test('$name: parse accepts 99 nested lists and rejects 100', () {
-        final within = {'id': 1, 'extra': _nestedList(99)};
-        final beyond = {'id': 1, 'extra': _nestedList(100)};
+        final within = {'id': 1, 'extra': nestedList(99)};
+        final beyond = {'id': 1, 'extra': nestedList(100)};
 
         expect(schema.safeParse(within).isOk, isTrue);
-        expect(
-          _propertyError(schema.safeParse(beyond)),
-          _depthError(depthPath),
-        );
+        expect(_propertyError(schema.safeParse(beyond)), depthError(depthPath));
       });
 
       test('$name: encode accepts 99 nested lists and rejects 100', () {
-        final within = {'id': 1, 'extra': _nestedList(99)};
-        final beyond = {'id': 1, 'extra': _nestedList(100)};
+        final within = {'id': 1, 'extra': nestedList(99)};
+        final beyond = {'id': 1, 'extra': nestedList(100)};
 
         expect(schema.safeEncode(within).isOk, isTrue);
         expect(
           _propertyError(schema.safeEncode(beyond)),
-          _depthError(depthPath),
+          depthError(depthPath),
         );
       });
     }
@@ -86,10 +69,10 @@ void main() {
     test('a nested passthrough object counts toward the limit', () {
       final schema = Ack.object({'child': passthrough});
       final within = {
-        'child': {'id': 1, 'extra': _nestedList(98)},
+        'child': {'id': 1, 'extra': nestedList(98)},
       };
       final beyond = {
-        'child': {'id': 1, 'extra': _nestedList(99)},
+        'child': {'id': 1, 'extra': nestedList(99)},
       };
       final nestedPath = '#/child/extra${'/0' * 98}';
 
@@ -101,7 +84,7 @@ void main() {
       ]) {
         final child = _propertyError(result) as SchemaNestedError;
         expect(child.path, '#/child');
-        expect(child.errors.single, _depthError(nestedPath));
+        expect(child.errors.single, depthError(nestedPath));
       }
     });
 
@@ -110,7 +93,7 @@ void main() {
       // copies the input without a depth limit of its own, so it relies on
       // the object having bounded every value first.
       final wire = Ack.preserveBoundary(passthrough);
-      final within = {'id': 1, 'extra': _nestedList(99)};
+      final within = {'id': 1, 'extra': nestedList(99)};
 
       for (final result in [wire.safeParse(within), wire.safeEncode(within)]) {
         final copy = result.getOrThrow()!;
@@ -118,14 +101,14 @@ void main() {
         expect(copy['extra'], isNot(same(within['extra'])));
       }
       for (final depth in [100, 20000]) {
-        final beyond = {'id': 1, 'extra': _nestedList(depth)};
+        final beyond = {'id': 1, 'extra': nestedList(depth)};
         for (final result in [
           wire.safeParse(beyond),
           wire.safeEncode(beyond),
         ]) {
           expect(
             _propertyError(result),
-            _depthError(depthPath),
+            depthError(depthPath),
             reason: '$depth nested lists',
           );
         }
@@ -136,14 +119,14 @@ void main() {
       // The default error context of a constraint calls toString() on the
       // object. That is only safe once every unknown property is bounded.
       final schema = passthrough.constrain(const _RejectEveryObject());
-      final beyond = {'id': 1, 'extra': _nestedList(5000)};
-      final within = {'id': 1, 'extra': _nestedList(99)};
+      final beyond = {'id': 1, 'extra': nestedList(5000)};
+      final within = {'id': 1, 'extra': nestedList(99)};
 
       for (final result in [
         schema.safeParse(beyond),
         schema.safeEncode(beyond),
       ]) {
-        expect(_propertyError(result), _depthError(depthPath));
+        expect(_propertyError(result), depthError(depthPath));
       }
       for (final result in [
         schema.safeParse(within),
@@ -218,13 +201,13 @@ void main() {
           'a': [1, 'two', true, null, 2.5],
         },
         'a/b': DateTime.utc(2024),
-        'deep': _nestedList(100),
+        'deep': nestedList(100),
       });
 
       final errors = (result.getError() as SchemaNestedError).errors;
       expect(errors, hasLength(2));
       expect(errors.first, _notJsonError('#/a~1b'));
-      expect(errors.last, _depthError('#/deep${'/0' * 99}'));
+      expect(errors.last, depthError('#/deep${'/0' * 99}'));
     });
 
     test('an explicit null and JSON scalars are accepted unchanged', () {

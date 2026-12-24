@@ -4,21 +4,7 @@ import 'dart:typed_data';
 import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
-List<Object?> _nestedList(int depth) {
-  var value = <Object?>[];
-  for (var i = 1; i < depth; i++) {
-    value = [value];
-  }
-  return value;
-}
-
-Matcher _depthError(String path) => isA<SchemaConstraintsError>()
-    .having((error) => error.path, 'path', path)
-    .having(
-      (error) => error.constraints.single.constraint.constraintKey,
-      'constraint key',
-      'max_collection_depth',
-    );
+import '../support/collection_depth.dart';
 
 /// [depth] nested collection schemas: [innermost] and the schemas that [wrap]
 /// puts around it.
@@ -34,7 +20,7 @@ AckSchema<Object, Object> _nestedSchema(
   return schema;
 }
 
-/// Like [_nestedList], with the element type that a list schema encodes.
+/// Like [nestedList], with the element type that a list schema encodes.
 List<Object> _nestedRuntimeList(int depth) {
   var value = <Object>[];
   for (var i = 1; i < depth; i++) {
@@ -62,7 +48,7 @@ SchemaError _onlyLeaf(SchemaError error) {
 }
 
 Matcher _depthErrorWithMessage(String path) => allOf(
-  _depthError(path),
+  depthError(path),
   isA<SchemaConstraintsError>().having(
     (error) => error.constraints.single.message,
     'constraint message',
@@ -98,20 +84,20 @@ void main() {
 
   test('any bounds both parse and encode of deeply nested lists', () {
     final schema = Ack.any();
-    final value = _nestedList(10000);
-    expect(schema.safeParse(value).getError(), _depthError(path));
-    expect(schema.safeEncode(value).getError(), _depthError(path));
+    final value = nestedList(10000);
+    expect(schema.safeParse(value).getError(), depthError(path));
+    expect(schema.safeEncode(value).getError(), depthError(path));
   });
 
   test('imported schemas bound traversal even without assertions', () {
     final schema = Ack.fromJsonSchema({});
-    final value = _nestedList(20000);
-    expect(schema.safeParse(value).getError(), _depthError(path));
-    expect(schema.safeEncode(value).getError(), _depthError(path));
+    final value = nestedList(20000);
+    expect(schema.safeParse(value).getError(), depthError(path));
+    expect(schema.safeEncode(value).getError(), depthError(path));
   });
 
   test('depth diagnostics use the collection produced by a codec', () {
-    final value = _nestedList(101);
+    final value = nestedList(101);
     final schema = Ack.list(Ack.integer()).codec<Object>(
       decode: (_) => value,
       encode: (_) => <int>[],
@@ -119,14 +105,14 @@ void main() {
     );
 
     final error = schema.safeParse(<int>[]).getError();
-    expect(error, _depthError(path));
+    expect(error, depthError(path));
     expect(error.value, isEmpty);
   });
 
   test('the outer object counts toward the collection depth limit', () {
     final schema = Ack.object({'nested': Ack.any()});
-    final withinLimit = {'nested': _nestedList(99)};
-    final beyondLimit = {'nested': _nestedList(100)};
+    final withinLimit = {'nested': nestedList(99)};
+    final beyondLimit = {'nested': nestedList(100)};
     final nestedPath = '#/nested${'/0' * 99}';
 
     expect(schema.safeParse(withinLimit).isOk, isTrue);
@@ -136,7 +122,7 @@ void main() {
       schema.safeEncode(beyondLimit),
     ]) {
       final parent = result.getError() as SchemaNestedError;
-      expect(parent.errors.single, _depthError(nestedPath));
+      expect(parent.errors.single, depthError(nestedPath));
     }
   });
 
@@ -209,7 +195,7 @@ void main() {
     );
 
     expect(
-      rejected.safeParse(_nestedList(101)).getError().toString(),
+      rejected.safeParse(nestedList(101)).getError().toString(),
       '$path: Constraints not met: '
       'Input exceeds the maximum collection depth of 100.',
     );
@@ -294,8 +280,8 @@ void main() {
         );
 
     for (final (label, segment, build) in <(String, String, Object Function())>[
-      ('5,000 nested lists', '0', () => _nestedList(5000)),
-      ('200,000 nested lists', '0', () => _nestedList(200000)),
+      ('5,000 nested lists', '0', () => nestedList(5000)),
+      ('200,000 nested lists', '0', () => nestedList(200000)),
       ('5,000 nested maps', 'k', () => _nestedMap(5000, 'k')),
       ('200,000 nested maps', 'k', () => _nestedMap(200000, 'k')),
     ]) {
@@ -317,7 +303,7 @@ void main() {
         final error = schema.safeParse(input).getError() as SchemaNestedError;
         expect(error.errors, hasLength(2));
         expect(error.errors.first, missing('name'));
-        expect(error.errors.last, _depthError('#/data${'/$segment' * 99}'));
+        expect(error.errors.last, depthError('#/data${'/$segment' * 99}'));
         expect(() => schema.parse(input), throwsA(isA<AckException>()));
       });
 
@@ -357,7 +343,7 @@ void main() {
   });
 
   test('a shared subtree is still checked on a deeper path', () {
-    final child = _nestedList(2);
+    final child = nestedList(2);
     Object deeper = child;
     for (var i = 0; i < 98; i++) {
       deeper = [deeper];
@@ -365,7 +351,7 @@ void main() {
     final value = [child, deeper];
     final deepPath = '#/1${'/0' * 99}';
     for (final schema in [Ack.any(), Ack.fromJsonSchema({})]) {
-      expect(schema.safeParse(value).getError(), _depthError(deepPath));
+      expect(schema.safeParse(value).getError(), depthError(deepPath));
     }
   });
 }
