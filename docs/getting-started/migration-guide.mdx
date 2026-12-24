@@ -126,7 +126,7 @@ reference to the private variable `_accountSchema` also works.
 | `Ack.enumCodec(MyEnum.values)` | `2.0.0` | `Ack.enumValues(MyEnum.values)` |
 | `AckRawSchemaModel(indexedSchemas: …)` | `2.0.0` | Omit the internal schema index when constructing a raw schema model. |
 | `ListSchema.minLength`, `maxLength`, `exactLength`, `nonEmpty` | `2.0.0` | Use `minItems`, `maxItems`, `length`, and `notEmpty`, respectively. |
-| `StringSchema.url()` | `2.0.0` | Use `StringSchema.uri()` for the same validation and schema export. |
+| `StringSchema.url()` | `2.0.0` | Use `StringSchema.uri()` for the same schema export and the same validation, except that `uri()` rejects a string with an ASCII control character. |
 | `AckRule` from `package:ack/annotations.dart` | `2.0.0` | Use the concrete rule annotation type for rule-specific data, or `Object` for a mixed list. |
 | `implements SchemaContext` | `2.0.0` | Read the context from `SchemaError.context`. `SchemaContext` is a `base` class, so external subclasses require a `base`, `final`, or `sealed` modifier. |
 | `SchemaContext.transparent` | `2.0.0` | Ack uses the internal `createTransparentChild` and `isTransparent` helpers for wrapper contexts. Read the resulting context through `SchemaError.context`. |
@@ -139,6 +139,9 @@ reference to the private variable `_accountSchema` also works.
 | `withConstraint(c)` or `withConstraints([a, b])` | `2.0.0` | Use `constrain(c)` or chain `constrain(a).constrain(b)`. Both former methods are marked `@internal`. |
 
 ### Changes runtime behavior
+
+The rows under [Beta.5 to 2.0](#beta5-to-20) about additional properties,
+`uri()` and `ConstraintError.context` also apply to an upgrade from 1.x.
 
 | Removed or changed item | Changed in | Replace with |
 | --- | --- | --- |
@@ -246,6 +249,31 @@ put `@Schemable()` on the top-level schema. Both approaches use one
 
 Apply the changes since your starting version. Then [regenerate your models](#before-you-upgrade)
 with the versions you installed.
+
+### Beta.3 to 2.0: runtime
+
+The runtime changes after beta.3 are in the `ack` changelog. The
+[beta 4 section](https://github.com/btwld/ack/blob/main/packages/ack/CHANGELOG.md#200-beta4)
+lists each breaking change under "Breaking". The
+[beta 5 section](https://github.com/btwld/ack/blob/main/packages/ack/CHANGELOG.md#200-beta5)
+lists the changes to nested encoding and to collection defaults.
+
+### Beta.5 to 2.0
+
+These changes came after beta.5. The
+[`ack`](https://github.com/btwld/ack/blob/main/packages/ack/CHANGELOG.md) and
+[`ack_generator`](https://github.com/btwld/ack/blob/main/packages/ack_generator/CHANGELOG.md)
+changelogs describe each one.
+
+| Affected code | Changed in | Replace with |
+| --- | --- | --- |
+| An object that allows additional properties and receives an unknown value that is not JSON-safe, contains itself, or exceeds the [collection depth limit](../core-concepts/schemas.mdx#limits) | `2.0.0` | Parse and encode fail under the property's path. Pass JSON-safe values. |
+| Code that changes a nested unknown value of a parse result | `2.0.0` | The parsed value is an unmodifiable copy, and the change throws `UnsupportedError`. Copy the value before you change it. |
+| Code that catches `ArgumentError` from a generated model that captures unknown properties | `2.0.0` | A cyclic, too deeply nested or non-JSON-safe value is a validation failure. Catch `AckException` from `parse` and `toJson()`, or use `safeParse`. |
+| `Ack.string().uri()` or `Ack.uri()` input that contains an ASCII control character, such as a trailing newline | `2.0.0` | The string is rejected. Remove the character before you validate. |
+| Code that reads `context` from the `ConstraintError` of a missing required property or a missing discriminator | `2.0.0` | `context` is null for these failures, so `toMap()` and `AckException.toJson()` have no `context.inputValue` or `context.stringValue` for them. Read the path, the constraint key and the message. |
+| Code that splits `SchemaError.toErrorString()` into lines | `2.0.0` | The text is one line. A carriage return or line feed is printed as `\r` or `\n`. |
+| A `.schema.json` definition named after a `dart:core` declaration, such as `Error` or `Stream`, or an inline object whose generated name is one, such as `StateError` | `2.0.0` | Regenerate. A validated value model gets the `Model` suffix, such as `ErrorModel`. In `auto` mode the file now builds and uses validated value models. To get typed fields, rename the definition, or move the inline object to `$defs` under another name. |
 
 ### Beta.3 to 2.0: generated models
 

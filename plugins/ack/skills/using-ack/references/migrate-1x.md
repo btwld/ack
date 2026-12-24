@@ -55,7 +55,7 @@ For the 2.0 beta namespace, use the [validation annotation table](https://docs.p
 | `convertAckSchemaModelToBuilder(m)` | `schema.toJsonSchemaBuilder()` with `import 'package:ack_json_schema_builder/ack_json_schema_builder.dart';` |
 | `.trim()` as a one-way transform | `Ack.string().trim()` is now a two-way normalizer |
 | `ListSchema.minLength` / `maxLength` / `exactLength` / `nonEmpty` | `minItems` / `maxItems` / `length` / `notEmpty` |
-| `StringSchema.url()` | `uri()` (same validation and export) |
+| `StringSchema.url()` | `uri()` (same export; same validation, except that ASCII control characters are rejected) |
 | `StringSchema.contains(regex)` | `matches(regex)`; `contains(substring)` now takes a literal substring |
 | Code matching a built-in constraint key `list.unique`, `number.isFinite`, `integer.isSafe`, `string_format_time` | `list_unique_items`, `number_finite`, `number_safe_integer`, `string_time` (also `string.startsWith` / `string.endsWith` / `string.ip` -> `string_starts_with` / `string_ends_with` / `string_ip`) |
 | `withConstraint(c)` / `withConstraints([a, b])` | `constrain(c)`; chain `constrain(a).constrain(b)`. Each constraint must mix in `Validator<T>`. |
