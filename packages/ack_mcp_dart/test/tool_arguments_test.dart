@@ -142,6 +142,70 @@ void main() {
     );
   });
 
+  test('escapes CSI, NEL and the line and paragraph separators in map keys '
+      'and custom messages', () {
+    final schema = Ack.object({
+      'labels': Ack.map(
+        Ack.string().refine(
+          (_) => false,
+          message: 'Bad\u009b31m\u0085\u2028\u2029label',
+        ),
+      ),
+    });
+    final error = parseMcpToolArguments(schema, {
+      'labels': {'a\u009b31m\u0085\u2028\u2029b': 'x'},
+    }).getError();
+    const expected =
+        r'#/labels/a\u009b31m\u0085\u2028\u2029b: '
+        r'Bad\u009b31m\u0085\u2028\u2029label';
+    expect(describeAckValidationError(error), [expected]);
+    final result = ackValidationErrorToCallToolResult(error, toolName: 'save');
+    expect(
+      (result.content.single as TextContent).text,
+      "Invalid arguments for tool 'save':\n$expected",
+    );
+  });
+
+  test('no C1 control character or line separator reaches the error text', () {
+    final controls = [
+      for (var code = 0x80; code < 0xa0; code++) code,
+      0x2028,
+      0x2029,
+    ];
+    final raw = String.fromCharCodes(controls);
+    final escaped = [
+      for (final code in controls)
+        '\\u${code.toRadixString(16).padLeft(4, '0')}',
+    ].join();
+    final schema = Ack.object({
+      'labels': Ack.map(
+        Ack.string().refine((_) => false, message: 'Bad${raw}label'),
+      ),
+    });
+    final error = parseMcpToolArguments(schema, {
+      'labels': {'a${raw}b': 'x'},
+    }).getError();
+    final line = describeAckValidationError(error).single;
+    expect(line, '#/labels/a${escaped}b: Bad${escaped}label');
+    expect(line.codeUnits.where(controls.contains), isEmpty);
+  });
+
+  test('leaves the characters next to the escaped ranges as they are', () {
+    // U+0020, U+00A0, U+2027 and U+202A border the ranges, as U+007E does.
+    const text = ' \u00a0\u2027\u202a\u00e9\u4e16\u{1f600}';
+    final schema = Ack.object({
+      'labels': Ack.map(
+        Ack.string().refine((_) => false, message: 'Bad~${text}label'),
+      ),
+    });
+    final error = parseMcpToolArguments(schema, {
+      'labels': {'a${text}b': 'x'},
+    }).getError();
+    expect(describeAckValidationError(error), [
+      '#/labels/a${text}b: Bad~${text}label',
+    ]);
+  });
+
   test('never includes cause, stack trace or context value', () {
     final error = SchemaValidationError(
       message: 'Invalid input',

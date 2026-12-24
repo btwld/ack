@@ -1039,6 +1039,46 @@ void main() {
       ),
     );
   });
+
+  test('escapes C1 controls and line separators in what mcp_dart reports', () {
+    final controls = String.fromCharCodes([
+      for (var code = 0x80; code < 0xa0; code++) code,
+      0x2028,
+      0x2029,
+    ]);
+    final schema = rendering({
+      'properties': {
+        'next\u0085line$controls': {
+          r'$schema': 'urn:example:\u009b31mred\u2028\u2029',
+        },
+      },
+    });
+    expect(
+      mcpDartFailure(schema, const <String, Object?>{}),
+      allOf(
+        contains('next\u0085line$controls'),
+        contains('\u009b31mred\u2028\u2029'),
+      ),
+    );
+    expect(
+      schema.toMcpToolInputSchema,
+      throwsA(
+        isA<ArgumentError>().having(
+          (e) => e.message,
+          'message',
+          allOf(
+            contains(r'#/properties/next\u0085line\u0080\u0081'),
+            contains(r'\u009e\u009f\u2028\u2029/$schema: '),
+            contains(
+              r'unsupported JSON Schema dialect: '
+              r'urn:example:\u009b31mred\u2028\u2029. ',
+            ),
+            isNot(contains(RegExp(r'[\x80-\x9f\u2028\u2029]'))),
+          ),
+        ),
+      ),
+    );
+  });
 }
 
 /// What the adapter appends to every refusal of `mcp_dart`.

@@ -104,11 +104,13 @@ SchemaResult<R> parseMcpToolArguments<R extends Object>(
 ///
 /// Nested errors are unwrapped recursively. Empty nested errors retain their
 /// own message. Cause-backed messages are replaced with a generic message.
-/// C0 control characters and DEL (U+0000 to U+001F, U+007F) in paths and
-/// messages are escaped, so each failure stays on one line and carries no
-/// terminal control sequence. A carriage return becomes `\r`, a newline `\n`,
-/// and any other one `\u` with four hex digits, such as `\u001b`. Keys and
-/// custom messages can contain input data.
+/// The control characters U+0000 to U+001F and U+007F to U+009F, and the line
+/// and paragraph separators U+2028 and U+2029, are escaped in paths and
+/// messages, so each failure stays on one line and carries no terminal
+/// control sequence. A carriage return becomes `\r`, a newline `\n`, and any
+/// other one `\u` with four hex digits, such as `\u001b`. Every other
+/// character stays as it is, a backslash included. Keys and custom messages
+/// can contain input data.
 List<String> describeAckValidationError(SchemaError error) {
   final lines = <String>[];
   _appendValidationError(error, lines);
@@ -139,7 +141,8 @@ String _escapeControlCharacters(String text) => text.replaceAllMapped(
   },
 );
 
-final _controlCharacters = RegExp(r'[\x00-\x1f\x7f]');
+/// C0 controls, DEL, C1 controls, and the line and paragraph separators.
+final _controlCharacters = RegExp(r'[\x00-\x1f\x7f-\x9f\u2028\u2029]');
 
 /// Returns a tool error containing only leaf validation paths and messages.
 CallToolResult ackValidationErrorToCallToolResult(

@@ -508,6 +508,32 @@ void main() {
         },
       );
 
+      test('a registration error escapes the name of the tool', () {
+        expect(
+          () => server.registerAckTool(
+            'bo\nok\x1b[31m\x7f\u009b31m\u0085\u2028\u2029',
+            input: Ack.object({
+              'phone': Ack.string().matches(r'^\d{3}\-\d{4}$'),
+            }),
+            callback: (args, extra) => textResult('wrong'),
+          ),
+          throwsA(
+            isA<ArgumentError>().having(
+              (e) => e.message,
+              'message',
+              allOf(
+                startsWith(
+                  'mcp_dart cannot evaluate the input schema of tool '
+                  r"'bo\nok\u001b[31m\u007f\u009b31m\u0085\u2028\u2029', so "
+                  'every call to it would fail: ',
+                ),
+                isNot(contains(RegExp(r'[\x00-\x1f\x7f-\x9f\u2028\u2029]'))),
+              ),
+            ),
+          ),
+        );
+      });
+
       test(
         'an assertFormats import fails at registration, not per call',
         () async {
