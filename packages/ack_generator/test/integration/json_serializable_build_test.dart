@@ -285,4 +285,241 @@ void main() {
     },
     timeout: const Timeout(Duration(minutes: 3)),
   );
+
+  // The recipes of the `json_serializable` section in
+  // docs/core-concepts/typesafe-schemas.mdx.
+  test(
+    'a json_serializable class holds an Ack model from its own package',
+    () async {
+      final projectRoot = _projectRoot();
+      final temporary = await Directory.systemTemp.createTemp(
+        'ack_json_model_field_',
+      );
+      try {
+        Directory(p.join(temporary.path, 'lib')).createSync();
+        Directory(p.join(temporary.path, 'test')).createSync();
+        File(p.join(temporary.path, 'pubspec.yaml')).writeAsStringSync('''
+name: ack_json_model_field
+publish_to: none
+environment:
+  sdk: '>=3.9.0 <4.0.0'
+dependencies:
+  ack:
+    path: ${p.join(projectRoot.path, 'packages', 'ack')}
+  json_annotation: ^4.12.0
+dev_dependencies:
+  ack_generator:
+    path: ${p.join(projectRoot.path, 'packages', 'ack_generator')}
+$offlineBuildVersions
+  json_serializable: ^6.14.1
+  # The same bound as the coexisting fixture above.
+  source_helper: '>=1.3.10 <1.4.0'
+  test: ^1.29.0
+dependency_overrides:
+  ack:
+    path: ${p.join(projectRoot.path, 'packages', 'ack')}
+''');
+        File(p.join(temporary.path, 'lib', 'customer.dart'))
+            .writeAsStringSync(r'''
+import 'package:ack/ack.dart';
+import 'package:json_annotation/json_annotation.dart';
+
+part 'customer.g.dart';
+
+@Schemable()
+final class Account with _$AccountAck {
+  const Account({required this.id, required this.balance});
+
+  final String id;
+
+  @HasMin(0)
+  final int balance;
+}
+
+final class AccountConverter
+    implements JsonConverter<Account, Map<String, dynamic>> {
+  const AccountConverter();
+
+  @override
+  Account fromJson(Map<String, dynamic> json) => AccountSchema.fromJson(json);
+
+  @override
+  Map<String, dynamic> toJson(Account object) => object.toJson();
+}
+
+@JsonSerializable()
+final class Customer {
+  const Customer({required this.account, this.savings, this.others = const []});
+
+  factory Customer.fromJson(Map<String, dynamic> json) =>
+      _$CustomerFromJson(json);
+
+  @AccountConverter()
+  final Account account;
+
+  @AccountConverter()
+  final Account? savings;
+
+  @AccountConverter()
+  final List<Account> others;
+
+  Map<String, dynamic> toJson() => _$CustomerToJson(this);
+}
+
+Account _accountFromJson(Map<String, dynamic> json) =>
+    AccountSchema.fromJson(json);
+
+Map<String, dynamic> _accountToJson(Account account) => account.toJson();
+
+@JsonSerializable()
+final class Transfer {
+  const Transfer({required this.payee});
+
+  factory Transfer.fromJson(Map<String, dynamic> json) =>
+      _$TransferFromJson(json);
+
+  @JsonKey(fromJson: _accountFromJson, toJson: _accountToJson)
+  final Account payee;
+
+  Map<String, dynamic> toJson() => _$TransferToJson(this);
+}
+''');
+        File(p.join(temporary.path, 'test', 'runtime_test.dart'))
+            .writeAsStringSync(r'''
+import 'dart:convert';
+
+import 'package:ack/ack.dart';
+import 'package:ack_json_model_field/customer.dart';
+import 'package:test/test.dart';
+
+Map<String, dynamic> _json(String text) =>
+    jsonDecode(text) as Map<String, dynamic>;
+
+/// The Ack error for the `balance` of an account, not a cast error.
+final _invalidBalance = throwsA(
+  isA<AckException>().having((e) => '$e', 'text', contains('#/balance')),
+);
+
+void main() {
+  group('a JsonConverter', () {
+    test('round-trips the Ack model', () {
+      final json = _json(
+        '{"account": {"id": "a1", "balance": 10}, '
+        '"savings": {"id": "a2", "balance": 0}, '
+        '"others": [{"id": "a3", "balance": 5}]}',
+      );
+      final customer = Customer.fromJson(json);
+      expect(customer.account, const Account(id: 'a1', balance: 10));
+      expect(customer.savings, const Account(id: 'a2', balance: 0));
+      expect(customer.others, const [Account(id: 'a3', balance: 5)]);
+      expect(jsonDecode(jsonEncode(customer)), json);
+    });
+
+    test('runs the Ack validation', () {
+      for (final balance in ['-1', '"ten"']) {
+        expect(
+          () => Customer.fromJson(
+            _json('{"account": {"id": "a1", "balance": $balance}}'),
+          ),
+          _invalidBalance,
+          reason: balance,
+        );
+      }
+    });
+
+    test('covers a nullable field', () {
+      for (final savings in ['', ', "savings": null']) {
+        final customer = Customer.fromJson(
+          _json('{"account": {"id": "a1", "balance": 10}$savings}'),
+        );
+        expect(customer.savings, isNull, reason: savings);
+        expect(customer.toJson()['savings'], isNull, reason: savings);
+      }
+      expect(
+        () => Customer.fromJson(
+          _json(
+            '{"account": {"id": "a1", "balance": 10}, '
+            '"savings": {"id": "a2", "balance": -1}}',
+          ),
+        ),
+        _invalidBalance,
+      );
+    });
+  });
+
+  test('top-level functions round-trip and validate the Ack model', () {
+    final json = _json('{"payee": {"id": "a1", "balance": 10}}');
+    final transfer = Transfer.fromJson(json);
+    expect(transfer.payee, const Account(id: 'a1', balance: 10));
+    expect(jsonDecode(jsonEncode(transfer)), json);
+    expect(
+      () => Transfer.fromJson(_json('{"payee": {"id": "a1", "balance": -1}}')),
+      _invalidBalance,
+    );
+  });
+}
+''');
+
+        _expectSuccess(
+          await _run(temporary, ['pub', 'get', '--offline']),
+          'dart pub get --offline',
+        );
+        _expectSuccess(
+          await _run(temporary, ['run', 'build_runner', 'build']),
+          'build_runner build',
+        );
+        _expectSuccess(
+          await _run(temporary, ['analyze', '--fatal-infos']),
+          'dart analyze --fatal-infos',
+        );
+
+        final combinedPart = File(
+          p.join(temporary.path, 'lib', 'customer.g.dart'),
+        ).readAsStringSync();
+        expect(combinedPart, contains('AckModelGenerator'));
+        expect(combinedPart, contains('JsonSerializableGenerator'));
+        _expectSuccess(await _run(temporary, ['test']), 'dart test');
+
+        // json_serializable cannot see the generated facade of its own
+        // package, so naming it in the annotation fails the build.
+        File(p.join(temporary.path, 'lib', 'receipt.dart'))
+            .writeAsStringSync(r'''
+import 'package:json_annotation/json_annotation.dart';
+
+import 'customer.dart';
+
+part 'receipt.g.dart';
+
+@JsonSerializable()
+final class Receipt {
+  const Receipt({required this.account});
+
+  factory Receipt.fromJson(Map<String, dynamic> json) =>
+      _$ReceiptFromJson(json);
+
+  @JsonKey(fromJson: AccountSchema.fromJson, toJson: AccountSchema.encode)
+  final Account account;
+
+  Map<String, dynamic> toJson() => _$ReceiptToJson(this);
+}
+''');
+        final facadeInAnnotation = await _run(temporary, [
+          'run',
+          'build_runner',
+          'build',
+        ]);
+        final output =
+            '${facadeInAnnotation.stdout}\n${facadeInAnnotation.stderr}';
+        expect(facadeInAnnotation.exitCode, isNot(0), reason: output);
+        expect(output, contains('json_serializable on lib/receipt.dart'));
+        expect(
+          output,
+          contains('Could not generate `fromJson` code for `account`.'),
+        );
+      } finally {
+        temporary.deleteSync(recursive: true);
+      }
+    },
+    timeout: const Timeout(Duration(minutes: 3)),
+  );
 }
