@@ -3,17 +3,12 @@ import 'package:test/test.dart';
 
 /// Names that every JavaScript object already answers to.
 ///
-/// Only `hasOwnProperty` breaks the SDK's constant map. The others guard
-/// against the next spelling of the same trap.
-const memberNames = [
-  'hasOwnProperty',
-  '__proto__',
-  'constructor',
-  'toString',
-  'valueOf',
-  'isPrototypeOf',
-  '__defineGetter__',
-];
+/// Each one goes wrong in its own way on a map that stores its keys on a plain
+/// JavaScript object: `hasOwnProperty` replaces the method that lookups call,
+/// which breaks the SDK's constant map; `__proto__` is a setter; `constructor`
+/// identifies the object's type; and `toString` converts it to text. Any other
+/// inherited name behaves like the last two.
+const memberNames = ['hasOwnProperty', '__proto__', 'constructor', 'toString'];
 
 const absent = 'a key that no case uses';
 
