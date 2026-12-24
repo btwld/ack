@@ -104,14 +104,14 @@ final class MapSchema<ValueBoundary extends Object, ValueRuntime extends Object>
   }
 
   @override
-  @protected
+  @internal
   SchemaResult<Map<String, ValueRuntime?>> parseWithContext(
     Object? value,
     SchemaContext context,
   ) => _processEntries(value, context, parse: true);
 
   @override
-  @protected
+  @internal
   SchemaResult<Map<String, ValueRuntime?>> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,

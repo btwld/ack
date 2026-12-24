@@ -23,7 +23,7 @@ final class InstanceSchema<T extends Object> extends AckSchema<T, T>
   });
 
   @override
-  @protected
+  @internal
   SchemaResult<T> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,

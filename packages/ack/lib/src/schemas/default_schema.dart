@@ -52,7 +52,7 @@ final class DefaultSchema<Boundary extends Object, Runtime extends Object>
       _default.resolve(context);
 
   @override
-  @protected
+  @internal
   SchemaResult<Runtime> parseWithContext(Object? value, SchemaContext context) {
     if (value == null) {
       return resolveDefaultWithContext(context);
@@ -62,7 +62,7 @@ final class DefaultSchema<Boundary extends Object, Runtime extends Object>
   }
 
   @override
-  @protected
+  @internal
   SchemaResult<Runtime> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,

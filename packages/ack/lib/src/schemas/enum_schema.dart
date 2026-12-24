@@ -23,7 +23,7 @@ final class EnumSchema<T extends Enum> extends AckSchema<String, T>
   });
 
   @override
-  @protected
+  @internal
   SchemaResult<T> parseWithContext(Object? value, SchemaContext context) {
     final nullResult = handleNullInput(value, context);
     if (nullResult != null) return nullResult;
@@ -70,7 +70,7 @@ final class EnumSchema<T extends Enum> extends AckSchema<String, T>
   }
 
   @override
-  @protected
+  @internal
   SchemaResult<T> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,

@@ -51,14 +51,14 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
   }) : properties = Map.unmodifiable(properties ?? const {});
 
   @override
-  @protected
+  @internal
   SchemaResult<JsonMap> parseWithContext(
     Object? value,
     SchemaContext context,
   ) => _processProperties(value, context, parse: true);
 
   @override
-  @protected
+  @internal
   SchemaResult<JsonMap> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,

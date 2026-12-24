@@ -114,7 +114,7 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
       isGeneratedField ? null : inputSchema.parseDefault;
 
   @override
-  @protected
+  @internal
   SchemaResult<Runtime> parseWithContext(Object? value, SchemaContext context) {
     final nullResult = handleNullInput(value, context);
     if (nullResult != null && parseDefault == null) return nullResult;
@@ -168,7 +168,7 @@ final class CodecSchema<Boundary extends Object, Runtime extends Object>
   }
 
   @override
-  @protected
+  @internal
   SchemaResult<Runtime> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,

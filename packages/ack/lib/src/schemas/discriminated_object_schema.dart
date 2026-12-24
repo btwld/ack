@@ -359,7 +359,7 @@ final class DiscriminatedObjectSchema<T extends Object>
   }
 
   @override
-  @protected
+  @internal
   SchemaResult<T> parseWithContext(Object? value, SchemaContext context) {
     final nullResult = handleNullInput(value, context);
     if (nullResult != null) return nullResult;
@@ -416,7 +416,7 @@ final class DiscriminatedObjectSchema<T extends Object>
   }
 
   @override
-  @protected
+  @internal
   SchemaResult<T> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,
