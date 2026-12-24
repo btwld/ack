@@ -19,63 +19,63 @@ void main() {
         final schema = Ack.string();
         final result = schema.toJsonSchemaBuilder();
 
-        expect(result, isNotNull);
+        expect(result.value, {'type': 'string'});
       });
 
       test('converts string with minLength', () {
         final schema = Ack.string().minLength(5);
         final result = schema.toJsonSchemaBuilder();
 
-        expect(result, isNotNull);
+        expect(result.value, {'type': 'string', 'minLength': 5});
       });
 
       test('converts string with maxLength', () {
         final schema = Ack.string().maxLength(50);
         final result = schema.toJsonSchemaBuilder();
 
-        expect(result, isNotNull);
+        expect(result.value, {'type': 'string', 'maxLength': 50});
       });
 
       test('converts string with description', () {
         final schema = Ack.string().describe('User name');
         final result = schema.toJsonSchemaBuilder();
 
-        expect(result, isNotNull);
+        expect(result.value, {'type': 'string', 'description': 'User name'});
       });
 
       test('converts integer schema', () {
         final schema = Ack.integer();
         final result = schema.toJsonSchemaBuilder();
 
-        expect(result, isNotNull);
+        expect(result.value, {'type': 'integer'});
       });
 
       test('converts integer with minimum', () {
         final schema = Ack.integer().min(0);
         final result = schema.toJsonSchemaBuilder();
 
-        expect(result, isNotNull);
+        expect(result.value, {'type': 'integer', 'minimum': 0});
       });
 
       test('converts integer with maximum', () {
         final schema = Ack.integer().max(100);
         final result = schema.toJsonSchemaBuilder();
 
-        expect(result, isNotNull);
+        expect(result.value, {'type': 'integer', 'maximum': 100});
       });
 
       test('converts double schema', () {
         final schema = Ack.double();
         final result = schema.toJsonSchemaBuilder();
 
-        expect(result, isNotNull);
+        expect(result.value, {'type': 'number'});
       });
 
       test('converts boolean schema', () {
         final schema = Ack.boolean();
         final result = schema.toJsonSchemaBuilder();
 
-        expect(result, isNotNull);
+        expect(result.value, {'type': 'boolean'});
       });
     });
 
@@ -84,7 +84,15 @@ void main() {
         final schema = Ack.object({'name': Ack.string(), 'age': Ack.integer()});
         final result = schema.toJsonSchemaBuilder();
 
-        expect(result, isNotNull);
+        expect(result.value, {
+          'type': 'object',
+          'properties': {
+            'name': {'type': 'string'},
+            'age': {'type': 'integer'},
+          },
+          'required': ['name', 'age'],
+          'additionalProperties': false,
+        });
       });
 
       test('converts object with optional fields', () {
@@ -94,7 +102,15 @@ void main() {
         });
         final result = schema.toJsonSchemaBuilder();
 
-        expect(result, isNotNull);
+        expect(result.value, {
+          'type': 'object',
+          'properties': {
+            'name': {'type': 'string'},
+            'age': {'type': 'integer'},
+          },
+          'required': ['name'],
+          'additionalProperties': false,
+        });
       });
 
       test('converts nested object schema', () {
@@ -103,7 +119,21 @@ void main() {
         });
         final result = schema.toJsonSchemaBuilder();
 
-        expect(result, isNotNull);
+        expect(result.value, {
+          'type': 'object',
+          'properties': {
+            'user': {
+              'type': 'object',
+              'properties': {
+                'name': {'type': 'string'},
+              },
+              'required': ['name'],
+              'additionalProperties': false,
+            },
+          },
+          'required': ['user'],
+          'additionalProperties': false,
+        });
       });
     });
 
@@ -112,14 +142,21 @@ void main() {
         final schema = Ack.list(Ack.string());
         final result = schema.toJsonSchemaBuilder();
 
-        expect(result, isNotNull);
+        expect(result.value, {
+          'type': 'array',
+          'items': {'type': 'string'},
+        });
       });
 
       test('converts array with minItems', () {
         final schema = Ack.list(Ack.string()).minItems(1);
         final result = schema.toJsonSchemaBuilder();
 
-        expect(result, isNotNull);
+        expect(result.value, {
+          'type': 'array',
+          'items': {'type': 'string'},
+          'minItems': 1,
+        });
       });
 
       test('converts array of objects', () {
@@ -128,7 +165,18 @@ void main() {
         );
         final result = schema.toJsonSchemaBuilder();
 
-        expect(result, isNotNull);
+        expect(result.value, {
+          'type': 'array',
+          'items': {
+            'type': 'object',
+            'properties': {
+              'id': {'type': 'integer'},
+              'name': {'type': 'string'},
+            },
+            'required': ['id', 'name'],
+            'additionalProperties': false,
+          },
+        });
       });
     });
 
@@ -137,7 +185,10 @@ void main() {
         final schema = Ack.enumString(['red', 'green', 'blue']);
         final result = schema.toJsonSchemaBuilder();
 
-        expect(result, isNotNull);
+        expect(result.value, {
+          'type': 'string',
+          'enum': ['red', 'green', 'blue'],
+        });
       });
     });
 
@@ -152,7 +203,27 @@ void main() {
         });
 
         final result = schema.toJsonSchemaBuilder();
-        expect(result, isNotNull);
+        expect(result.value, {
+          'type': 'object',
+          'properties': {
+            'id': {'type': 'string', 'minLength': 1},
+            'name': {'type': 'string', 'minLength': 2, 'maxLength': 50},
+            // `ack` chooses the email expression. Only its presence is
+            // checked here.
+            'email': {
+              'type': 'string',
+              'format': 'email',
+              'pattern': isA<String>(),
+            },
+            'age': {'type': 'integer', 'minimum': 0, 'maximum': 120},
+            'tags': {
+              'type': 'array',
+              'items': {'type': 'string'},
+            },
+          },
+          'required': ['id', 'name', 'email'],
+          'additionalProperties': false,
+        });
       });
 
       test('preserves recursive lazy refs and metadata refs', () {

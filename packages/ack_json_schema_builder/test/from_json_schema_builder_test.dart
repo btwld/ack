@@ -37,6 +37,29 @@ void main() {
     expect(strict.safeParse({}).isFail, isTrue);
   });
 
+  test('builder bridge resolves a relative reference against baseUri', () {
+    final model = jsb.Schema.fromMap({r'$ref': 'types.json'});
+    final documents = {
+      Uri.parse('https://example.test/types.json'): jsb.Schema.object(
+        properties: {'name': jsb.Schema.string()},
+        required: ['name'],
+      ),
+    };
+
+    final schema = model.toAckSchema(
+      baseUri: Uri.parse('https://example.test/root.json'),
+      documents: documents,
+    );
+    expect(schema.safeParse({'name': 'Ada'}).isOk, isTrue);
+    expect(schema.safeParse({}).isFail, isTrue);
+
+    // The reference only reaches the document through the base URI.
+    expect(
+      () => model.toAckSchema(documents: documents),
+      throwsA(isA<JsonSchemaImportException>()),
+    );
+  });
+
   test('builder bridge forwards the format assertion policy', () {
     final model = jsb.Schema.fromMap({'type': 'string', 'format': 'email'});
     expect(model.toAckSchema().safeParse('not an email').isOk, isTrue);
