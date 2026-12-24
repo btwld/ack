@@ -18,10 +18,11 @@ extension AckMcpToolInputSchema on AckSchema<Object, Object> {
   /// Also throws [ArgumentError] when `mcp_dart` cannot evaluate the rendered
   /// schema. `mcp_dart` compiles a tool's input schema on every call, so each
   /// call to a tool that advertised such a schema would fail. The error
-  /// carries the message of `mcp_dart`. The usual causes are a `pattern` that
-  /// is not valid in Unicode mode (`RegExp(source, unicode: true)`) and a
-  /// `$schema` other than JSON Schema 2020-12 or Draft 7, such as the private
-  /// dialect that `Ack.fromJsonSchema(..., assertFormats: true)` exports.
+  /// carries the message of `mcp_dart`, followed by the same advice for every
+  /// refusal. The usual causes are a `pattern` that is not valid in Unicode
+  /// mode (`RegExp(source, unicode: true)`) and a `$schema` other than JSON
+  /// Schema 2020-12 or Draft 7, such as the private dialect that
+  /// `Ack.fromJsonSchema(..., assertFormats: true)` exports.
   ///
   /// Any other error of `mcp_dart` is thrown unchanged, such as the
   /// [FormatException] for a keyword value that it cannot parse.
@@ -59,37 +60,31 @@ ToolInputSchema _toolInputSchema(
   return inputSchema;
 }
 
-/// What an import with `assertFormats: true` declares as `$schema` on export,
-/// alone or followed by a token for the dialect that was supplied to it.
-const _ackFormatAssertionDialect =
-    'urn:ack:json-schema:2020-12:format-assertion';
-
 /// Says that `mcp_dart` gave [reason] for not evaluating an input schema.
 ///
-/// What [reason] says chooses the advice that follows it, and nothing else.
+/// The advice is the same for every refusal. [reason] is the only thing that
+/// tells the causes apart, and it quotes names and values of the schema, which
+/// can contain any words.
 String _cannotEvaluate(String reason, String? toolName) {
   final refusal = toolName == null
       ? 'mcp_dart cannot evaluate this tool input schema, so every call to a '
             'tool registered with it would fail'
       : "mcp_dart cannot evaluate the input schema of tool '$toolName', so "
             'every call to it would fail';
-  final advice = [
-    if (reason.contains('regular expression'))
-      ' mcp_dart compiles each pattern in Unicode mode, '
-          'RegExp(source, unicode: true).',
-    if (reason.contains('JSON Schema dialect'))
-      ' mcp_dart evaluates only JSON Schema 2020-12 and Draft 7.',
-    if (reason.contains(_ackFormatAssertionDialect))
-      ' Ack.fromJsonSchema(..., assertFormats: true) exports that private '
-          'dialect. To keep asserting formats, advertise the schema imported '
-          'without assertFormats with registerTool, and parse the arguments '
-          'in its callback with the assertFormats import: '
-          'parseMcpToolArguments, or safeParse when the import is the root.',
-  ];
   return _escapeControlCharacters(
     '$refusal: $reason. A JSON Pointer in that message starts at the root '
-    'schema, or at a schema that a \$ref names, such as a definitions entry.'
-    '${advice.join()}',
+    'schema, or at a schema that a \$ref names, such as a definitions entry. '
+    'What to do for the usual causes: '
+    '(1) A pattern or patternProperties key that is not valid in Unicode '
+    'mode: rewrite it so that RegExp(source, unicode: true) accepts it. '
+    '(2) A \$schema other than JSON Schema 2020-12 or Draft 7: declare one of '
+    'those. Ack.fromJsonSchema(..., assertFormats: true) exports a private '
+    'dialect. To keep asserting formats, advertise the schema imported '
+    'without assertFormats with registerTool, and parse the arguments in its '
+    'callback with the assertFormats import: parseMcpToolArguments, or '
+    'safeParse when the import is the root. '
+    '(3) A \$ref to a schema that is not in the document: add that schema. '
+    '(4) Too many subschemas or levels of nesting: simplify the schema.',
   );
 }
 

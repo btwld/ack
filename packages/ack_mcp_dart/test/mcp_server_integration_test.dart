@@ -455,11 +455,7 @@ void main() {
                   "'phone', so every call to it would fail: ",
                 ),
                 contains('pattern: invalid regular expression: '),
-                endsWith(
-                  'mcp_dart compiles each pattern in Unicode mode, '
-                  'RegExp(source, unicode: true).',
-                ),
-                isNot(contains('Draft 7')),
+                contains('RegExp(source, unicode: true)'),
               ),
             ),
           ),
@@ -523,8 +519,8 @@ void main() {
       );
     });
 
-    test('an assertFormats import still asserts formats behind the schema '
-        'imported without it', () async {
+    test('an assertFormats import fails at registration, and still asserts '
+        'formats behind the schema imported without it', () async {
       const date = {'type': 'string', 'format': 'date'};
       const document = {
         'type': 'object',
@@ -532,6 +528,29 @@ void main() {
         'required': ['when'],
       };
       final asserting = Ack.fromJsonSchema(document, assertFormats: true);
+      // The export declares a dialect only Ack reads.
+      expect(
+        () => server.registerAckTool(
+          'day',
+          input: Ack.object({
+            'when': Ack.fromJsonSchema(date, assertFormats: true),
+          }),
+          callback: (args, extra) => textResult('wrong'),
+        ),
+        throwsA(
+          isA<ArgumentError>().having(
+            (e) => e.message,
+            'message',
+            allOf(
+              contains("the input schema of tool 'day'"),
+              contains(r'#/properties/when/allOf/0/$schema'),
+              contains('JSON Schema 2020-12 or Draft 7'),
+              contains('registerTool'),
+              contains('parseMcpToolArguments'),
+            ),
+          ),
+        ),
+      );
       var rootCalls = 0;
       server.registerTool(
         'root',

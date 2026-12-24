@@ -135,7 +135,8 @@ subset works in both dialects.
 arguments. A schema that it cannot evaluate would fail every call, so
 `registerAckTool` and `toMcpToolInputSchema()` ask `mcp_dart` to compile the
 schema first. When it refuses, they throw an `ArgumentError` that carries its
-message. The two usual causes:
+message, followed by the same advice on the usual causes for every refusal. The
+two most common:
 
 - A `pattern` that is not valid in Unicode mode. `mcp_dart` compiles each
   `pattern` and each `patternProperties` key with

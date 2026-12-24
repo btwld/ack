@@ -14,7 +14,8 @@
   The check is `mcp_dart`'s own compile of the schema, so it also rejects
   whatever else `mcp_dart` refuses, such as an unresolved `$ref`, more than
   1,024 subschemas (an object with 1,023 properties) or more than 64 levels
-  of nesting.
+  of nesting. The error carries the message of `mcp_dart` and the same advice
+  on the usual causes for every refusal.
 * Escape control characters and line separators in validation paths and
   messages and in the registration error: U+0000 to U+001F, U+007F to
   U+009F, U+2028 and U+2029. `\r` and `\n` keep their forms; the others
