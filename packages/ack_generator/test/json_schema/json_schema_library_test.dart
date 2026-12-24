@@ -453,6 +453,39 @@ void main() {
       );
       expect(source, contains('final betaSchema = ack.Ack.object('));
     });
+
+    test('the source file name on one header comment line', () {
+      String header(String fileName) => generateAckSchemaLibrary(
+        document: _model({
+          'f': {'type': 'string'},
+        }),
+        documentUri: Uri(
+          scheme: 'package',
+          pathSegments: ['test_pkg', fileName],
+        ),
+        partStem: 'model.schema',
+        includeParts: false,
+      ).source;
+
+      const suffix = 'by ack_generator:ack_json_schema.\n';
+      expect(
+        header('model.schema.json'),
+        contains('// Generated from model.schema.json $suffix'),
+      );
+      for (final (lineBreak, escaped) in [
+        ('\r', r'\r'),
+        ('\n', r'\n'),
+        ('\r\n', r'\r\n'),
+      ]) {
+        expect(
+          header('a${lineBreak}final injected = true;.schema.json'),
+          contains(
+            '// Generated from a${escaped}final injected = true;.schema.json '
+            '$suffix',
+          ),
+        );
+      }
+    });
   });
 
   group('unknown_properties: preserve', () {
