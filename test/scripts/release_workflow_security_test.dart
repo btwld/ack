@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 
+import '../../scripts/src/workspace_packages.dart';
+
 void main() {
   group('every workflow and action', () {
     test('executes only immutable reviewed dependencies', () {
@@ -176,7 +178,12 @@ void main() {
     });
 
     test('pins every version that a workflow requests', () {
-      final requested = RegExp(r"flutter-version:\s*'?([0-9][^'\s]*)'?");
+      // A workflow names a version in the action input, or in a variable such
+      // as `MINIMUM_FLUTTER_VERSION` that it passes to the input.
+      final requested = RegExp(
+        r"flutter[-_]version:\s*'?([0-9][^'\s]*)'?",
+        caseSensitive: false,
+      );
       for (final entry in _automationSources().entries) {
         for (final match in requested.allMatches(entry.value)) {
           expect(
@@ -192,7 +199,7 @@ void main() {
   });
 
   group('the release workflow', () {
-    test('verifies the tag and runs the preflight before publishing', () {
+    test('publishes every package only after the checks and the approval', () {
       final jobs = _jobs('.github/workflows/release.yml');
 
       expect(jobs, contains('verify-tag'));
@@ -202,15 +209,24 @@ void main() {
         './.github/workflows/preflight.yml',
       );
 
+      // The `Production` environment of the publish jobs has no reviewers, so
+      // this job is the only manual gate.
+      expect((jobs['approve-release'] as Map)['environment'], 'Release');
+
+      final published = <String>[];
       for (final entry in jobs.entries) {
         final job = entry.value as Map;
         if (job['uses'] != './.github/workflows/publish-packages.yml') continue;
         expect(
           _dependencyClosure(jobs, entry.key),
-          containsAll(<String>['verify-tag', 'preflight']),
+          containsAll(<String>['verify-tag', 'preflight', 'approve-release']),
           reason: '${entry.key} must publish only after the release checks',
         );
+        published.addAll(
+          '${(job['with'] as Map)['packages']}'.trim().split(RegExp(r'\s+')),
+        );
       }
+      expect(published, unorderedEquals(publishableAckPackages));
     });
 
     test('publishes only through the protected environment', () {
@@ -260,11 +276,26 @@ void main() {
     });
 
     test('proves the hosted dependency graph before it uploads', () {
-      final source = File('.github/workflows/publish-packages.yml')
-          .readAsStringSync();
+      final jobs = _jobs('.github/workflows/publish-packages.yml');
+      final publish = jobs['publish'] as Map;
+      final steps = (publish['steps'] as List).cast<Map>();
+      const staged = r'${{ steps.stage.outputs.directory }}';
+      int stepThat(String command, {String? directory}) => steps.indexWhere(
+        (step) =>
+            '${step['run']}'.contains(command) &&
+            (directory == null || step['working-directory'] == directory),
+      );
 
-      expect(source, contains('scripts/stage_package.dart'));
-      expect(source, contains('scripts/publish_dry_run.dart'));
+      final order = [
+        stepThat('dart scripts/stage_package.dart'),
+        stepThat(r'"$SDK" pub get', directory: staged),
+        stepThat(r'"$SDK" analyze', directory: staged),
+        stepThat('dart scripts/publish_dry_run.dart'),
+        stepThat(r'"$SDK" pub publish'),
+      ];
+
+      expect(order, everyElement(isNonNegative));
+      expect(order, orderedEquals([...order]..sort()));
     });
   });
 }
