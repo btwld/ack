@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -18,10 +19,15 @@ Future<ProcessResult> runDart(
     arguments,
     workingDirectory: directory.path,
   );
+  // As Process.run does, so that no command waits for input.
+  unawaited(process.stdin.close());
   var exited = false;
+  var rootExited = false;
+  unawaited(process.exitCode.then((_) => rootExited = true));
   addTearDown(() async {
     if (exited) return;
-    await _killTree(process.pid);
+    // The ID of an exited process may already belong to another process.
+    if (!rootExited) await _killTree(process.pid);
     await process.exitCode;
   });
   final (stdout, stderr, exitCode) = await (
@@ -50,7 +56,7 @@ Future<void> _killTree(int root) async {
     return;
   }
   // Read the whole tree first: a child of a killed process loses its parent ID.
-  final table = await Process.run('ps', ['-A', '-o', 'pid=,ppid=']);
+  final table = await Process.run('ps', ['-A', '-o', 'pid=', '-o', 'ppid=']);
   final children = <int, List<int>>{};
   for (final line in const LineSplitter().convert(table.stdout as String)) {
     final [pid, parent] = line.trim().split(RegExp(r'\s+'));

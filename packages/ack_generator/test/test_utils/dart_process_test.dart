@@ -40,6 +40,23 @@ void main(List<String> arguments) {
     expect(result.stderr, 'err');
   });
 
+  test(
+    'gives the command no input, so one that reads it returns',
+    () async {
+      File(p.join(directory.path, 'main.dart')).writeAsStringSync('''
+import 'dart:io';
+
+void main() {
+  stdout.write('read \${stdin.readLineSync()}');
+}
+''');
+      final result = await runDart(directory, ['main.dart']);
+      expect(result.stdout, 'read null');
+    },
+    // A command that waits for input fails here, not at the default limit.
+    timeout: const Timeout(Duration(seconds: 20)),
+  );
+
   test('stops a process that outlives its test, with its children', () async {
     File(p.join(directory.path, 'main.dart')).writeAsStringSync('''
 import 'dart:io';
