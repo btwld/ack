@@ -72,10 +72,14 @@ References: [Melos versioning](https://melos.invertase.dev/commands/version),
    skills to the new release tag.
 5. Compare against the stable API baseline configured by `API_BASELINE_VERSION`
    in `.github/workflows/preflight.yml` (currently `1.7.0`). Keep that baseline
-   through prereleases to catch breaking changes from the stable API. Raise it
-   after the next stable release. Record a new package's actual first release
-   in `ackPackageFirstReleases` in `scripts/src/workspace_packages.dart`.
-   Checks skip only older baselines. `ack_mcp_dart` first released at 1.3.0.
+   through prereleases. A new major version permits every breaking change, so
+   while `X.0.0` and its prereleases are compared against the previous major,
+   the check lists breaking changes in its report but does not fail on them:
+   read the report. Raise the baseline in the first PR after the stable
+   release. A root test fails when a later version still uses a baseline from
+   the previous major. Record a new package's actual first release in
+   `ackPackageFirstReleases` in `scripts/src/workspace_packages.dart`. Checks
+   skip only older baselines. `ack_mcp_dart` first released at 1.3.0.
 6. Commit the reviewed version, changelog, and documentation changes locally
    before the publish dry run. Pub treats modified tracked package files as a
    warning, and this repository requires zero warnings.
@@ -155,3 +159,8 @@ After all five exact versions are visible, create the GitHub Release from the
 existing tag using the prepared release notes. Mark it as a prerelease for a
 prerelease tag. Open a new `## Unreleased` changelog section for the next code
 change and preserve all published notes.
+
+After a stable release, raise `API_BASELINE_VERSION` in
+`.github/workflows/preflight.yml` to that version in the first PR. After the
+first stable release of a major line, the API check keeps accepting every
+breaking change until the baseline is raised.

@@ -1,7 +1,11 @@
 name: Release preflight
 
-# Every check that must hold before Ack may publish. Source branches reject
-# breaking API changes. A release tag also checks the declared SemVer bump.
+# Every check that must hold before Ack may publish. Source branches compare
+# the public API with `API_BASELINE_VERSION` and reject a breaking change
+# unless the package version is in a newer major line than the baseline. That
+# is the case from the first prerelease of `X.0.0` until the baseline is
+# raised after `X.0.0`, so no API change fails the comparison in that period.
+# A release tag also checks the declared SemVer bump.
 
 on:
   push:
