@@ -267,8 +267,19 @@ final _uuidPattern = RegExp(
   r'^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$',
 );
 
-/// Validates the URI format shared by native strings and JSON Schema.
+final _asciiControlPattern = RegExp(r'[\u0000-\u001f\u007f]');
+
+/// Validates the format of `Ack.string().uri()` and `Ack.uri()`.
+///
+/// The value must contain no ASCII control character, and Dart's [Uri] must
+/// parse it with a scheme and a non-empty host. This is not an RFC 3986
+/// check: [Uri] parsing also accepts, for example, spaces and non-ASCII
+/// characters.
+///
+/// The JSON Schema importer does not use this function. It asserts an
+/// imported `format: uri` with its own, stricter check.
 bool isValidUriFormat(String value) {
+  if (_asciiControlPattern.hasMatch(value)) return false;
   final u = Uri.tryParse(value);
   return u != null && u.hasScheme && u.host.isNotEmpty;
 }
