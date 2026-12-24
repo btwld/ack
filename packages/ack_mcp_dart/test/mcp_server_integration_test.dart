@@ -422,6 +422,419 @@ void main() {
           );
         },
       );
+
+      test(
+        'a pattern invalid in Unicode mode fails at registration, not per call',
+        () async {
+          // Dart's default mode accepts `\-`; the `u` flag does not.
+          const escapedHyphen = r'^\d{3}\-\d{4}$';
+          for (final input in [
+            Ack.object({'phone': Ack.string().matches(escapedHyphen)}),
+            Ack.object({
+              'contact': Ack.object({
+                'phone': Ack.string().matches(escapedHyphen),
+              }),
+            }),
+            // The importer compiles no pattern in an entry nothing references.
+            Ack.object({
+              'contact': Ack.fromJsonSchema({
+                'type': 'object',
+                r'$defs': {
+                  'phone': {'type': 'string', 'pattern': escapedHyphen},
+                },
+              }),
+            }),
+          ]) {
+            expect(
+              () => server.registerAckTool(
+                'phone',
+                input: input,
+                callback: (args, extra) => textResult('wrong'),
+              ),
+              throwsA(
+                isA<ArgumentError>().having(
+                  (e) => e.message,
+                  'message',
+                  allOf(
+                    startsWith(
+                      'mcp_dart cannot evaluate the input schema of tool '
+                      "'phone', so every call to it would fail: ",
+                    ),
+                    contains('pattern: invalid regular expression: '),
+                    contains('RegExp(source, unicode: true)'),
+                  ),
+                ),
+              ),
+            );
+          }
+
+          var calls = 0;
+          server.registerAckTool(
+            'phone',
+            input: Ack.object({
+              'phone': Ack.string().matches(r'^\d{3}-\d{4}$'),
+              'contact': Ack.object({
+                'phone': Ack.string().matches(r'^\d{3}-\d{4}$'),
+              }),
+            }),
+            callback: (args, extra) {
+              calls++;
+              return textResult(
+                (args['contact'] as JsonMap)['phone'] as String,
+              );
+            },
+          );
+          await connect();
+          expect((await client.listTools()).tools.single.name, 'phone');
+          expect(
+            resultText(
+              await client.callTool(
+                const CallToolRequest(
+                  name: 'phone',
+                  arguments: {
+                    'phone': '555-1234',
+                    'contact': {'phone': '555-9876'},
+                  },
+                ),
+              ),
+            ),
+            '555-9876',
+          );
+          expect(calls, 1);
+        },
+      );
+
+      test(
+        'an assertFormats import fails at registration, not per call',
+        () async {
+          const date = {'type': 'string', 'format': 'date'};
+          const document = {
+            'type': 'object',
+            'properties': {'when': date},
+            'required': ['when'],
+          };
+          // The export declares a dialect only Ack reads.
+          final asserting = Ack.fromJsonSchema(document, assertFormats: true);
+          expect(
+            asserting.toMcpToolInputSchema,
+            throwsA(
+              isA<ArgumentError>().having(
+                (e) => e.message,
+                'message',
+                contains(r'#/$schema'),
+              ),
+            ),
+          );
+          expect(
+            () => server.registerAckTool(
+              'day',
+              input: Ack.object({
+                'when': Ack.fromJsonSchema(date, assertFormats: true),
+              }),
+              callback: (args, extra) => textResult('wrong'),
+            ),
+            throwsA(
+              isA<ArgumentError>().having(
+                (e) => e.message,
+                'message',
+                allOf(
+                  contains("the input schema of tool 'day'"),
+                  contains(r'#/properties/when/allOf/0/$schema'),
+                  contains('registerTool'),
+                  contains('parseMcpToolArguments'),
+                ),
+              ),
+            ),
+          );
+
+          var rootCalls = 0;
+          server.registerTool(
+            'root',
+            inputSchema: Ack.fromJsonSchema(document).toMcpToolInputSchema(),
+            callback: (args, extra) {
+              // The asserting import still enforces formats at runtime.
+              if (asserting.safeParse(args) case Fail(:final error)) {
+                return ackValidationErrorToCallToolResult(
+                  error,
+                  toolName: 'root',
+                );
+              }
+              rootCalls++;
+              return textResult('${args['when']}');
+            },
+          );
+          // The same for an import nested in a native object.
+          final assertingDay = Ack.object({
+            'when': Ack.fromJsonSchema(date, assertFormats: true),
+          });
+          var assertedCalls = 0;
+          server.registerTool(
+            'asserted',
+            inputSchema: Ack.object({'when': Ack.fromJsonSchema(date)})
+                .toMcpToolInputSchema(),
+            callback: (args, extra) {
+              final parsed = parseMcpToolArguments(assertingDay, args);
+              if (parsed case Fail(:final error)) {
+                return ackValidationErrorToCallToolResult(
+                  error,
+                  toolName: 'asserted',
+                );
+              }
+              assertedCalls++;
+              return textResult('${args['when']}');
+            },
+          );
+          var calls = 0;
+          server.registerAckTool(
+            'day',
+            input: Ack.object({'when': Ack.fromJsonSchema(date)}),
+            callback: (args, extra) {
+              calls++;
+              return textResult('${args['when']}');
+            },
+          );
+          await connect();
+          expect((await client.listTools()).tools.map((tool) => tool.name), {
+            'root',
+            'asserted',
+            'day',
+          });
+          for (final name in ['root', 'asserted', 'day']) {
+            expect(
+              resultText(
+                await client.callTool(
+                  CallToolRequest(
+                    name: name,
+                    arguments: const {'when': '2026-09-10'},
+                  ),
+                ),
+              ),
+              '2026-09-10',
+            );
+          }
+          for (final name in ['root', 'asserted']) {
+            final invalid = await client.callTool(
+              CallToolRequest(
+                name: name,
+                arguments: const {'when': 'not a date'},
+              ),
+            );
+            expect(invalid.isError, isTrue);
+            expect(resultText(invalid), contains('#/when: '));
+          }
+          expect(rootCalls, 1);
+          expect(assertedCalls, 1);
+          expect(calls, 1);
+        },
+      );
+
+      test(
+        'a declaration mcp_dart never reads registers and is callable',
+        () async {
+          final called = <String>[];
+          CallToolResult record(String name) {
+            called.add(name);
+            return textResult(name);
+          }
+
+          final calls = <(String, JsonMap)>[];
+          for (final (index, (:document, :valid, :readNested, name: _))
+              in unreadDeclarationDocuments.indexed) {
+            final imported = Ack.fromJsonSchema(document);
+            server.registerTool(
+              'root$index',
+              inputSchema: imported.toMcpToolInputSchema(),
+              callback: (args, extra) => record('root$index'),
+            );
+            calls.add(('root$index', valid));
+            RegisteredTool registerNested() => server.registerAckTool(
+              'nested$index',
+              input: Ack.object({'input': imported}),
+              callback: (args, extra) => record('nested$index'),
+            );
+            if (readNested) {
+              // Under the native 2020-12 root, mcp_dart reads the keyword.
+              expect(registerNested, throwsArgumentError);
+            } else {
+              registerNested();
+              calls.add(('nested$index', {'input': valid}));
+            }
+          }
+          await connect();
+          expect((await client.listTools()).tools, hasLength(calls.length));
+          for (final (name, arguments) in calls) {
+            expect(
+              resultText(
+                await client.callTool(
+                  CallToolRequest(name: name, arguments: arguments),
+                ),
+              ),
+              name,
+            );
+          }
+          expect(called, [for (final (name, _) in calls) name]);
+        },
+      );
+
+      test(
+        'a schema an empty object does not match registers and is callable',
+        () async {
+          var calls = 0;
+          CallToolResult count(JsonMap args, RequestHandlerExtra extra) {
+            calls++;
+            return textResult('ok');
+          }
+
+          // mcp_dart is given an empty object at registration, and each of
+          // these refuses it as arguments: the schema itself is evaluated.
+          server.registerAckTool(
+            'required',
+            input: Ack.object({'query': Ack.string()}),
+            callback: count,
+          );
+          server.registerAckTool(
+            'constrained',
+            input: Ack.object({
+              'a': Ack.string().optional(),
+              'b': Ack.string().optional(),
+            }).constrain(Keywords({'minProperties': 1})),
+            callback: count,
+          );
+          server.registerAckTool(
+            'never',
+            input: rendering({'not': <String, Object?>{}}),
+            callback: count,
+          );
+          await connect();
+          expect((await client.listTools()).tools.map((tool) => tool.name), {
+            'required',
+            'constrained',
+            'never',
+          });
+          for (final (name, arguments) in <(String, JsonMap)>[
+            ('required', {'query': 'dart'}),
+            ('constrained', {'b': 'x'}),
+          ]) {
+            expect(
+              resultText(
+                await client.callTool(
+                  CallToolRequest(name: name, arguments: arguments),
+                ),
+              ),
+              'ok',
+            );
+          }
+          expect(calls, 2);
+          // Arguments that do not match are reported as such, and not as a
+          // schema that cannot be evaluated.
+          for (final name in ['required', 'constrained', 'never']) {
+            final result = client.callTool(CallToolRequest(name: name));
+            if (version == '2025-06-18') {
+              await expectLater(
+                result,
+                throwsA(
+                  isA<McpError>().having(
+                    (e) => e.code,
+                    'code',
+                    ErrorCode.invalidParams.value,
+                  ),
+                ),
+              );
+            } else {
+              final invalid = await result;
+              expect(invalid.isError, isTrue);
+              expect(
+                resultText(invalid),
+                startsWith("Invalid arguments for tool '$name': "),
+              );
+            }
+          }
+          expect(calls, 2);
+        },
+      );
+
+      test(
+        'a schema over a limit of mcp_dart fails at registration, not per call',
+        () async {
+          ObjectSchema wide(int properties) => Ack.object({
+            for (var index = 0; index < properties; index++)
+              'p$index': Ack.string().optional(),
+          });
+          ObjectSchema deep(int levels) {
+            AckSchema<Object, Object> schema = Ack.string();
+            for (var level = 0; level < levels; level++) {
+              schema = Ack.object({'n': schema.optional()});
+            }
+            return schema as ObjectSchema;
+          }
+
+          for (final (name, input, limit) in [
+            (
+              'wide',
+              wide(1023),
+              'schema exceeds the maximum of 1024 subschemas',
+            ),
+            ('deep', deep(65), 'schema exceeds the maximum depth of 64'),
+          ]) {
+            expect(
+              () => server.registerAckTool(
+                name,
+                input: input,
+                callback: (args, extra) => textResult('wrong'),
+              ),
+              throwsA(
+                isA<ArgumentError>().having(
+                  (e) => e.message,
+                  'message',
+                  allOf(
+                    contains("the input schema of tool '$name'"),
+                    contains(limit),
+                  ),
+                ),
+              ),
+            );
+          }
+
+          var calls = 0;
+          for (final (name, input) in [
+            ('wide', wide(1022)),
+            ('deep', deep(64)),
+          ]) {
+            server.registerAckTool(
+              name,
+              input: input,
+              callback: (args, extra) {
+                calls++;
+                return textResult(name);
+              },
+            );
+          }
+          await connect();
+          expect((await client.listTools()).tools.map((tool) => tool.name), {
+            'wide',
+            'deep',
+          });
+          for (final (name, arguments) in <(String, JsonMap)>[
+            ('wide', {'p0': 'x', 'p1021': 'y'}),
+            (
+              'deep',
+              {
+                'n': {'n': <String, Object?>{}},
+              },
+            ),
+          ]) {
+            expect(
+              resultText(
+                await client.callTool(
+                  CallToolRequest(name: name, arguments: arguments),
+                ),
+              ),
+              name,
+            );
+          }
+          expect(calls, 2);
+        },
+      );
     });
   }
 }
