@@ -170,16 +170,12 @@ void main() {
             reason: 'Should fail for: ${testCase['name']}',
           );
 
-          final error = result.getError().toString().toLowerCase();
-          final expectedField = testCase['expectedField'] as String;
+          final field = testCase['expectedField'];
 
-          // Error should mention the missing field or be a nested error
           expect(
-            error.contains(expectedField) ||
-                error.contains('nested') ||
-                error.contains('required'),
-            isTrue,
-            reason: 'Error should mention missing field or be nested: $error',
+            result.getError().toString(),
+            '#/$field: Constraints not met: '
+            'Required property "$field" is missing.',
           );
         }
       });
@@ -205,19 +201,10 @@ void main() {
         final result = schema.safeParse(testData);
         expect(result.isFail, isTrue);
 
-        final error = result.getError();
-        expect(error, isA<SchemaError>());
-
-        // For nested errors, we expect either specific path information
-        // or a general nested validation error message
-        final errorString = error.toString().toLowerCase();
-        expect(
-          errorString.contains('nested') ||
-              errorString.contains('user') ||
-              errorString.contains('profile'),
-          isTrue,
-          reason: 'Error should indicate nested structure: $errorString',
-        );
+        expect(result.getError().toString().split('\n'), [
+          startsWith('#/user/profile/age: '),
+          startsWith('#/user/profile/email: '),
+        ]);
       });
 
       test('list item validation errors should indicate position', () {
