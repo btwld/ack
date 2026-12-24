@@ -211,7 +211,11 @@ void main() {
 
       // The `Production` environment of the publish jobs has no reviewers, so
       // this job is the only manual gate.
-      expect((jobs['approve-release'] as Map)['environment'], 'Release');
+      expect(
+        (jobs['approve-release'] as Map?)?['environment'],
+        'Release',
+        reason: 'approve-release must wait for the reviewers of `Release`',
+      );
 
       final published = <String>[];
       for (final entry in jobs.entries) {
@@ -294,8 +298,12 @@ void main() {
         stepThat(r'"$SDK" pub publish'),
       ];
 
-      expect(order, everyElement(isNonNegative));
-      expect(order, orderedEquals([...order]..sort()));
+      final reason =
+          'the publish job must stage the package, resolve it, analyze it, dry '
+          'run it and publish it, in this order; the steps that run these '
+          'commands are at $order, where -1 is a command that no step runs';
+      expect(order, everyElement(isNonNegative), reason: reason);
+      expect(order, orderedEquals([...order]..sort()), reason: reason);
     });
   });
 }
