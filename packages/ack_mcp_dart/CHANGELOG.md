@@ -1,5 +1,24 @@
 ## Unreleased
 
+* **Breaking:** `registerAckTool` and `toMcpToolInputSchema()` throw
+  `ArgumentError` when `mcp_dart` cannot evaluate the input schema. Before,
+  the tool registered and every call failed with JSON-RPC error -32603
+  (-32602 on MCP 2025-06-18). A server that registered such a tool and never
+  called it now throws at registration. The usual causes are a `pattern`
+  that is not valid in Unicode mode (write `^\d{3}-\d{4}$`, not
+  `^\d{3}\-\d{4}$`) and a `$schema` other than JSON Schema 2020-12 or
+  Draft 7, including the private dialect that
+  `Ack.fromJsonSchema(..., assertFormats: true)` exports. To keep asserting
+  formats, advertise the schema imported without `assertFormats` with
+  `registerTool` and parse with the `assertFormats` import in the callback.
+  The check is `mcp_dart`'s own compile of the schema, so it also rejects
+  whatever else `mcp_dart` refuses, such as an unresolved `$ref`, more than
+  1,024 subschemas (an object with 1,023 properties) or more than 64 levels
+  of nesting.
+* Escape control characters and line separators in validation paths and
+  messages and in the registration error: U+0000 to U+001F, U+007F to
+  U+009F, U+2028 and U+2029. `\r` and `\n` keep their forms; the others
+  become `\u` plus four hex digits, such as `\u001b`.
 * Format nested argument errors in one pass while preserving their order,
   escaped line breaks and redaction of exceptions.
 
