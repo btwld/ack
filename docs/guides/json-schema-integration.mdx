@@ -316,6 +316,12 @@ Use `dart run build_runner build --verbose` on the first build or after
 a schema change to see the first reason for each affected file. The builder
 skips unchanged files, so a second run can be silent.
 
+A model name that `dart:core` already uses has the same effect. A definition
+named `Error`, or an inline object whose generated name is `StateError`, makes
+the file use validated value models. The value model of such a definition
+gets the `Model` suffix, so `$defs.Error` produces `ErrorModel`. That rename
+also applies with `model_mode: validated`.
+
 For a tool that needs typed models, check `outputKind` before writing
 `source`. The example below prints the location of the pattern.
 

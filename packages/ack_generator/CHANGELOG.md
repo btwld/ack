@@ -1,5 +1,26 @@
 ## Unreleased
 
+* **Breaking:** A JSON Schema model is never named after a public `dart:core`
+  declaration. In `auto` mode, a definition named `Error` or `Exception`, or
+  an inline object whose generated name is `StateError`, failed the build.
+  Such a file now generates validated value models, and `fallbackDiagnostics`
+  gives the reason. In both modes the value model gets the `Model` suffix, so
+  `Error` becomes `ErrorModel`. With `model_mode: validated` this renames 51
+  more names than before, for example `Stream` to `StreamModel`. Regenerate
+  and update references to a renamed class.
+* Keep a description inside its generated doc comment. Text from a schema
+  document could become code in the generated file: a description from a
+  `.schema.json` file or a schema-first `.describe(...)` that contained a
+  lone carriage return ended the `///` comment. A description now starts a
+  new `///` line at each line break, and other control characters are
+  written as a space.
+* Decode a class-first constructor default written as a conditional
+  expression. A default such as `flag ? false : true` made a `bool` field
+  decode to the wrong value, and a field of another type generated code that
+  did not compile.
+* End a generation error with its remedy. The error for an expression that
+  the generator cannot read a schema from now says where it reads schemas
+  from and how to rewrite the expression.
 * Resolve repeated references to generated models faster by indexing
   declarations once per model graph. Import prefixes and visibility still
   apply to each reference.
