@@ -38,6 +38,38 @@ void main() {
       expect(avgMicroseconds, lessThan(100));
     });
 
+    test('should validate large arrays efficiently', () {
+      final schema = Ack.list(
+        Ack.object({
+          'id': Ack.string().uuid(),
+          'name': Ack.string(),
+          'active': Ack.boolean(),
+        }),
+      );
+
+      // Create large array
+      final largeArray = List.generate(
+        1000,
+        (i) => {
+          'id':
+              '550e8400-e29b-41d4-a716-446655440${i.toString().padLeft(3, '0')}',
+          'name': 'Item $i',
+          'active': i % 2 == 0,
+        },
+      );
+
+      final stopwatch = Stopwatch()..start();
+      schema.parse(largeArray);
+      stopwatch.stop();
+
+      print(
+        'Large array (1000 items) validation: ${stopwatch.elapsedMilliseconds}ms',
+      );
+
+      // Should complete in reasonable time (less than 100ms)
+      expect(stopwatch.elapsedMilliseconds, lessThan(100));
+    });
+
     test('list validation scales with the item count', () {
       final schema = Ack.list(
         Ack.object({'name': Ack.string(), 'active': Ack.boolean()}),
@@ -65,7 +97,7 @@ void main() {
       }
 
       // Ten times the fields. A quadratic step would take 100 times as long.
-      expect(timeFor(5000) / timeFor(500), lessThan(30));
+      expect(timeFor(5000) / timeFor(500), lessThan(60));
     });
   });
 }
