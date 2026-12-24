@@ -65,25 +65,31 @@ const _ackFormatAssertionDialect =
     'urn:ack:json-schema:2020-12:format-assertion';
 
 /// Says that `mcp_dart` gave [reason] for not evaluating an input schema.
+///
+/// What [reason] says chooses the advice that follows it, and nothing else.
 String _cannotEvaluate(String reason, String? toolName) {
   final refusal = toolName == null
       ? 'mcp_dart cannot evaluate this tool input schema, so every call to a '
             'tool registered with it would fail'
       : "mcp_dart cannot evaluate the input schema of tool '$toolName', so "
             'every call to it would fail';
-  final formatAssertion = reason.contains(_ackFormatAssertionDialect)
-      ? ' Ack.fromJsonSchema(..., assertFormats: true) exports that private '
-            'dialect. To keep asserting formats, advertise the schema imported '
-            'without assertFormats with registerTool, and parse the arguments '
-            'in its callback with the assertFormats import: '
-            'parseMcpToolArguments, or safeParse when the import is the root.'
-      : '';
+  final advice = [
+    if (reason.contains('regular expression'))
+      ' mcp_dart compiles each pattern in Unicode mode, '
+          'RegExp(source, unicode: true).',
+    if (reason.contains('JSON Schema dialect'))
+      ' mcp_dart evaluates only JSON Schema 2020-12 and Draft 7.',
+    if (reason.contains(_ackFormatAssertionDialect))
+      ' Ack.fromJsonSchema(..., assertFormats: true) exports that private '
+          'dialect. To keep asserting formats, advertise the schema imported '
+          'without assertFormats with registerTool, and parse the arguments '
+          'in its callback with the assertFormats import: '
+          'parseMcpToolArguments, or safeParse when the import is the root.',
+  ];
   return _escapeControlCharacters(
     '$refusal: $reason. A JSON Pointer in that message starts at the root '
-    'schema, or at a schema that a \$ref names, such as a definitions entry. '
-    'The usual causes are a pattern that is not valid in Unicode mode, '
-    'RegExp(source, unicode: true), and a \$schema that is not JSON Schema '
-    '2020-12 or Draft 7.$formatAssertion',
+    'schema, or at a schema that a \$ref names, such as a definitions entry.'
+    '${advice.join()}',
   );
 }
 

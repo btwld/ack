@@ -461,7 +461,11 @@ void main() {
                       "'phone', so every call to it would fail: ",
                     ),
                     contains('pattern: invalid regular expression: '),
-                    contains('RegExp(source, unicode: true)'),
+                    endsWith(
+                      'mcp_dart compiles each pattern in Unicode mode, '
+                      'RegExp(source, unicode: true).',
+                    ),
+                    isNot(contains('Draft 7')),
                   ),
                 ),
               ),
@@ -542,6 +546,8 @@ void main() {
                   contains(r'#/properties/when/allOf/0/$schema'),
                   contains('registerTool'),
                   contains('parseMcpToolArguments'),
+                  contains('JSON Schema 2020-12 and Draft 7'),
+                  isNot(contains('Unicode mode')),
                 ),
               ),
             ),
@@ -789,6 +795,9 @@ void main() {
                   allOf(
                     contains("the input schema of tool '$name'"),
                     contains(limit),
+                    // No advice on patterns or dialects, which are not the
+                    // cause.
+                    endsWith('such as a definitions entry.'),
                   ),
                 ),
               ),

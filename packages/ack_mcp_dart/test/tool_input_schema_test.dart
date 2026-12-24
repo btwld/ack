@@ -191,7 +191,12 @@ void main() {
       ]) {
     test('rejects a matches() pattern mcp_dart cannot compile in $name', () {
       expect(schema.safeParse(args).isOk, isTrue);
-      expectRefused(schema, '$pointer: invalid regular expression', args: args);
+      expectRefused(
+        schema,
+        '$pointer: invalid regular expression',
+        args: args,
+        advice: const [patternAdvice],
+      );
     });
   }
 
@@ -302,7 +307,11 @@ void main() {
         ),
       ]) {
     test('rejects a pattern mcp_dart cannot compile in $name', () {
-      expectRefused(schema, '$pointer: invalid regular expression');
+      expectRefused(
+        schema,
+        '$pointer: invalid regular expression',
+        advice: const [patternAdvice],
+      );
     });
   }
 
@@ -354,7 +363,7 @@ void main() {
     });
   }
 
-  test('says what mcp_dart reports and what usually causes it', () {
+  test('says what mcp_dart reports and how it compiles a pattern', () {
     final schema = Ack.object({
       'phone': Ack.string().matches(escapedHyphen),
       'code': Ack.string().matches(r'^\d{3}-\d{4}$'),
@@ -375,7 +384,8 @@ void main() {
           (e) => e.message,
           'message',
           'mcp_dart cannot evaluate this tool input schema, so every call to '
-              'a tool registered with it would fail: $reported. $advice',
+              'a tool registered with it would fail: $reported. $pointerNote '
+              '$patternAdvice',
         ),
       ),
     );
@@ -404,21 +414,29 @@ void main() {
     );
   });
 
-  for (final (kind, subschema, refusal) in <(String, JsonMap, String)>[
-    (
-      'a declaration',
-      {r'$schema': 'http://json-schema.org/draft-06/schema#'},
-      'unsupported JSON Schema dialect',
-    ),
-    ('a pattern', {'pattern': escapedHyphen}, 'invalid regular expression'),
-    (
-      'a patternProperties key',
-      {
-        'patternProperties': {escapedHyphen: true},
-      },
-      'invalid regular expression',
-    ),
-  ]) {
+  for (final (kind, subschema, refusal, advice)
+      in <(String, JsonMap, String, String)>[
+        (
+          'a declaration',
+          {r'$schema': 'http://json-schema.org/draft-06/schema#'},
+          'unsupported JSON Schema dialect',
+          dialectAdvice,
+        ),
+        (
+          'a pattern',
+          {'pattern': escapedHyphen},
+          'invalid regular expression',
+          patternAdvice,
+        ),
+        (
+          'a patternProperties key',
+          {
+            'patternProperties': {escapedHyphen: true},
+          },
+          'invalid regular expression',
+          patternAdvice,
+        ),
+      ]) {
     for (final (name, keywords, read2020, readDraft7) in places(subschema)) {
       test('refuses $kind in $name where mcp_dart does', () {
         for (final (root, read) in [
@@ -430,7 +448,7 @@ void main() {
           final schema = rendering({r'$schema': ?root, ...keywords});
           final reason = 'root dialect: $root';
           if (read) {
-            expectRefused(schema, refusal, reason: reason);
+            expectRefused(schema, refusal, advice: [advice], reason: reason);
           } else {
             expectAdvertised(schema, const <String, Object?>{}, reason: reason);
           }
@@ -527,6 +545,7 @@ void main() {
           schema,
           RegExp('unsupported JSON Schema dialect', caseSensitive: false),
           args: valid,
+          advice: const [dialectAdvice, formatAssertionAdvice],
         );
         expect(
           schema.toMcpToolInputSchema,
@@ -610,18 +629,15 @@ void main() {
           r'#/properties/range/allOf/0/$schema',
         ),
       ]) {
-        expectRefused(schema, custom);
+        // Removing assertFormats would not help here.
+        expectRefused(schema, custom, advice: const [dialectAdvice]);
         expect(
           schema.toMcpToolInputSchema,
           throwsA(
             isA<ArgumentError>().having(
               (e) => e.message,
               'message',
-              allOf(
-                contains(pointer),
-                // Removing assertFormats would not help here.
-                endsWith(advice),
-              ),
+              contains(pointer),
             ),
           ),
         );
@@ -647,7 +663,8 @@ void main() {
         ),
         'mcp_dart cannot evaluate this tool input schema, so every call to a '
         'tool registered with it would fail: Unsupported JSON Schema dialect: '
-        '$assertionDialect at #/\$schema. $advice $formatAssertionAdvice',
+        '$assertionDialect at #/\$schema. $pointerNote $dialectAdvice '
+        '$formatAssertionAdvice',
       );
       // Asserting formats under a supplied dialect exports a private dialect
       // with a token for that dialect.
@@ -655,7 +672,10 @@ void main() {
         Ack.fromJsonSchema(customDocument, assertFormats: true),
       );
       expect(asserting, contains('$assertionDialect:'));
-      expect(asserting, endsWith(' $advice $formatAssertionAdvice'));
+      expect(
+        asserting,
+        endsWith(' $pointerNote $dialectAdvice $formatAssertionAdvice'),
+      );
 
       expect(
         refusal(
@@ -668,7 +688,7 @@ void main() {
         'mcp_dart cannot evaluate this tool input schema, so every call to a '
         'tool registered with it would fail: Invalid JSON Schema schema: '
         r'#/properties/when/$schema: unsupported JSON Schema dialect: '
-        'http://json-schema.org/draft-06/schema#. $advice',
+        'http://json-schema.org/draft-06/schema#. $pointerNote $dialectAdvice',
       );
     });
 
@@ -697,6 +717,7 @@ void main() {
             'unsupported JSON Schema dialect',
           ),
           args: {'input': valid},
+          advice: const [dialectAdvice],
         );
       });
     }
@@ -734,6 +755,7 @@ void main() {
         schema,
         r'Invalid JSON Schema schema: #/properties/day/$schema: unsupported '
         'JSON Schema dialect: http://json-schema.org/draft-06/schema#',
+        advice: const [dialectAdvice],
       );
     });
 
@@ -806,7 +828,7 @@ void main() {
     });
   }
 
-  // Refusals for which neither a pattern nor a `$schema` is the cause.
+  // Refusals that are about neither a regular expression nor a dialect.
   for (final (name, schema, refusal) in <(String, ObjectSchema, String)>[
     (
       'a reference to a schema that is not in the document',
@@ -835,11 +857,6 @@ void main() {
         },
       }),
       'Duplicate schema resource identifier: https://example.test/a',
-    ),
-    (
-      r'a root $schema that is not a string',
-      rendering({r'$schema': 5}),
-      r'Unsupported JSON Schema dialect: 5 at #/$schema',
     ),
     (
       r'a nested $schema that is not a string',
@@ -874,6 +891,15 @@ void main() {
     });
   }
 
+  test(r'rejects a root $schema that is not a string, which mcp_dart reports '
+      'as a dialect', () {
+    expectRefused(
+      rendering({r'$schema': 5}),
+      r'Unsupported JSON Schema dialect: 5 at #/$schema',
+      advice: const [dialectAdvice],
+    );
+  });
+
   test('rejects more subschemas than mcp_dart reads', () {
     ObjectSchema wide(int properties) => Ack.object({
       for (var index = 0; index < properties; index++)
@@ -900,6 +926,69 @@ void main() {
     final mcp = deep(64).toMcpToolInputSchema();
     expect(() => mcp.validate(const <String, Object?>{}), returnsNormally);
     expectRefused(deep(65), 'schema exceeds the maximum depth of 64');
+  });
+
+  // Advice on patterns or dialects would send the reader the wrong way here.
+  for (final (name, schema, text) in <(String, ObjectSchema, String)>[
+    (
+      'a limit',
+      Ack.object({
+        for (var index = 0; index < 1023; index++)
+          'p$index': Ack.string().optional(),
+      }),
+      'mcp_dart cannot evaluate this tool input schema, so every call to a '
+          'tool registered with it would fail: Invalid JSON Schema schema: '
+          '#/properties/p1022: schema exceeds the maximum of 1024 subschemas. '
+          'A JSON Pointer in that message starts at the root schema, or at a '
+          r'schema that a $ref names, such as a definitions entry.',
+    ),
+    (
+      'an unresolved reference',
+      rendering({
+        'properties': {
+          'a': {r'$ref': '#/definitions/missing'},
+        },
+      }),
+      'mcp_dart cannot evaluate this tool input schema, so every call to a '
+          r'tool registered with it would fail: Local $ref is unresolved: '
+          '#/definitions/missing. A JSON Pointer in that message starts at '
+          r'the root schema, or at a schema that a $ref names, such as a '
+          'definitions entry.',
+    ),
+  ]) {
+    test('gives no advice on patterns or dialects for $name', () {
+      expect(
+        schema.toMcpToolInputSchema,
+        throwsA(
+          isA<ArgumentError>().having(
+            (e) => e.message,
+            'message',
+            allOf(
+              text,
+              isNot(contains('Unicode mode')),
+              isNot(contains('2020-12')),
+              isNot(contains('assertFormats')),
+            ),
+          ),
+        ),
+      );
+    });
+  }
+
+  test('takes the verdict from the type mcp_dart throws, not its words', () {
+    // The words that choose the advice, in what mcp_dart says of arguments.
+    for (final words in [
+      'pattern: invalid regular expression: Invalid escape',
+      'Unsupported JSON Schema dialect: '
+          r'urn:ack:json-schema:2020-12:format-assertion at #/$schema',
+    ]) {
+      final schema = Ack.object({words: Ack.string()});
+      expect(
+        mcpDartFailure(schema, const <String, Object?>{}),
+        contains(words),
+      );
+      expectAdvertised(schema, {words: 'x'});
+    }
   });
 
   test('passes on the error of mcp_dart for a keyword it cannot parse', () {
@@ -953,13 +1042,20 @@ void main() {
 }
 
 /// What the adapter appends to every refusal of `mcp_dart`.
-const advice =
+const pointerNote =
     'A JSON Pointer in that message starts at the root schema, or at a schema '
-    r'that a $ref names, such as a definitions entry. The usual causes are a '
-    'pattern that is not valid in Unicode mode, RegExp(source, unicode: true), '
-    r'and a $schema that is not JSON Schema 2020-12 or Draft 7.';
+    r'that a $ref names, such as a definitions entry.';
 
-/// What it appends when the refusal names Ack's format-assertion dialect.
+/// What follows it when `mcp_dart` reports a regular expression.
+const patternAdvice =
+    'mcp_dart compiles each pattern in Unicode mode, '
+    'RegExp(source, unicode: true).';
+
+/// What follows it when `mcp_dart` reports a dialect.
+const dialectAdvice =
+    'mcp_dart evaluates only JSON Schema 2020-12 and Draft 7.';
+
+/// What follows that when the dialect is Ack's format-assertion dialect.
 const formatAssertionAdvice =
     'Ack.fromJsonSchema(..., assertFormats: true) exports that private '
     'dialect. To keep asserting formats, advertise the schema imported '
@@ -979,7 +1075,8 @@ String? mcpDartFailure(AckSchema<Object, Object> schema, Object? args) {
 }
 
 /// Expects that `mcp_dart` cannot evaluate [schema], in words that contain
-/// [refusal], and that the adapter throws those words at registration.
+/// [refusal], and that the adapter throws those words at registration,
+/// followed by [advice] and nothing else.
 ///
 /// [refusal] must be text that `mcp_dart` uses for a schema alone, never for
 /// arguments, so this does not rest on how the adapter tells the two apart.
@@ -987,6 +1084,7 @@ void expectRefused(
   AckSchema<Object, Object> schema,
   Pattern refusal, {
   Object? args = const <String, Object?>{},
+  List<String> advice = const [],
   String? reason,
 }) {
   // What every call would hit if the schema were advertised.
@@ -998,10 +1096,9 @@ void expectRefused(
       isA<ArgumentError>().having(
         (e) => e.message,
         'message',
-        allOf(
-          startsWith('mcp_dart cannot evaluate this tool input schema'),
-          contains(': $reported. $advice'),
-        ),
+        'mcp_dart cannot evaluate this tool input schema, so every call to a '
+            'tool registered with it would fail: $reported. '
+            '${[pointerNote, ...advice].join(' ')}',
       ),
     ),
     reason: reason,
