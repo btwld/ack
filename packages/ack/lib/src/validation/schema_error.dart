@@ -191,13 +191,6 @@ final class TypeMismatchError extends SchemaError {
   String get actualType => _actualJsonType.typeName;
 
   @override
-  String toErrorString() {
-    return SchemaError._singleLine(
-      'Expected ${_expectedJsonType.typeName}, got ${_actualJsonType.typeName} at path: ${context.path}',
-    );
-  }
-
-  @override
   Map<String, Object?> toMap() {
     return {
       ...super.toMap(),
