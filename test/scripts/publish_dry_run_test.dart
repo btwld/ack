@@ -113,111 +113,55 @@ void main() {
     });
   });
 
-  group('uploadFileSetProblems', () {
-    const tracked = [
-      '.pubignore',
-      'CHANGELOG.md',
-      'analysis_options.yaml',
-      'bin/ack_tool.dart',
-      'lib/ack_tool.dart',
-      'lib/src/tool/marker.dart',
-      'lib/src/zeta.dart',
-      'pubspec.yaml',
-      'test/support/fixtures.dart',
-      'test/tool_test.dart',
-      'tool/release.dart',
-    ];
+  group('uploadFileSetFailure', () {
+    final uploaded = publishedFiles(_dryRunOutput)!;
 
-    test('accepts an upload that holds the tracked library', () {
-      expect(
-        uploadFileSetProblems(
-          published: publishedFiles(_dryRunOutput)!,
-          tracked: tracked,
-        ),
-        isEmpty,
-      );
+    String? failure(Iterable<String> tracked) =>
+        uploadFileSetFailure('ack_tool', _dryRunOutput, tracked: tracked);
+
+    test('passes a tree whose tracked library is all in the upload', () {
+      // `.pubignore` may keep files outside `lib/` and `bin/` out.
+      expect(failure([...uploaded, '.pubignore', 'tool/release.dart']), isNull);
     });
 
     test('names a tracked library file that the upload leaves out', () {
       // What an unanchored `tool/` rule in `.pubignore` does to `lib/src/tool/`.
-      final published = publishedFiles(_dryRunOutput)!
-        ..remove('lib/src/tool/marker.dart');
-
-      expect(uploadFileSetProblems(published: published, tracked: tracked), [
-        'tracked file lib/src/tool/marker.dart is not in the upload',
-      ]);
-    });
-
-    test('names a tracked executable that the upload leaves out', () {
-      final published = publishedFiles(_dryRunOutput)!
-        ..remove('bin/ack_tool.dart');
-
-      expect(uploadFileSetProblems(published: published, tracked: tracked), [
-        'tracked file bin/ack_tool.dart is not in the upload',
-      ]);
-    });
-
-    test('names an uploaded file that git does not track', () {
-      final published = publishedFiles(_dryRunOutput)!
-        ..addAll(['hook/build.dart', 'lib/untracked_extra.dart']);
-
-      expect(uploadFileSetProblems(published: published, tracked: tracked), [
-        'the upload contains hook/build.dart, which git does not track',
-        'the upload contains lib/untracked_extra.dart, which git does not '
-            'track',
-      ]);
-    });
-
-    test('reports both kinds of difference together', () {
       expect(
-        uploadFileSetProblems(
-          published: const ['lib/extra.dart', 'pubspec.yaml'],
-          tracked: const ['lib/ack_tool.dart', 'pubspec.yaml'],
-        ),
-        [
-          'tracked file lib/ack_tool.dart is not in the upload',
-          'the upload contains lib/extra.dart, which git does not track',
-        ],
-      );
-    });
-  });
-
-  group('uploadFileSetFailure', () {
-    final uploaded = publishedFiles(_dryRunOutput)!;
-
-    test('passes a tree whose tracked library is all in the upload', () {
-      expect(
-        uploadFileSetFailure(
-          'ack_tool',
-          _dryRunOutput,
-          tracked: [...uploaded, '.pubignore', 'tool/release.dart'],
-        ),
-        isNull,
-      );
-    });
-
-    test('fails a tree with a tracked library file that the upload lacks', () {
-      expect(
-        uploadFileSetFailure(
-          'ack_tool',
-          _dryRunOutput,
-          tracked: [...uploaded, 'lib/src/tool/generated.dart'],
-        ),
+        failure([...uploaded, 'lib/src/tool/generated.dart']),
         'ack_tool: tracked file lib/src/tool/generated.dart is not in the '
         'upload',
       );
     });
 
-    test('fails an upload with files that the tree does not track', () {
+    test('names a tracked executable that the upload leaves out', () {
       expect(
-        uploadFileSetFailure(
-          'ack_tool',
-          _dryRunOutput,
-          tracked: uploaded.where((path) => !path.startsWith('test/')),
+        failure([...uploaded, 'bin/other_tool.dart']),
+        'ack_tool: tracked file bin/other_tool.dart is not in the upload',
+      );
+    });
+
+    test('names every uploaded file that git does not track', () {
+      expect(
+        failure(
+          uploaded.where(
+            (path) => path != 'lib/src/zeta.dart' && !path.startsWith('test/'),
+          ),
         ),
-        'ack_tool: the upload contains test/support/fixtures.dart, which git '
+        'ack_tool: the upload contains lib/src/zeta.dart, which git does not '
+        'track; the upload contains test/support/fixtures.dart, which git '
         'does not track; the upload contains test/tool_test.dart, which git '
         'does not track',
+      );
+    });
+
+    test('reports both kinds of difference together', () {
+      expect(
+        failure([
+          ...uploaded.where((path) => path != 'pubspec.yaml'),
+          'lib/generated.dart',
+        ]),
+        'ack_tool: tracked file lib/generated.dart is not in the upload; '
+        'the upload contains pubspec.yaml, which git does not track',
       );
     });
 
