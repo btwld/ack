@@ -8,9 +8,10 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 * **Breaking:** Validate the unknown values of an object that allows
   additional properties. A value that is not JSON-safe, contains itself or is
   nested too deeply fails, and a parsed unknown value is an unmodifiable copy.
-* **Breaking:** A generated model that captures unknown properties throws
-  `AckException` for a cyclic, too deeply nested or non-JSON-safe value,
-  where it threw `ArgumentError`.
+* **Breaking:** A generated model that captures unknown properties reports a
+  cyclic or too deeply nested value as an `AckException` from `parse`, where
+  it threw `ArgumentError`. A value that is not JSON-safe now fails too; it
+  was accepted before.
 * **Breaking:** `Ack.string().uri()` and `Ack.uri()` reject a string that
   contains an ASCII control character, such as a trailing newline.
 * **Breaking:** The `ConstraintError` of a missing required property or

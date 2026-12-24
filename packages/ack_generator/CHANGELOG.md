@@ -6,7 +6,10 @@
   unless another rule already selected validated value models. The file now
   generates them, and `fallbackDiagnostics` gives the reason. The value model
   of a definition named `Error` keeps that name, as it does with
-  `model_mode: validated`.
+  `model_mode: validated`. A file with such a name that built before, because
+  another rule selected value models, generates the same code. Its
+  `fallbackDiagnostics` now give the name as the only reason, and a
+  `Property name fallback` line in the header of its generated file is gone.
 * Keep a description inside its generated doc comment. Text from a schema
   document could become code in the generated file: a description from a
   `.schema.json` file or a schema-first `.describe(...)` that contained a

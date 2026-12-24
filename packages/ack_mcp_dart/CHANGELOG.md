@@ -18,10 +18,11 @@
   on the usual causes for every refusal.
 * **Breaking:** Escape control characters and line separators in error text:
   validation paths and messages, the tool name in the error of a call, and
-  the registration error. They are U+0000 to U+001F, U+007F to U+009F, U+2028
-  and U+2029. `\r` and `\n` keep their forms; the others become `\u` plus
-  four hex digits, so a tab prints as `\u0009`. This affects code that
-  matches the text of these errors.
+  the registration error for a schema that `mcp_dart` cannot evaluate. They
+  are U+0000 to U+001F, U+007F to U+009F, U+2028 and U+2029. `\r` and `\n`
+  keep their forms; the others become `\u` plus four hex digits, so a tab
+  prints as `\u0009`. This affects code that matches the text of these
+  errors.
 * Format nested argument errors in one pass while preserving their order,
   escaped line breaks and redaction of exceptions.
 
