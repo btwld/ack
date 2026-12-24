@@ -388,5 +388,30 @@ void main() {
       expect(encoded, isNot(same(input)));
       expectUnmodifiable(encoded, 'default encode');
     });
+
+    test('a branch that keeps the boundary map gets the discriminator '
+        'first', () {
+      // A wire view returns the keys in the order the caller wrote them, so
+      // the union has to move the discriminator to the front.
+      final wire = Ack.discriminated<JsonMap>(
+        discriminatorKey: 'kind',
+        schemas: {
+          'a': Ack.preserveBoundary(Ack.object({'n': Ack.integer()})),
+        },
+      );
+      final input = <String, Object?>{'n': 1, 'kind': 'a'};
+
+      final parsed = wire.parse(input)!;
+      final encoded = wire.safeEncode(input).getOrThrow()!;
+
+      expect(parsed, {'kind': 'a', 'n': 1});
+      expect(parsed.keys.toList(), ['kind', 'n']);
+      expect(parsed, isNot(same(input)));
+      expectUnmodifiable(parsed, 'wire parse');
+      expect(encoded, {'kind': 'a', 'n': 1});
+      expect(encoded.keys.toList(), ['kind', 'n']);
+      expect(encoded, isNot(same(input)));
+      expectUnmodifiable(encoded, 'wire encode');
+    });
   });
 }
