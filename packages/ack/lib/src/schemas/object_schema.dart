@@ -23,11 +23,22 @@ part of 'schema.dart';
 /// A default-wrapped property encodes a missing or null value as its validated
 /// default when it has an encoder. An optional one-way transform field can be
 /// omitted, and a nullable one-way transform field can encode explicit `null`.
+///
+/// ## Unknown properties
+///
+/// A key that is not in [properties] fails unless [additionalProperties] is
+/// true. It then accepts any JSON value or `null`, the same as a property
+/// declared `Ack.any().nullable()`. Parsing returns a detached, recursively
+/// unmodifiable copy of the value. Parse and encode both reject a value that
+/// is not JSON, contains a cycle, or exceeds the collection depth limit.
 @immutable
 final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
     with FluentSchema<JsonMap, JsonMap, ObjectSchema> {
   final Map<String, AnyAckSchema> properties;
   final bool additionalProperties;
+
+  // Validates every unknown property when [additionalProperties] is true.
+  static const _additionalProperty = AnySchema(isNullable: true);
 
   ObjectSchema(
     Map<String, AnyAckSchema>? properties, {
@@ -140,7 +151,13 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
       }
     }
 
-    final failure = _finishProperties(mapValue, context, errors, validatedMap);
+    final failure = _finishProperties(
+      mapValue,
+      context,
+      errors,
+      validatedMap,
+      parse: parse,
+    );
     if (failure != null) return failure;
 
     // Keep the decoder's original map when validation left it unchanged.
@@ -153,7 +170,7 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
     return SchemaResult.ok(mapValue);
   }
 
-  // Report unknown keys after declared fields, preserving input order.
+  // Check unknown keys after declared fields, preserving input order.
   SchemaResult<JsonMap>? _finishProperties(
     JsonMap value,
     SchemaContext context,
@@ -161,13 +178,29 @@ final class ObjectSchema extends AckSchema<JsonMap, JsonMap>
     JsonMap output, {
     JsonMap? runtime,
     bool isEncode = false,
+    bool parse = false,
   }) {
     for (final key in value.keys) {
       if (properties.containsKey(key)) continue;
       if (additionalProperties) {
         final extra = value[key];
-        output[key] = extra;
-        runtime?[key] = extra;
+        final extraCtx = context.createChild(
+          name: key,
+          schema: _additionalProperty,
+          value: extra,
+          pathSegment: key,
+        );
+        // Only parsing copies the value; the other paths validate it in place.
+        final result = parse
+            ? _additionalProperty.parseWithContext(extra, extraCtx)
+            : _additionalProperty.validateRuntimeWithContext(extra, extraCtx);
+        switch (result) {
+          case Ok(value: final checked):
+            output[key] = checked;
+            runtime?[key] = checked;
+          case Fail(:final error):
+            (errors ??= []).add(error);
+        }
         continue;
       }
       final extraCtx = context.createChild(

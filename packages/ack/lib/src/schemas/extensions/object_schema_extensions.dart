@@ -14,6 +14,9 @@ extension ObjectSchemaExtensions on ObjectSchema {
   /// Allows the object schema to have properties that are not
   /// explicitly defined in the `properties` map.
   ///
+  /// Each of them accepts any JSON value or `null`, like a property declared
+  /// `Ack.any().nullable()`.
+  ///
   /// ```dart
   /// final schema = Ack.object({'id': Ack.string()}).passthrough();
   /// ```

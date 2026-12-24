@@ -235,25 +235,27 @@ void main() {
       });
 
       test(
-        'unvalidated additional-property nested structure remains mutable',
+        'additional-property nested structure is detached and unmodifiable',
         () {
           final schema = Ack.object({
             'name': Ack.string(),
           }, additionalProperties: true);
-
-          // The nested map bypasses schema validation
-          final result = schema.parse({
+          final input = {
             'name': 'Leo',
             'meta': {'key': 'value'},
-          })!;
+          };
+
+          // Unknown properties are validated as arbitrary JSON values, so the
+          // result holds a copy of the nested map, like any other parsed value.
+          final result = schema.parse(input)!;
 
           // Top-level is unmodifiable
           expect(() => result['meta'] = {}, throwsUnsupportedError);
 
-          // But the nested map was not validated by a schema,
-          // so its internal structure remains mutable (known non-goal)
           final meta = result['meta'] as Map<String, Object?>;
-          expect(() => meta['key'] = 'modified', returnsNormally);
+          expect(meta, isNot(same(input['meta'])));
+          expect(() => meta['key'] = 'modified', throwsUnsupportedError);
+          expect(input['meta'], {'key': 'value'});
         },
       );
     });
