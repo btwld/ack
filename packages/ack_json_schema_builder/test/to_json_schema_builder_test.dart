@@ -223,6 +223,22 @@ void main() {
         expect(nullBranch.value['type'], 'null');
       });
 
+      test('nullable integer keeps bounds', () {
+        final schema = Ack.integer().min(1).max(7).nullable();
+
+        final result = schema.toJsonSchemaBuilder();
+        final anyOf = (result.value['anyOf'] as List)
+            .map(_schemaFrom)
+            .toList(growable: false);
+
+        final intBranch = anyOf.first;
+        expect(intBranch.value['type'], 'integer');
+        expect(intBranch.value['minimum'], 1);
+        expect(intBranch.value['maximum'], 7);
+
+        expect(anyOf.last.value['type'], 'null');
+      });
+
       test('nullable object keeps nested metadata', () {
         final schema = Ack.object({
           'id': Ack.string().uuid(),
@@ -492,6 +508,11 @@ void main() {
         expect(result.value, {
           'type': 'object',
           'additionalProperties': {'type': 'string', 'minLength': 1},
+        });
+        // `json_schema_builder` reads the value schema as a typed map.
+        expect(_schemaFrom(result.value['additionalProperties']).value, {
+          'type': 'string',
+          'minLength': 1,
         });
       });
     });
