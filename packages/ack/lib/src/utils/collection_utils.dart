@@ -314,7 +314,7 @@ final class _CollectionWalker {
       }
     }
     return stringKeys
-        ? unmodifiableMapCopy<String, Object?>(entries.cast<String, Object?>())
+        ? unmodifiableMapCopy<String, Object?>(entries)
         : unmodifiableMapCopy<Object?, Object?>(entries);
   }
 
@@ -322,39 +322,23 @@ final class _CollectionWalker {
     Map<K, Object?> source,
     Map<Object?, Object?> entries,
   ) => switch (source) {
-    Map<K, int>() => unmodifiableMapCopy<K, int>(entries.cast<K, int>()),
-    Map<K, double>() => unmodifiableMapCopy<K, double>(
-      entries.cast<K, double>(),
-    ),
-    Map<K, num>() => unmodifiableMapCopy<K, num>(entries.cast<K, num>()),
-    Map<K, bool>() => unmodifiableMapCopy<K, bool>(entries.cast<K, bool>()),
-    Map<K, String>() => unmodifiableMapCopy<K, String>(
-      entries.cast<K, String>(),
-    ),
-    Map<K, DateTime>() => unmodifiableMapCopy<K, DateTime>(
-      entries.cast<K, DateTime>(),
-    ),
-    Map<K, Uri>() => unmodifiableMapCopy<K, Uri>(entries.cast<K, Uri>()),
-    Map<K, Duration>() => unmodifiableMapCopy<K, Duration>(
-      entries.cast<K, Duration>(),
-    ),
-    Map<K, int?>() => unmodifiableMapCopy<K, int?>(entries.cast<K, int?>()),
-    Map<K, double?>() => unmodifiableMapCopy<K, double?>(
-      entries.cast<K, double?>(),
-    ),
-    Map<K, num?>() => unmodifiableMapCopy<K, num?>(entries.cast<K, num?>()),
-    Map<K, bool?>() => unmodifiableMapCopy<K, bool?>(entries.cast<K, bool?>()),
-    Map<K, String?>() => unmodifiableMapCopy<K, String?>(
-      entries.cast<K, String?>(),
-    ),
-    Map<K, DateTime?>() => unmodifiableMapCopy<K, DateTime?>(
-      entries.cast<K, DateTime?>(),
-    ),
-    Map<K, Uri?>() => unmodifiableMapCopy<K, Uri?>(entries.cast<K, Uri?>()),
-    Map<K, Duration?>() => unmodifiableMapCopy<K, Duration?>(
-      entries.cast<K, Duration?>(),
-    ),
-    _ => unmodifiableMapCopy<K, Object?>(entries.cast<K, Object?>()),
+    Map<K, int>() => unmodifiableMapCopy<K, int>(entries),
+    Map<K, double>() => unmodifiableMapCopy<K, double>(entries),
+    Map<K, num>() => unmodifiableMapCopy<K, num>(entries),
+    Map<K, bool>() => unmodifiableMapCopy<K, bool>(entries),
+    Map<K, String>() => unmodifiableMapCopy<K, String>(entries),
+    Map<K, DateTime>() => unmodifiableMapCopy<K, DateTime>(entries),
+    Map<K, Uri>() => unmodifiableMapCopy<K, Uri>(entries),
+    Map<K, Duration>() => unmodifiableMapCopy<K, Duration>(entries),
+    Map<K, int?>() => unmodifiableMapCopy<K, int?>(entries),
+    Map<K, double?>() => unmodifiableMapCopy<K, double?>(entries),
+    Map<K, num?>() => unmodifiableMapCopy<K, num?>(entries),
+    Map<K, bool?>() => unmodifiableMapCopy<K, bool?>(entries),
+    Map<K, String?>() => unmodifiableMapCopy<K, String?>(entries),
+    Map<K, DateTime?>() => unmodifiableMapCopy<K, DateTime?>(entries),
+    Map<K, Uri?>() => unmodifiableMapCopy<K, Uri?>(entries),
+    Map<K, Duration?>() => unmodifiableMapCopy<K, Duration?>(entries),
+    _ => unmodifiableMapCopy<K, Object?>(entries),
   };
 }
 
