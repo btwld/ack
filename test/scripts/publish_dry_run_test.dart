@@ -182,6 +182,57 @@ void main() {
     });
   });
 
+  group('uploadFileSetFailure', () {
+    final uploaded = publishedFiles(_dryRunOutput)!;
+
+    test('passes a tree whose tracked library is all in the upload', () {
+      expect(
+        uploadFileSetFailure(
+          'ack_tool',
+          _dryRunOutput,
+          tracked: [...uploaded, '.pubignore', 'tool/release.dart'],
+        ),
+        isNull,
+      );
+    });
+
+    test('fails a tree with a tracked library file that the upload lacks', () {
+      expect(
+        uploadFileSetFailure(
+          'ack_tool',
+          _dryRunOutput,
+          tracked: [...uploaded, 'lib/src/tool/generated.dart'],
+        ),
+        'ack_tool: tracked file lib/src/tool/generated.dart is not in the '
+        'upload',
+      );
+    });
+
+    test('fails an upload with files that the tree does not track', () {
+      expect(
+        uploadFileSetFailure(
+          'ack_tool',
+          _dryRunOutput,
+          tracked: uploaded.where((path) => !path.startsWith('test/')),
+        ),
+        'ack_tool: the upload contains test/support/fixtures.dart, which git '
+        'does not track; the upload contains test/tool_test.dart, which git '
+        'does not track',
+      );
+    });
+
+    test('fails output without an upload tree', () {
+      expect(
+        uploadFileSetFailure(
+          'ack_tool',
+          'Package has 0 warnings.\n',
+          tracked: uploaded,
+        ),
+        'ack_tool: publish validation printed no file list to verify',
+      );
+    });
+  });
+
   test('every .pubignore directory rule is anchored to the package root', () {
     // A rule such as `tool/` also matches `lib/src/tool/`, so `pub` would
     // leave a library file out of the upload. `/tool/` matches only the

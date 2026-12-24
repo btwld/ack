@@ -101,16 +101,31 @@ Future<String?> _dryRun(String package) async {
     );
   }
 
+  return uploadFileSetFailure(
+    package,
+    output,
+    tracked: [
+      for (final path in trackedFiles([directory]))
+        path.substring(directory.length + 1),
+    ],
+  );
+}
+
+/// Returns a failure description when the upload that the dry-run [output]
+/// lists differs from the reviewed tree of [package], or `null` when they
+/// agree. [tracked] holds the package-relative paths of its tracked files.
+String? uploadFileSetFailure(
+  String package,
+  String output, {
+  required Iterable<String> tracked,
+}) {
   final published = publishedFiles(output);
   if (published == null) {
     return '$package: publish validation printed no file list to verify';
   }
   final problems = uploadFileSetProblems(
     published: published,
-    tracked: [
-      for (final path in trackedFiles([directory]))
-        path.substring(directory.length + 1),
-    ],
+    tracked: tracked,
   );
   if (problems.isNotEmpty) return '$package: ${problems.join('; ')}';
 
