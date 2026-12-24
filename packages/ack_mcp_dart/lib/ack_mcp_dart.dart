@@ -140,6 +140,9 @@ String _escapeControlCharacters(String text) => text.replaceAllMapped(
 final _controlCharacters = RegExp(r'[\x00-\x1f\x7f-\x9f\u2028\u2029]');
 
 /// Returns a tool error containing only leaf validation paths and messages.
+///
+/// Control characters in [toolName] are escaped as in
+/// [describeAckValidationError].
 CallToolResult ackValidationErrorToCallToolResult(
   SchemaError error, {
   required String toolName,
@@ -148,7 +151,7 @@ CallToolResult ackValidationErrorToCallToolResult(
   content: [
     TextContent(
       text:
-          "Invalid arguments for tool '$toolName':\n"
+          "Invalid arguments for tool '${_escapeControlCharacters(toolName)}':\n"
           '${describeAckValidationError(error).join('\n')}',
     ),
   ],

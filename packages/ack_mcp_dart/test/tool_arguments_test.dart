@@ -147,6 +147,18 @@ void main() {
     ]);
   });
 
+  test('escapes the name of the tool in the error of a call', () {
+    final error = parseMcpToolArguments(searchSchema(), {}).getError();
+    final result = ackValidationErrorToCallToolResult(
+      error,
+      toolName: 'bo\nok\x1b[31m',
+    );
+    expect((result.content.single as TextContent).text.split('\n'), [
+      r"Invalid arguments for tool 'bo\nok\u001b[31m':",
+      ...describeAckValidationError(error),
+    ]);
+  });
+
   test('never includes cause, stack trace or context value', () {
     final error = SchemaValidationError(
       message: 'Invalid input',

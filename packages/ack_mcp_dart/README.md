@@ -101,7 +101,8 @@ helpers use the generic message `Argument validation failed.`
 
 Map keys in paths and custom messages can still contain sensitive data.
 Check them before you display or log an error. Line breaks and other control
-characters in them are escaped, so each failure stays on one line.
+characters in them and in the tool name are escaped, so each failure stays on
+one line.
 Pass `onInvalidArguments` to `registerAckTool` to customize Ack failures.
 The handler receives the full `SchemaError` and can inspect its `cause` for
 the original exception. Its returned `CallToolResult` is used unchanged.

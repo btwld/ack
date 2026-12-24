@@ -16,10 +16,12 @@
   1,024 subschemas (an object with 1,023 properties) or more than 64 levels
   of nesting. The error carries the message of `mcp_dart` and the same advice
   on the usual causes for every refusal.
-* Escape control characters and line separators in validation paths and
-  messages and in the registration error: U+0000 to U+001F, U+007F to
-  U+009F, U+2028 and U+2029. `\r` and `\n` keep their forms; the others
-  become `\u` plus four hex digits, such as `\u001b`.
+* **Breaking:** Escape control characters and line separators in error text:
+  validation paths and messages, the tool name in the error of a call, and
+  the registration error. They are U+0000 to U+001F, U+007F to U+009F, U+2028
+  and U+2029. `\r` and `\n` keep their forms; the others become `\u` plus
+  four hex digits, so a tab prints as `\u0009`. This affects code that
+  matches the text of these errors.
 * Format nested argument errors in one pass while preserving their order,
   escaped line breaks and redaction of exceptions.
 

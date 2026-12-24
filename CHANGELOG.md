@@ -20,9 +20,11 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 * Keep a schema description inside its generated doc comment, where a lone
   carriage return could turn the text into code. Decode a class-first
   default written as a conditional expression correctly.
+* **Breaking:** Escape control characters and line separators in the error
+  text of `ack_mcp_dart`, so a tab prints as `\u0009`. This affects code that
+  matches the text of these errors.
 * Keep error text on one line. `SchemaError.toErrorString()` escapes line
-  breaks, and MCP validation errors also escape other control characters and
-  line separators. A missing required property in a deeply nested body no
+  breaks. A missing required property in a deeply nested body no
   longer overflows the stack.
 * Handle a map key named `hasOwnProperty` in JavaScript compiled by dart2js,
   where the SDK's constant map made `safeParse` and `safeEncode` throw, or
