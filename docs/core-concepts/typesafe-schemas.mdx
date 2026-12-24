@@ -821,13 +821,44 @@ declaration. Generation fails if you annotate one class with both.
 
 ### `json_serializable`
 
-When a `@JsonSerializable()` class holds an Ack model, specify the converters
-on that field. For an Ack class with an `AccountSchema` facade, use
+When a `@JsonSerializable()` class holds an Ack class from the same package,
+write a `JsonConverter` for it. For an Ack class `Account` with an
+`AccountSchema` facade, use
+
+```dart compile=json-converter
+final class AccountConverter
+    implements JsonConverter<Account, Map<String, dynamic>> {
+  const AccountConverter();
+
+  @override
+  Account fromJson(Map<String, dynamic> json) => AccountSchema.fromJson(json);
+
+  @override
+  Map<String, dynamic> toJson(Account object) => object.toJson();
+}
+```
+
+Put the converter on the container field. It also works on an `Account?`
+field and on a `List<Account>` field.
 
 ```dart compile=json-key-field
-@JsonKey(fromJson: AccountSchema.fromJson, toJson: AccountSchema.encode)
+@AccountConverter()
 final Account account;
 ```
 
-Use `JsonKey` from `package:json_annotation/json_annotation.dart` on the
-container field.
+`JsonConverter` comes from `package:json_annotation/json_annotation.dart`. An
+invalid nested value fails with the Ack error, for example
+`AckException: #/display_name: Constraints not met: Too short. Minimum 2 characters, got 1.`
+
+Two top-level functions work in place of the converter class. Write
+`_accountFromJson` to return `AccountSchema.fromJson(json)` and
+`_accountToJson` to return `account.toJson()`, then put
+`@JsonKey(fromJson: _accountFromJson, toJson: _accountToJson)` on the field.
+
+Inside the package that declares `Account`, `@JsonKey` cannot name the
+generated facade, as in `fromJson: AccountSchema.fromJson`. Ack and
+`json_serializable` write to the same `.g.dart` part, so `json_serializable`
+does not see the facade and the build fails with "Could not generate
+`fromJson` code". For an Ack class from another package,
+`@JsonKey(fromJson: AccountSchema.fromJson, toJson: AccountSchema.encode)`
+works.
