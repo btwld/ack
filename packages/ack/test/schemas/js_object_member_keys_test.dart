@@ -1,14 +1,10 @@
 import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
-/// Pins that the maps Ack keeps and returns work when one of their keys is a
-/// name that every JavaScript object already answers to.
+/// Names that every JavaScript object already answers to.
 ///
-/// Compiled to JavaScript, the SDK's `Map.unmodifiable` stores string keys on
-/// a plain JavaScript object and asks that object `hasOwnProperty(key)`. A key
-/// named `hasOwnProperty` takes the place of that method, so every later
-/// lookup on the map throws. The other names here are safe in the SDK and
-/// guard against the next spelling of the same trap.
+/// Only `hasOwnProperty` breaks the SDK's constant map. The others guard
+/// against the next spelling of the same trap.
 const memberNames = [
   'hasOwnProperty',
   '__proto__',
@@ -100,6 +96,13 @@ void expectTypedDefault<R extends Object, T extends R>(
   );
 }
 
+/// Pins that the maps Ack keeps and returns work when one of their keys is
+/// one of the [memberNames].
+///
+/// Compiled to JavaScript, the SDK's `Map.unmodifiable` stores string keys on
+/// a plain JavaScript object and asks that object `hasOwnProperty(key)`. A key
+/// named `hasOwnProperty` takes the place of that method, so every later
+/// lookup on the map throws.
 void main() {
   for (final name in memberNames) {
     group('a key named $name', () => memberNameTests(name));
