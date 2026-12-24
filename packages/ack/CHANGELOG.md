@@ -24,11 +24,39 @@
   The message, the constraint key and the path are unchanged.
 * `SchemaError.toErrorString()` prints a carriage return or line feed as
   `\r` or `\n`, like `toString()`, so the text stays on one line.
+* Handle a map key named `hasOwnProperty` in JavaScript compiled by dart2js.
+  `safeParse` and `safeEncode` threw `NoSuchMethodError` there for an object
+  schema that declares a property of that name, for a discriminated union
+  with a branch or a discriminator key of that name, and for a default that
+  holds such a key. When an input carried the key, a discriminated union,
+  `Ack.preserveBoundary`, an `Ack.any()` with a refinement and
+  `deepUnmodifiableCopy` threw or returned a map that threw on every lookup.
+  The cause is the constant map that the SDK's `Map.unmodifiable` builds on
+  that platform, which Ack no longer uses. These maps are now an
+  `UnmodifiableMapView` there, as on the VM, which is unaffected.
 * Reduce allocations when parsing and encoding collections, objects and
   codecs. Convert common numeric values without allocating large integers.
 * Look up enum labels faster and build deeply nested error paths in one pass.
+* Settle `minLength`, `maxLength` and `length` from a string's UTF-16 length
+  when it decides the rule, and count code points only when it does not.
+* Return the map of a plain object branch from a discriminated union without
+  rebuilding it, which speeds up parsing and encoding such a union. A
+  refinement on that branch receives the map that parse returns, and on
+  JavaScript that map is an `UnmodifiableMapView`.
+* Decode `Ack.date()` and `Ack.uri()` with the parse that validated the
+  string, where each parsed it twice, and check `Ack.string().uri()` for
+  control characters without a pattern.
 * Track evaluated JSON Schema properties and items only when a rule needs
   them. Avoid repeated walks of nested schemas during export.
+* **Internal:** 43 members of the schema classes are `@internal` where they
+  were `@protected`: the lifecycle members and shared helpers of `AckSchema`
+  (`parseWithContext`, `validateRuntimeWithContext`, `encodeWithContext`,
+  `applyConstraintsAndRefinements`, `encodeAsBoundary`, `failNonNullable`,
+  `failNonNullableEncode`, `handleNullInput`, `acceptsNull`, `schemaType`,
+  `baseFieldsEqual` and `baseFieldsHashCode`) and their 31 overrides. Code
+  outside the package that calls one of them gets the analyzer warning
+  `invalid_use_of_internal_member` in place of
+  `invalid_use_of_protected_member`. No member is renamed or removed.
 
 ## 2.0.0-beta.5
 

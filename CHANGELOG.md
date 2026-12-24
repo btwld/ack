@@ -24,8 +24,13 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   breaks, and MCP validation errors also escape other control characters and
   line separators. A missing required property in a deeply nested body no
   longer overflows the stack.
-* Speed up parsing and encoding nested values, looking up enum labels,
-  rendering validation errors and exporting deeply nested schemas.
+* Handle a map key named `hasOwnProperty` in JavaScript compiled by dart2js,
+  where the SDK's constant map made `safeParse` and `safeEncode` throw, or
+  return a map that threw on every lookup, for a schema, a default or an
+  input that used that name.
+* Speed up parsing and encoding nested values and discriminated unions,
+  checking string length rules, parsing dates and URIs, looking up enum
+  labels, rendering validation errors and exporting deeply nested schemas.
 * Resolve repeated model references faster during code generation.
 * Include the notes in each package's changelog.
 
