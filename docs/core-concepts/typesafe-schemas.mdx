@@ -188,6 +188,12 @@ a helper that hides them, such as an extension method that returns
 `nullable()`. The generated field is then non-nullable and required, and
 parsing a null or an omitted value throws `TypeError`.
 
+In JavaScript compiled by dart2js, a map field of a generated model fails
+when one of its keys is named `hasOwnProperty`. Parsing succeeds. Looking up
+a key in that field then throws `NoSuchMethodError`, and so do the model's
+`hashCode` and `==` when they read the field. This applies to schema-first
+and class-first models. The Dart VM is not affected.
+
 ### Schema-first unions
 
 Each branch must be a named `@Schemable()` object schema in the same library:

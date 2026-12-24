@@ -33,7 +33,10 @@
   `deepUnmodifiableJsonMap` threw or returned a map that threw on every
   lookup. The cause is the constant map that the SDK's `Map.unmodifiable`
   builds on that platform, which Ack no longer uses. These maps are now an
-  `UnmodifiableMapView` there, as on the VM, which is unaffected.
+  `UnmodifiableMapView` there, as on the VM, which is unaffected. A map
+  field of a generated model is still built with `Map.unmodifiable`, in the
+  generated code, and keeps the defect: a lookup in it throws when it holds
+  that key.
 * Reduce allocations when parsing and encoding collections, objects and
   codecs. Convert common numeric values without allocating large integers.
 * Look up enum labels faster and build deeply nested error paths in one pass.
