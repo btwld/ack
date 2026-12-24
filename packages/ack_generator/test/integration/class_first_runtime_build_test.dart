@@ -283,6 +283,30 @@ final class NullDefault with _$NullDefaultAck {
   final String? note;
 }
 
+const narrowLayout = bool.fromEnvironment('ACK_NARROW_LAYOUT');
+const String? presetTitle = null;
+
+enum Tone { calm, loud }
+
+@Schemable()
+final class ConditionalDefaults with _$ConditionalDefaultsAck {
+  const ConditionalDefaults({
+    this.wrap = narrowLayout ? false : true,
+    this.columns = narrowLayout ? 2 : 4,
+    this.caption = narrowLayout ? 'narrow' : 'wide',
+    this.tone = narrowLayout ? Tone.calm : Tone.loud,
+    this.parenWrap = (narrowLayout ? false : true),
+    this.title = presetTitle ?? 'untitled',
+  });
+
+  final bool wrap;
+  final int columns;
+  final String caption;
+  final Tone tone;
+  final bool parenWrap;
+  final String title;
+}
+
 @Schemable(schemas: [alphaItemSchema, betaItemSchema])
 final class ImportedPair with _$ImportedPairAck {
   const ImportedPair({required this.left, required this.right});
@@ -930,6 +954,39 @@ void main() {
     expect(NullDefaultSchema.parse({'label': null}), nullDefault);
     expect(nullDefault.toJson(), {'label': null});
     expect(NullDefaultSchema.parse(nullDefault.toJson()), nullDefault);
+  });
+
+  test('conditional constructor defaults decode absent and present values', () {
+    const defaults = ConditionalDefaults();
+    expect(defaults.wrap, isTrue);
+    expect(defaults.parenWrap, isTrue);
+    expect(defaults.columns, 4);
+    expect(defaults.caption, 'wide');
+    expect(defaults.tone, Tone.loud);
+    expect(defaults.title, 'untitled');
+    expect(ConditionalDefaultsSchema.parse({}), defaults);
+
+    for (final present in [true, false]) {
+      final parsed = ConditionalDefaultsSchema.parse({
+        'wrap': present,
+        'parenWrap': present,
+      });
+      expect(parsed.wrap, present);
+      expect(parsed.parenWrap, present);
+      expect(ConditionalDefaultsSchema.parse(parsed.toJson()), parsed);
+    }
+
+    final parsed = ConditionalDefaultsSchema.parse({
+      'columns': 2,
+      'caption': 'custom',
+      'tone': 'calm',
+      'title': 'named',
+    });
+    expect(parsed.columns, 2);
+    expect(parsed.caption, 'custom');
+    expect(parsed.tone, Tone.calm);
+    expect(parsed.title, 'named');
+    expect(parsed.wrap, isTrue);
   });
 
   test('a null default rejected on the wire stays omitted on round trip', () {
