@@ -104,6 +104,8 @@ void main() {
 
 Iterable<_Snippet> _readSnippets() sync* {
   final files = [
+    // Not example/README.md: its example imports `package:ack_example`.
+    File('README.md'),
     ...Directory('docs')
         .listSync(recursive: true)
         .whereType<File>()
