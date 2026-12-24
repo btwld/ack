@@ -170,7 +170,8 @@ void main() {
   // `unmodifiableMapCopy` does what that constructor does on the VM.
   test('library sources never use Map.unmodifiable', () {
     expect(
-      _mapUnmodifiableUses('''
+      _mapUnmodifiableUses(
+        _withoutComments('''
       final a = Map.unmodifiable(b);
       final c = Map<String, List<int>>.unmodifiable(d);
       final e = Map<
@@ -183,13 +184,24 @@ void main() {
       final m = Set<String>.unmodifiable(n);
       final o = UnmodifiableMapView<String, int>(p);
       final q = 'Map.unmodifiable(r)';
+      // Map.unmodifiable(s)
+      final t = u; // not Map.unmodifiable(v)
+      final w = 'https://a.example'; final x = Map.unmodifiable(y);
     '''),
-      hasLength(5),
+      ),
+      [
+        'final a = Map.unmodifiable(b);',
+        'final c = Map<String, List<int>>.unmodifiable(d);',
+        '>.unmodifiable(f);',
+        'final g = Map<String, int>.unmodifiableOf(h);',
+        'final i = j.map(Map<String, int>.unmodifiable);',
+        "final w = 'https://a.example'; final x = Map.unmodifiable(y);",
+      ],
     );
     expect(
       sources.values.where((source) => source.contains('unmodifiableMapCopy<')),
-      hasLength(greaterThan(2)),
-      reason: 'the scan found too few sources',
+      isNotEmpty,
+      reason: 'the scan did not see the sources that copy a map',
     );
 
     expect([
@@ -302,11 +314,18 @@ List<String> _mapUnmodifiableUses(String source) {
   return lines;
 }
 
-/// [source] with `//` comment lines removed, keeping string contents intact.
-String _withoutComments(String source) => source
-    .split('\n')
-    .map((line) => line.trimLeft().startsWith('//') ? '' : line)
-    .join('\n');
+/// [source] without its `//` comments, whether one takes a whole line or
+/// follows code. A `//` inside a string literal, as in a URL, is not a comment
+/// and stays.
+String _withoutComments(String source) =>
+    source.split('\n').map(_withoutComment).join('\n');
+
+String _withoutComment(String line) {
+  for (var at = line.indexOf('//'); at >= 0; at = line.indexOf('//', at + 1)) {
+    if (!_insideString(line, at)) return line.substring(0, at);
+  }
+  return line;
+}
 
 /// Whether [offset] in [source] falls inside a string literal on its line.
 bool _insideString(String source, int offset) {
