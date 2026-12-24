@@ -730,30 +730,6 @@ final userSchema = support.Ack.object({'name': support.Ack.string()});
     );
   });
 
-  test('rejects non-string map keys in generated runtime types', () async {
-    final messages = <String>{};
-    await _build(
-      {
-        'bad.dart':
-            '''
-$_imports
-part 'bad.g.dart';
-
-@Schemable()
-final valuesSchema = Ack.string().codec<Map<int, String>>(
-  decode: (value) => {1: value},
-  encode: (value) => value.values.single,
-);
-''',
-      },
-      outputs: const {},
-      onLog: (log) {
-        if (log.level.name == 'SEVERE') messages.add(log.message);
-      },
-    );
-    expect(messages.single, contains('Map<String, T>'));
-  });
-
   test(
     'rejects an unsupported cross-library unannotated schema variable',
     () async {

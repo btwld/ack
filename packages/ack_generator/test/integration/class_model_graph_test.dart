@@ -554,34 +554,6 @@ final class Payload with _\$PayloadAck {
     );
   });
 
-  test('rejects private annotated classes', () async {
-    await _expectFailure(
-      '''
-@Schemable()
-final class _User {
-  const _User({required this.name});
-
-  final String name;
-}
-''',
-      ['_User', 'public class'],
-    );
-  });
-
-  test('requires final concrete Schemable classes', () async {
-    await _expectFailure(
-      '''
-@Schemable()
-class User with _\$UserAck {
-  const User({required this.name});
-
-  final String name;
-}
-''',
-      ['User', 'final class', 'value semantics'],
-    );
-  });
-
   test('rejects a redirecting private-factory model', () async {
     await _expectFailure(
       '''
@@ -613,20 +585,6 @@ class Cat extends Pet with _\$CatAck {
 }
 ''',
       ['Cat', 'final class', 'value semantics'],
-    );
-  });
-
-  test('rejects mutable stored fields', () async {
-    await _expectFailure(
-      '''
-@Schemable()
-final class User with _\$UserAck {
-  User({required this.name});
-
-  String name;
-}
-''',
-      ['User.name', 'final', 'value semantics'],
     );
   });
 
@@ -815,21 +773,6 @@ final class Cat extends Pet with _\$CatAck {
 }
 ''',
       ['Cat.type', 'cat', 'literal'],
-    );
-  });
-
-  test('rejects Schemable and JsonSerializable on the same class', () async {
-    await _expectFailure(
-      '''
-@Schemable()
-@JsonSerializable()
-final class User with _\$UserAck {
-  const User({required this.name});
-
-  final String name;
-}
-''',
-      ['User', '@Schemable', '@JsonSerializable'],
     );
   });
 
@@ -1257,20 +1200,6 @@ final class Collision with _\$CollisionAck {
 }
 ''',
       ['Collision.foo_bar', 'foo_bar', 'JSON key'],
-    );
-  });
-
-  test('rejects a missing generated mixin', () async {
-    await _expectFailure(
-      '''
-@Schemable()
-final class User {
-  const User({required this.name});
-
-  final String name;
-}
-''',
-      ['User', r'_$UserAck'],
     );
   });
 

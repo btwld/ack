@@ -53,27 +53,6 @@ final userSchema = Ack.object({'name': Ack.string()});
     await _build('final value = 1;', outputs: const {});
   });
 
-  test('reports the exact required part directive', () async {
-    var sawError = false;
-    await _build(
-      '''
-import 'package:ack/ack.dart';
-import 'package:ack/annotations.dart';
-
-@Schemable()
-final userSchema = Ack.string();
-''',
-      outputs: const {},
-      onLog: (log) {
-        if (log.level.name == 'SEVERE' &&
-            log.message.contains("part 'schema.g.dart';")) {
-          sawError = true;
-        }
-      },
-    );
-    expect(sawError, isTrue);
-  });
-
   test('reports the required part directive for Schemable classes', () async {
     var sawError = false;
     await _build(

@@ -67,7 +67,8 @@ final petSchema = Ack.discriminated(
   discriminatorKey: 'kind', schemas: {'cat': catSchema, 'kitten': catSchema},
 );
 ''',
-    'Each generated branch has one discriminator value. '
+    'petSchema.kitten reuses catSchema from petSchema.cat. '
+        'Each generated branch has one discriminator value. '
         'Use a separate @Schemable declaration for each value.',
   ),
   'a nullable list item': (
@@ -76,7 +77,9 @@ $_head
 @Schemable()
 final tagsSchema = Ack.list(Ack.string().nullable());
 ''',
-    'Ack.list does not support nullable item schemas. '
+    'tagsSchema[] uses nullable collection elements '
+        '(Ack.string().nullable()). '
+        'Ack.list does not support nullable item schemas. '
         'Remove .nullable() from the item schema. Make the list itself '
         'nullable with Ack.list(item).nullable() when needed.',
   ),
@@ -98,7 +101,8 @@ final valuesSchema = Ack.string().codec<Map<int, String>>(
   encode: (value) => value.values.single,
 );
 ''',
-    'received Map<int, String>. Use a string-keyed map or codec the value to '
+    'Generated Ack models support only Map<String, T> runtime types; '
+        'received Map<int, String>. Use a string-keyed map or codec the value to '
         'a supported runtime type before generating the model.',
   ),
   'a schema without the part directive': (
@@ -165,7 +169,8 @@ final class User with _\$UserAck {
   final String name;
 }
 ''',
-    r'both generate the same _$User JSON helpers. '
+    r'User cannot use @Schemable and @JsonSerializable together because '
+        r'both generate the same _$User JSON helpers. '
         'Remove @JsonSerializable; @Schemable owns JSON generation.',
   ),
   'a class with a mutable field': (
