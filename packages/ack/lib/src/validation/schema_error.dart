@@ -53,9 +53,12 @@ sealed class SchemaError {
   /// The location of the failure, such as `#/user/email`.
   String get path => context.path;
 
-  /// Returns the [message] followed by the failing [path].
+  /// Returns the [message] followed by the failing [path], on one line.
+  ///
+  /// Carriage returns and line feeds are printed as `\r` and `\n`, as in
+  /// [toString].
   String toErrorString() {
-    return '$message at path: $path';
+    return _singleLine('$message at path: $path');
   }
 
   /// Serializes the error for logs, including the input [value] and the
@@ -189,7 +192,9 @@ final class TypeMismatchError extends SchemaError {
 
   @override
   String toErrorString() {
-    return 'Expected ${_expectedJsonType.typeName}, got ${_actualJsonType.typeName} at path: ${context.path}';
+    return SchemaError._singleLine(
+      'Expected ${_expectedJsonType.typeName}, got ${_actualJsonType.typeName} at path: ${context.path}',
+    );
   }
 
   @override
