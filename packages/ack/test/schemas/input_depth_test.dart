@@ -12,14 +12,6 @@ List<Object?> _nestedList(int depth) {
   return value;
 }
 
-Map<String, Object?> _nestedMap(int depth) {
-  var value = <String, Object?>{};
-  for (var i = 1; i < depth; i++) {
-    value = {'k': value};
-  }
-  return value;
-}
-
 Matcher _depthError(String path) => isA<SchemaConstraintsError>()
     .having((error) => error.path, 'path', path)
     .having(
@@ -304,8 +296,8 @@ void main() {
     for (final (label, segment, build) in <(String, String, Object Function())>[
       ('5,000 nested lists', '0', () => _nestedList(5000)),
       ('200,000 nested lists', '0', () => _nestedList(200000)),
-      ('5,000 nested maps', 'k', () => _nestedMap(5000)),
-      ('200,000 nested maps', 'k', () => _nestedMap(200000)),
+      ('5,000 nested maps', 'k', () => _nestedMap(5000, 'k')),
+      ('200,000 nested maps', 'k', () => _nestedMap(200000, 'k')),
     ]) {
       test('strict object, $label under an unknown key', () {
         final schema = Ack.object({'name': Ack.string()});
