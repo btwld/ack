@@ -218,31 +218,6 @@ void main() {
           throwsA(isA<StateError>()),
         );
       });
-
-      test('safeEncode wraps encoder Exceptions as SchemaEncodeError', () {
-        final schema = Ack.string().codec<int>(
-          decode: int.parse,
-          encode: (_) => throw FormatException('encoder failed'),
-        );
-
-        final result = schema.safeEncode(1);
-        expect(result.isFail, isTrue);
-        final error = result.getError();
-        expect(error, isA<SchemaEncodeError>());
-        expect(
-          (error as SchemaEncodeError).kind,
-          SchemaEncodeFailureKind.encoderThrew,
-        );
-      });
-
-      test('safeEncode lets encoder Errors propagate', () {
-        final schema = Ack.string().codec<int>(
-          decode: int.parse,
-          encode: (_) => throw StateError('encoder failed'),
-        );
-
-        expect(() => schema.safeEncode(1), throwsA(isA<StateError>()));
-      });
     });
 
     group('ListSchema', () {

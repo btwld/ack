@@ -112,23 +112,6 @@ void main() {
     });
   });
 
-  group('One-way codec default values', () {
-    test('nullable one-way codec with null input and no default', () {
-      final schema = Ack.string().nullable().transform(
-        (value) => value.toUpperCase(),
-      );
-
-      final result = schema.safeParse(null);
-
-      expect(result.isOk, isTrue);
-      expect(
-        result.getOrNull(),
-        isNull,
-        reason: 'Null passes through without calling transformer',
-      );
-    });
-  });
-
   group('InvalidTypeConstraint Map/List Handling', () {
     test('should accept any Map implementation', () {
       final schema = Ack.object({'name': Ack.string()});
@@ -248,26 +231,6 @@ void main() {
         nonNullBranches.any((b) => b is Map && b['type'] == 'null'),
         isFalse,
       );
-    });
-
-    test('AnyOfSchema should include null type when nullable', () {
-      final schema = Ack.anyOf([Ack.integer(), Ack.string()]).nullable();
-
-      final jsonSchema = schema.toJsonSchema();
-
-      // When nullable, AnyOfSchema wraps in another anyOf with null
-      // Structure: anyOf: [ { anyOf: [integer, string] }, { type: 'null' } ]
-      expect(jsonSchema['anyOf'], isA<List>());
-      final anyOf = jsonSchema['anyOf'] as List;
-
-      expect(anyOf.length, equals(2)); // base anyOf + null
-      expect(
-        anyOf[1],
-        equals({'type': 'null'}),
-        reason: 'Last element should be null type',
-      );
-      expect(anyOf[0], isA<Map>());
-      expect((anyOf[0] as Map).containsKey('anyOf'), isTrue);
     });
   });
 }

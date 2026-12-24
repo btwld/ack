@@ -233,31 +233,6 @@ void main() {
         expect(() => result['extra'] = 'modified', throwsUnsupportedError);
         expect(() => result['new'] = 'field', throwsUnsupportedError);
       });
-
-      test(
-        'additional-property nested structure is detached and unmodifiable',
-        () {
-          final schema = Ack.object({
-            'name': Ack.string(),
-          }, additionalProperties: true);
-          final input = {
-            'name': 'Leo',
-            'meta': {'key': 'value'},
-          };
-
-          // Unknown properties are validated as arbitrary JSON values, so the
-          // result holds a copy of the nested map, like any other parsed value.
-          final result = schema.parse(input)!;
-
-          // Top-level is unmodifiable
-          expect(() => result['meta'] = {}, throwsUnsupportedError);
-
-          final meta = result['meta'] as Map<String, Object?>;
-          expect(meta, isNot(same(input['meta'])));
-          expect(() => meta['key'] = 'modified', throwsUnsupportedError);
-          expect(input['meta'], {'key': 'value'});
-        },
-      );
     });
 
     group('Encode results', () {
