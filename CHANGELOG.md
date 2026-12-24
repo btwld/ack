@@ -10,22 +10,24 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   nested too deeply fails, and a parsed unknown value is an unmodifiable copy.
 * **Breaking:** `Ack.string().uri()` and `Ack.uri()` reject a string that
   contains an ASCII control character, such as a trailing newline.
+* **Breaking:** The `ConstraintError` of a missing required property or
+  discriminator has no `context`, so a deeply nested body with a missing key
+  no longer overflows the stack.
+* **Breaking:** `SchemaError.toErrorString()` prints a line break as `\r` or
+  `\n`, so the text stays on one line.
 * **Breaking:** `registerAckTool` and `toMcpToolInputSchema()` throw
   `ArgumentError` for an input schema that `mcp_dart` cannot evaluate, such
   as a pattern that is invalid in Unicode mode or an import made with
   `assertFormats: true`. Before, every call to the tool failed.
+* **Breaking:** Escape control characters and line separators in the error
+  text of `ack_mcp_dart`, so a tab prints as `\u0009`. This affects code that
+  matches the text of these errors.
 * **Breaking:** Never name a generated JSON Schema model after a `dart:core`
   declaration. A validated value model gets the `Model` suffix, such as
   `ErrorModel`. Regenerate and update references to a renamed class.
 * Keep a schema description inside its generated doc comment, where a lone
   carriage return could turn the text into code. Decode a class-first
   default written as a conditional expression correctly.
-* **Breaking:** Escape control characters and line separators in the error
-  text of `ack_mcp_dart`, so a tab prints as `\u0009`. This affects code that
-  matches the text of these errors.
-* Keep error text on one line. `SchemaError.toErrorString()` escapes line
-  breaks. A missing required property in a deeply nested body no
-  longer overflows the stack.
 * Handle a map key named `hasOwnProperty` in JavaScript compiled by dart2js,
   where the SDK's constant map made `safeParse` and `safeEncode` throw, or
   return a map that threw on every lookup, for a schema, a default or an

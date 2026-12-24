@@ -16,14 +16,14 @@
   contains an ASCII control character (U+0000 to U+001F, or U+007F), such as
   a URI that ends with a newline. Nothing else is stricter, and the JSON
   Schema output is unchanged.
-* Report a missing required property or a missing discriminator without
-  reading the input. A deeply nested body with a missing key no longer makes
-  `safeParse` throw `StackOverflowError`. The `ConstraintError` of these
+* **Breaking:** Report a missing required property or a missing discriminator
+  without reading the input. A deeply nested body with a missing key no longer
+  makes `safeParse` throw `StackOverflowError`. The `ConstraintError` of these
   failures has no `context`, so `toMap()` and `AckException.toJson()` no
   longer include `context.inputValue` and `context.stringValue` for them.
   The message, the constraint key and the path are unchanged.
-* `SchemaError.toErrorString()` prints a carriage return or line feed as
-  `\r` or `\n`, like `toString()`, so the text stays on one line.
+* **Breaking:** `SchemaError.toErrorString()` prints a carriage return or line
+  feed as `\r` or `\n`, like `toString()`, so the text stays on one line.
 * Handle a map key named `hasOwnProperty` in JavaScript compiled by dart2js.
   `safeParse` and `safeEncode` threw `NoSuchMethodError` there for an object
   schema that declares a property of that name, for a discriminated union
@@ -52,8 +52,11 @@
   string, where each parsed it twice.
 * Track evaluated JSON Schema properties and items only when a rule needs
   them. Avoid repeated walks of nested schemas during export.
-* **Internal:** 43 members of the schema classes are `@internal` where they
-  were `@protected`: the lifecycle members and shared helpers of `AckSchema`
+
+### Internal
+
+* 43 members of the schema classes are `@internal` where they were
+  `@protected`: the lifecycle members and shared helpers of `AckSchema`
   (`parseWithContext`, `validateRuntimeWithContext`, `encodeWithContext`,
   `applyConstraintsAndRefinements`, `encodeAsBoundary`, `failNonNullable`,
   `failNonNullableEncode`, `handleNullInput`, `acceptsNull`, `schemaType`,
