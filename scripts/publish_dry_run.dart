@@ -139,9 +139,11 @@ String? uploadFileSetFailure(
 /// file line ends with its size, such as `(2 KB)`; a directory line does not.
 /// An empty line and the archive size follow the tree. An empty line alone
 /// does not end it, because `pub` prints a line feed in a file name as it is.
+/// For the same reason the tree starts at the first heading: a later line
+/// that reads like one is part of a name, and the tree is then not read.
 List<String>? publishedFiles(String output) {
   final lines = output.split('\n').map((line) => line.trimRight()).toList();
-  final heading = lines.lastIndexWhere(_uploadTreeHeading.hasMatch);
+  final heading = lines.indexWhere(_uploadTreeHeading.hasMatch);
   final archiveSize = lines.lastIndexWhere(_archiveSizeLine.hasMatch);
   if (heading < 0 || archiveSize < heading + 2) return null;
   if (lines[archiveSize - 1].isNotEmpty) return null;

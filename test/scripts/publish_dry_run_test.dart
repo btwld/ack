@@ -126,6 +126,46 @@ void main() {
     test('output without an upload tree is not mistaken for an empty one', () {
       expect(publishedFiles('Package has 0 warnings.\n'), isNull);
     });
+
+    // pub prints a line feed in a name as it is, so a name can hold a line
+    // that reads like the heading or the end of the tree.
+    test('a name that holds a heading does not start a new tree', () {
+      const output =
+          'Publishing ack_tool 1.0.0 to https://pub.dev:\n'
+          '├── secret.env (<1 KB)\n'
+          '├── a\n'
+          'Publishing x 1 to y:\n'
+          '└── pubspec.yaml (<1 KB)\n'
+          '\n'
+          'Total compressed archive size: 1 KB.\n';
+
+      expect(publishedFiles(output), isNull);
+    });
+
+    test('a name that holds the archive size line does not end the tree', () {
+      const output =
+          'Publishing ack_tool 1.0.0 to https://pub.dev:\n'
+          '├── a\n'
+          '\n'
+          'Total compressed archive size: 1 KB. (<1 KB)\n'
+          '├── pubspec.yaml (<1 KB)\n'
+          '└── secret.env (<1 KB)\n'
+          '\n'
+          'Total compressed archive size: 1 KB.\n';
+
+      expect(publishedFiles(output), isNull);
+    });
+
+    test('a tree without the empty line before the archive size is not '
+        'read', () {
+      const output =
+          'Publishing ack_tool 1.0.0 to https://pub.dev:\n'
+          '├── pubspec.yaml (<1 KB)\n'
+          '└── secret.env (<1 KB)\n'
+          'Total compressed archive size: 1 KB.\n';
+
+      expect(publishedFiles(output), isNull);
+    });
   });
 
   group('uploadFileSetFailure', () {
