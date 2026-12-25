@@ -64,7 +64,7 @@ A `SchemaError` describes one validation failure. Read its members to find what 
 | `cause` | The exception a callback threw, or `null`. |
 | `stackTrace` | The stack trace of that exception, or `null`. |
 | `toString()` | One `path: message` line per failure. Ack never adds input values or callback exception text; a callback failure adds `(callback threw)`. Messages you write and paths built from input keys can still contain input, so review them before you show errors to users. |
-| `toErrorString()` | A single `message at path: path` string. |
+| `toErrorString()` | A single `message at path: path` line. A carriage return or line feed prints as `\r` or `\n`. |
 | `toMap()` | A map for logs. It includes `cause` text and the raw input as `value`. |
 
 `AckException.toJson()` returns the same data as pretty-printed JSON, and keeps the error structure. It represents unsupported diagnostic values as strings. Use `toMap()` and `toJson()` for diagnostic logs, never for end-user text.
