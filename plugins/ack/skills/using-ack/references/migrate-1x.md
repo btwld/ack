@@ -1,6 +1,6 @@
 # Migrating Ack 1.x and earlier 2.0 prereleases
 
-Upgrade only after the user confirms the target in [the version check](../SKILL.md#1-check-the-installed-version-first). “Latest” alone does not confirm a prerelease; leave dependencies and source unchanged while you wait for the answer. See the [migration guide](https://github.com/btwld/ack/blob/v2.0.0-beta.5/docs/getting-started/migration-guide.mdx) for every substitution.
+Upgrade only after the user confirms the target in [the version check](../SKILL.md#1-check-the-installed-version-first). “Latest” alone does not confirm a prerelease; leave dependencies and source unchanged while you wait for the answer. See the [migration guide](https://github.com/btwld/ack/blob/v2.0.0-beta.6/docs/getting-started/migration-guide.mdx) for every substitution.
 
 ## Steps
 
@@ -66,5 +66,7 @@ For the 2.0 beta namespace, use the [validation annotation table](https://docs.p
 - `withDefault` fills only an omitted key. A present `null` fails unless the field is `.nullable().withDefault(v)`.
 - `SchemaError.toString()` prints one `path: message` line per failure (root lines start with `#: `). Ack no longer adds input values or callback exception text, but custom messages can still contain input. Read `value`, `cause` or `toMap()` for those details; tests that match old message text need updating.
 - `Ack.fromJsonSchema` no longer asserts `format` by default; pass `assertFormats: true`.
-- An object with `additionalProperties: true` validates each unknown value like `Ack.any().nullable()`: a value that is not JSON-safe now fails, and the parsed value is an unmodifiable copy.
+- An object with `additionalProperties: true` validates each unknown value like `Ack.any().nullable()`: a value that is not JSON-safe now fails, and the parsed value is an unmodifiable copy. A generated model that captures these values reports the failure from `parse` as an `AckException`, not an `ArgumentError`.
+- The `ConstraintError` of a missing required property or discriminator has no `context`. Read its path, constraint key and message.
+- `SchemaError.toErrorString()` prints a line break as `\r` or `\n`, so do not split its text into lines.
 - `toJsonSchema()` keeps imported 2020-12 documents; call `toJsonSchemaDraft7()` when a consumer needs Draft-7.

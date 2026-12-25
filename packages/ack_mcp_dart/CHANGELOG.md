@@ -1,4 +1,4 @@
-## Unreleased
+## 2.0.0-beta.6
 
 * **Breaking:** `registerAckTool` and `toMcpToolInputSchema()` throw
   `ArgumentError` when `mcp_dart` cannot evaluate the input schema. Before,

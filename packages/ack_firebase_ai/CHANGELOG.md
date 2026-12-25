@@ -1,3 +1,9 @@
+## 2.0.0-beta.6
+
+* Require `ack: ^2.0.0-beta.6`, which validates the unknown values of an object
+  and rejects a URI that contains an ASCII control character. Its changelog
+  lists the breaking changes.
+
 ## 2.0.0-beta.5
 
 * Require `ack: ^2.0.0-beta.5` to pick up the fixes for nested validation,

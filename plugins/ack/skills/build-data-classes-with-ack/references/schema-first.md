@@ -1,6 +1,6 @@
 # Schema-first models and .schema.json codegen
 
-Owning docs: [Type-safe schemas](https://github.com/btwld/ack/blob/v2.0.0-beta.5/docs/core-concepts/typesafe-schemas.mdx) and the [generator README](https://github.com/btwld/ack/blob/v2.0.0-beta.5/packages/ack_generator/README.md).
+Owning docs: [Type-safe schemas](https://github.com/btwld/ack/blob/v2.0.0-beta.6/docs/core-concepts/typesafe-schemas.mdx) and the [generator README](https://github.com/btwld/ack/blob/v2.0.0-beta.6/packages/ack_generator/README.md).
 
 ## @Schemable on a top-level schema
 
@@ -74,6 +74,6 @@ Set `assert_formats: true` whenever a `format` (`date-time`, `email`, ...) must 
 
 3. Run `dart run build_runner build`, then import `<name>.schema.dart`.
 
-`model_mode: auto` emits typed `@Schemable` models for shapes Ack can express as fields. It falls back to **validated value models** for everything else, backed by `Ack.fromJsonSchema`. These cover `pattern` (to keep Unicode regex semantics), composition, recursion, `multipleOf`, unevaluated keywords, and format assertions. A validated model exposes an immutable `.value`, `parse` / `encode` / `toJson`, and no typed fields. Use `model_mode: validated` when exact parity with the source matters.
+`model_mode: auto` emits typed `@Schemable` models for shapes Ack can express as fields. It falls back to **validated value models** for everything else, backed by `Ack.fromJsonSchema`. These cover `pattern` (to keep Unicode regex semantics), composition, recursion, `multipleOf`, unevaluated keywords, format assertions, and definitions named after a `dart:core` declaration, such as `Error`. A validated model exposes an immutable `.value`, `parse` / `encode` / `toJson`, and no typed fields. Use `model_mode: validated` when exact parity with the source matters.
 
 The builder never fetches URLs, and unresolved references fail the build with a JSON pointer.

@@ -59,6 +59,22 @@ jobs:
             exit 1
           }
 
+      # The API reference links to the pub.dev page of the documented version,
+      # which exists only after that version is published. A release pull request
+      # therefore checks the `latest` page in place of that one link. Every other
+      # link is still checked as written.
+      - name: Replace the API link of an unpublished version
+        run: |
+          set -euo pipefail
+          version="$(jq -er '.variables.versions.default' docs.json)"
+          status="$(curl -sS --retry 3 -o /dev/null -w '%{http_code}' \
+            "https://pub.dev/api/packages/ack/versions/$version")"
+          if [ "$status" = 404 ]; then
+            echo "ack $version is not on pub.dev yet; checking the latest API page."
+            sed -i "s|pub.dev/documentation/ack/$version/|pub.dev/documentation/ack/latest/|" \
+              docs/api-reference/index.mdx
+          fi
+
       # Pin the CLI version. An unpinned `npm install -g @docs.page/cli` would
       # execute whatever the registry serves at run time, which is the
       # mutable-dependency problem that the other workflows removed.

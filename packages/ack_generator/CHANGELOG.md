@@ -1,4 +1,4 @@
-## Unreleased
+## 2.0.0-beta.6
 
 * Build a `.schema.json` file in `auto` mode when a definition is named after
   a `dart:core` declaration, such as `Error` or `Exception`, or when an inline
