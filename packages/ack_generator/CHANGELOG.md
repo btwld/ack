@@ -1,5 +1,30 @@
 ## Unreleased
 
+* Build a `.schema.json` file in `auto` mode when a definition is named after
+  a `dart:core` declaration, such as `Error` or `Exception`, or when an inline
+  object gets such a generated name, such as `StateError`. The build failed
+  unless another rule already selected validated value models. The file now
+  generates them, and `fallbackDiagnostics` gives the reason. The value model
+  of a definition named `Error` keeps that name, as it does with
+  `model_mode: validated`. A file with such a name that built before, because
+  another rule selected value models, generates the same code. Its
+  `fallbackDiagnostics` now give the name as the only reason, and a
+  `Property name fallback` line in the header of its generated file is gone.
+* Keep a description inside its generated doc comment. Text from a schema
+  document could become code in the generated file: a description from a
+  `.schema.json` file or a schema-first `.describe(...)` that contained a
+  lone carriage return ended the `///` comment. A description now starts a
+  new `///` line at each carriage return, line feed or pair of the two.
+  Every other control character below U+0020 except the tab, and U+007F, is
+  written as a space. The tab, U+0085, U+2028 and U+2029 do not end a Dart
+  comment and are not replaced.
+* Decode a class-first constructor default written as a conditional
+  expression. A default such as `flag ? false : true` made a `bool` field
+  decode to the wrong value, and a field of another type generated code that
+  did not compile.
+* End a generation error with its remedy. The error for an expression that
+  the generator cannot read a schema from now says where it reads schemas
+  from and how to rewrite the expression.
 * Resolve repeated references to generated models faster by indexing
   declarations once per model graph. Import prefixes and visibility still
   apply to each reference.

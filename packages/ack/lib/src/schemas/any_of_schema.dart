@@ -71,12 +71,12 @@ final class AnyOfSchema extends AckSchema<Object, Object>
   bool get _anyBranchNullable => schemas.any((s) => s.acceptsNull);
 
   @override
-  @protected
+  @internal
   SchemaResult<Object> parseWithContext(Object? value, SchemaContext context) =>
       _tryBranches(value, context, parse: true);
 
   @override
-  @protected
+  @internal
   SchemaResult<Object> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,

@@ -90,7 +90,7 @@ final class LazySchema<Boundary extends Object, Runtime extends Object>
   int get runtimeRefinementCount => _refinements.length;
 
   @override
-  @protected
+  @internal
   SchemaResult<Runtime> parseWithContext(Object? value, SchemaContext context) {
     final nullResult = handleNullInput(value, context);
     if (nullResult != null) return nullResult;
@@ -110,7 +110,7 @@ final class LazySchema<Boundary extends Object, Runtime extends Object>
   }
 
   @override
-  @protected
+  @internal
   SchemaResult<Runtime> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,

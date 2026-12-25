@@ -233,29 +233,6 @@ void main() {
         expect(() => result['extra'] = 'modified', throwsUnsupportedError);
         expect(() => result['new'] = 'field', throwsUnsupportedError);
       });
-
-      test(
-        'unvalidated additional-property nested structure remains mutable',
-        () {
-          final schema = Ack.object({
-            'name': Ack.string(),
-          }, additionalProperties: true);
-
-          // The nested map bypasses schema validation
-          final result = schema.parse({
-            'name': 'Leo',
-            'meta': {'key': 'value'},
-          })!;
-
-          // Top-level is unmodifiable
-          expect(() => result['meta'] = {}, throwsUnsupportedError);
-
-          // But the nested map was not validated by a schema,
-          // so its internal structure remains mutable (known non-goal)
-          final meta = result['meta'] as Map<String, Object?>;
-          expect(() => meta['key'] = 'modified', returnsNormally);
-        },
-      );
     });
 
     group('Encode results', () {

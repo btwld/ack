@@ -98,14 +98,14 @@ final class ListSchema<ItemBoundary extends Object, ItemRuntime extends Object>
   }
 
   @override
-  @protected
+  @internal
   SchemaResult<List<ItemRuntime>> parseWithContext(
     Object? value,
     SchemaContext context,
   ) => _processItems(value, context, parse: true);
 
   @override
-  @protected
+  @internal
   SchemaResult<List<ItemRuntime>> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,

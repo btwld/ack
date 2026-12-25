@@ -38,10 +38,11 @@ void registerSearch(McpServer server) {
 - It advertises `input.toMcpToolInputSchema()` and runs `safeParse` before your callback. The callback receives parsed values with defaults filled and codecs decoded. Pass a [model schema](../SKILL.md#choosing-a-model-schema) as `input` to receive a typed model.
 - What comes back in each case:
   - **Ack failure:** `CallToolResult(isError: true)` with text `Invalid arguments for tool 'search':` followed by one `#/path: message` line per error. The callback is skipped and the session stays usable.
-  - **Errors with a cause** such as a codec throwing `FormatException` use the message `Argument validation failed.` Map keys and custom messages can contain line breaks or reveal sensitive input. Check both before logging them.
+  - **Errors with a cause** such as a codec throwing `FormatException` use the message `Argument validation failed.` Map keys and custom messages can reveal sensitive input, so check both before logging them. Line breaks and other control characters in them are escaped (`\n`, `\u001b`), so each error stays on one line.
   - **Custom error result:** `onInvalidArguments: (SchemaError e) => CallToolResult(...)` replaces the default.
 - `mcp_dart` checks the advertised schema **first**. A structural failure (say `limit: 0` against `minimum: 1`) never reaches Ack or `onInvalidArguments`. Test Ack-only rules (refines, codecs, defaults) through Ack, and structural rules through the client.
 - The root has to render `type: object`. A discriminated, nullable, primitive, or list root throws `ArgumentError` at registration. Unions, nullables, and codecs work as **fields**.
+- Registration also throws `ArgumentError` when `mcp_dart` cannot evaluate the schema, because every call to the tool would fail. The usual causes are a `matches()` pattern that is not valid in Unicode mode (write `^\d{3}-\d{4}$`, not `^\d{3}\-\d{4}$`) and an import made with `assertFormats: true` (see the [dialect note](#dialect-note)). `mcp_dart` also refuses more than 1,024 subschemas and more than 64 levels of nesting.
 - `registerAckTool` has no output-schema parameter.
 
 ## Tool with an output schema: `registerTool` and the helpers
@@ -111,4 +112,4 @@ Assert:
 
 ## Dialect note
 
-Native Ack schemas emit Draft-7 keywords without `$schema`, and `mcp_dart` assumes 2020-12 when it is absent. The adapter tests cover the shared keyword subset. Imported schemas can retain their original dialect, so check the host's support before using one. If a particular MCP host rejects a shape, transform a **copy** of the exported map for that host and keep validating with the Ack schema.
+Native Ack schemas emit Draft-7 keywords without `$schema`, and `mcp_dart` assumes 2020-12 when it is absent. The adapter tests cover the shared keyword subset. An imported schema exports a `$schema`: the one it declared, or 2020-12 when it declared none. `mcp_dart` evaluates JSON Schema 2020-12 and Draft 7, and registration throws `ArgumentError` for any other, including the private dialect that `Ack.fromJsonSchema(..., assertFormats: true)` exports. To keep asserting formats, advertise the schema imported without `assertFormats` with `registerTool`, and parse the arguments in the callback with the `assertFormats` import: `parseMcpToolArguments`, or `safeParse` when the import is the root. If a particular MCP host rejects a shape, transform a **copy** of the exported map for that host and keep validating with the Ack schema.

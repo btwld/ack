@@ -393,21 +393,6 @@ void main() {
         expect(jsonSchema, isNot(contains('formatMaximum')));
       });
 
-      test('records unrendered date range constraints as model warnings', () {
-        final schema = Ack.date()
-            .min(DateTime(2025, 1, 1))
-            .max(DateTime(2025, 12, 31));
-        final model = schema.toSchemaModel();
-
-        expect(model.toJsonSchema(), isNot(contains('formatMinimum')));
-        expect(model.toJsonSchema(), isNot(contains('formatMaximum')));
-        expect(model.warnings, hasLength(2));
-        expect(
-          model.warnings.map((warning) => warning.code),
-          everyElement('datetime_constraint_not_draft7'),
-        );
-      });
-
       test('default-wrapped date constraint emits warning once, not twice', () {
         final schema = Ack.date()
             .min(DateTime(2026, 1, 1))

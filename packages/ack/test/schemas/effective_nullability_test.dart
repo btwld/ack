@@ -316,13 +316,6 @@ void main() {
         ),
       );
     });
-
-    test('Ack.list still rejects a directly nullable item schema', () {
-      expect(
-        () => Ack.list(Ack.string().nullable()),
-        throwsA(isA<ArgumentError>()),
-      );
-    });
   });
 
   group('effective nullability — other composition', () {

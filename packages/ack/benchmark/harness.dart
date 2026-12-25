@@ -20,6 +20,8 @@ void check(String name, bool ok) {
 
 /// Warms up for 300 ms, then reports the best and median of 15 samples of
 /// at least 50 ms each.
+///
+/// A time below 1 µs is printed in nanoseconds with three significant digits.
 void report(String name, Object? Function() body) {
   Object? sink;
   final warmup = Stopwatch()..start();
@@ -54,6 +56,11 @@ void report(String name, Object? Function() body) {
 
 final _never = Object();
 
-String _format(double us) => us >= 1000
-    ? '${(us / 1000).toStringAsFixed(2)} ms'
-    : '${us.toStringAsFixed(2)} µs';
+String _format(double us) {
+  if (us >= 1000) return '${(us / 1000).toStringAsFixed(2)} ms';
+  final ns = us * 1000;
+  // From 999.5 ns on, three significant digits would round up to 1000.
+  if (ns >= 999.5) return '${us.toStringAsFixed(2)} µs';
+
+  return '${ns.toStringAsPrecision(3)} ns';
+}

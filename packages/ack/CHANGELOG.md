@@ -1,10 +1,69 @@
 ## Unreleased
 
+* **Breaking:** An object that allows additional properties validates each
+  unknown value like a property declared `Ack.any().nullable()`. Parse and
+  encode now fail for a value that is not JSON-safe, that contains itself, or
+  that exceeds the collection depth limit, and report the failure under the
+  property's path. Parsing returns a detached, unmodifiable copy of each
+  unknown value, so changing a nested unknown value of a parse result throws
+  `UnsupportedError`.
+* **Breaking:** A generated model that captures unknown properties reports a
+  cyclic or too deeply nested value as a validation failure, an
+  `AckException` from `parse`, where it threw `ArgumentError` before. A
+  value that is not JSON-safe fails the same way, and `toJson()` throws
+  `AckException` for one given to the constructor.
+* **Breaking:** `Ack.string().uri()` and `Ack.uri()` reject a string that
+  contains an ASCII control character (U+0000 to U+001F, or U+007F), such as
+  a URI that ends with a newline. Nothing else is stricter, and the JSON
+  Schema output is unchanged.
+* **Breaking:** Report a missing required property or a missing discriminator
+  without reading the input. A deeply nested body with a missing key no longer
+  makes `safeParse` throw `StackOverflowError`. The `ConstraintError` of these
+  failures has no `context`, so `toMap()` and `AckException.toJson()` no
+  longer include `context.inputValue` and `context.stringValue` for them.
+  The message, the constraint key and the path are unchanged.
+* **Breaking:** `SchemaError.toErrorString()` prints a carriage return or line
+  feed as `\r` or `\n`, like `toString()`, so the text stays on one line.
+* Handle a map key named `hasOwnProperty` in JavaScript compiled by dart2js.
+  `safeParse` and `safeEncode` threw `NoSuchMethodError` there for an object
+  schema that declares a property of that name, for a discriminated union
+  with a branch or a discriminator key of that name, and for a default that
+  holds such a key. When an input carried the key, a discriminated union,
+  `Ack.preserveBoundary`, `Ack.any()`, `deepUnmodifiableCopy` and
+  `deepUnmodifiableJsonMap` threw or returned a map that threw on every
+  lookup. The cause is the constant map that the SDK's `Map.unmodifiable`
+  builds on that platform, which Ack no longer uses. These maps are now an
+  `UnmodifiableMapView` there, as on the VM, which is unaffected. A map
+  field of a generated model is still built with `Map.unmodifiable`, in the
+  generated code, and keeps the defect: a lookup in it throws when it holds
+  that key.
 * Reduce allocations when parsing and encoding collections, objects and
   codecs. Convert common numeric values without allocating large integers.
 * Look up enum labels faster and build deeply nested error paths in one pass.
+* Settle `minLength`, `maxLength` and `length` from a string's UTF-16 length
+  when it decides the rule. A rule counts code points at most once, when the
+  length does not decide it or when the string fails and the message reports
+  the count.
+* Return the map of a plain object branch from a discriminated union without
+  rebuilding it, which speeds up parsing and encoding such a union. A
+  refinement on that branch receives the map that parse returns, and on
+  JavaScript that map is an `UnmodifiableMapView`.
+* Decode `Ack.date()` and `Ack.uri()` with the parse that validated the
+  string, where each parsed it twice.
 * Track evaluated JSON Schema properties and items only when a rule needs
   them. Avoid repeated walks of nested schemas during export.
+
+### Internal
+
+* 43 members of the schema classes are `@internal` where they were
+  `@protected`: the lifecycle members and shared helpers of `AckSchema`
+  (`parseWithContext`, `validateRuntimeWithContext`, `encodeWithContext`,
+  `applyConstraintsAndRefinements`, `encodeAsBoundary`, `failNonNullable`,
+  `failNonNullableEncode`, `handleNullInput`, `acceptsNull`, `schemaType`,
+  `baseFieldsEqual` and `baseFieldsHashCode`) and the 31 overrides that
+  carried the annotation. Where a call from outside the package got the
+  analyzer warning `invalid_use_of_protected_member`, it now gets
+  `invalid_use_of_internal_member`. No member is renamed or removed.
 
 ## 2.0.0-beta.5
 

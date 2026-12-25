@@ -1,3 +1,6 @@
+import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+
 import '../json/helper_names.dart';
 import '../models/schema_model_graph.dart';
 import '../utils/string_literal.dart';
@@ -365,13 +368,32 @@ ${node.className} $function(Map<String, Object?> $value) {
       final cast = baseType is AckScalarTypeRef && baseType.dartType == 'Object'
           ? raw
           : '$raw as ${_type(baseType)}?';
-      return defaultExpr == null ? cast : '$cast ?? $defaultExpr';
+      return defaultExpr == null
+          ? cast
+          : '$cast ?? ${_ifNullOperand(defaultExpr)}';
     }
     final nullBranch = defaultExpr ?? 'null';
     return 'switch ($raw) {'
         ' null => $nullBranch,'
         ' final $fieldValue => ${_fromRuntime(baseType, fieldValue)},'
         ' }';
+  }
+
+  /// A constructor default as the right operand of `??`.
+  ///
+  /// A conditional binds looser than `??`, so `value ?? c ? a : b` would use
+  /// the decoded value as the condition. It is the only constant expression
+  /// that does, and every other default is written as the source has it.
+  String _ifNullOperand(String defaultExpression) {
+    final declaration = parseString(
+      content: 'const _ = $defaultExpression;',
+      throwIfDiagnostics: false,
+    ).unit.declarations.firstOrNull;
+    final isConditional =
+        declaration is TopLevelVariableDeclaration &&
+        declaration.variables.variables.first.initializer
+            is ConditionalExpression;
+    return isConditional ? '($defaultExpression)' : defaultExpression;
   }
 
   String _toRuntimeFunction(AckObjectModelNode node) {

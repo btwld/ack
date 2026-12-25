@@ -12,6 +12,7 @@ import 'analyzer/schema_model_graph_builder.dart';
 import 'builders/class_model_emitter.dart';
 import 'builders/model_emitter.dart';
 import 'models/schema_model_graph.dart';
+import 'utils/generation_error.dart';
 
 /// Generates Ack models for `@Schemable` top-level schemas and classes.
 final class AckModelGenerator extends Generator {
@@ -260,7 +261,7 @@ final class AckModelGenerator extends Generator {
     if (parts.contains(expectedPart)) {
       return;
     }
-    throw InvalidGenerationSource(
+    throw generationError(
       "Ack model generation requires `part '$expectedPart';` in this library.",
       element: annotatedElement,
       todo: "Add `part '$expectedPart';` next to the library's directives.",
@@ -330,10 +331,6 @@ final class AckModelGenerator extends Generator {
     }
     if (prefixed != null) return prefixed;
     if (hasUnprefixed) return null;
-    throw InvalidGenerationSource(
-      message,
-      element: annotatedElement,
-      todo: todo,
-    );
+    throw generationError(message, element: annotatedElement, todo: todo);
   }
 }

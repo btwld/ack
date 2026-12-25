@@ -154,6 +154,10 @@ put `Ack.map(...)` in an object field, such as
 `Ack.object({'scores': Ack.map(Ack.integer())})`. To validate a map at
 the root, use `Ack.map(...)` directly without generation.
 
+The `fromJson` of a list-rooted model takes a typed list, such as
+`List<String>`. The result of `jsonDecode` is a `List<dynamic>`, so pass it to
+`parse` or `safeParse`, which accept raw JSON.
+
 | Field schema | Generated Dart type |
 | --- | --- |
 | `Ack.any()` | `Object` for a JSON-safe value |
@@ -177,6 +181,18 @@ One-way transforms cannot back a generated model because there is no encoder.
 Generation also rejects nullable roots, `Ack.any()`, `Ack.map()`, and
 `Ack.anyOf()` roots, bare `Ack.instance<T>()`, anonymous inline object fields,
 unresolved dynamic schema factories, and cross-library union branches.
+
+The generator reads `.nullable()` and `.optional()` from the method names in
+the schema expression, also through a top-level variable. It does not follow
+a helper that hides them, such as an extension method that returns
+`nullable()`. The generated field is then non-nullable and required, and
+parsing a null or an omitted value throws `TypeError`.
+
+In JavaScript compiled by dart2js, a map field of a generated model fails
+when one of its keys is named `hasOwnProperty`. Parsing succeeds. Looking up
+a key in that field then throws `NoSuchMethodError`, and so do the model's
+`hashCode` and `==` when they read the field. This applies to schema-first
+and class-first models. The Dart VM is not affected.
 
 ### Schema-first unions
 
@@ -404,8 +420,7 @@ values in `Map<String, Tag>`, choose a `Tag` schema that rejects null.
 Use `Map<String, Tag?>` when the map should keep a null value.
 
 To allow an omitted key and reject a present null, leave out the constructor
-default. In beta.4, writing `= null` explicitly can cause encoding to fail
-after a successful parse of `{}`.
+default.
 
 ```dart compile=optional-example
 @Schemable()
@@ -701,8 +716,10 @@ schema-first model with an `Ack.anyOf(...)` field of native JSON branches.
 
 Raw object validation and class projection are separate decisions.
 `Ack.object(..., additionalProperties: true)` accepts unknown keys and preserves
-them in the returned `JsonMap`. A later class-first projection then decides
-whether the Dart class rejects, discards, or captures those keys.
+them in the returned `JsonMap`. It validates each unknown value as
+[a JSON value](./schemas.mdx#additional-properties). A later class-first
+projection then decides whether the Dart class rejects, discards, or captures
+those keys.
 
 `@Schemable` uses `AckUnknownPropertyPolicy` through `unknownProperties`:
 
@@ -713,11 +730,16 @@ whether the Dart class rejects, discards, or captures those keys.
   `additionalProperties` and may be `args`.
 
 Capture requires a declared `Map<String, Object?>` field initialized by the
-constructor. Encoding writes extras first, so a declared field or
-discriminator cannot be replaced by an extra value. Models that must round-trip
+constructor. On encode, a declared field or discriminator wins over an extra
+value with the same key. Models that must round-trip
 unknown keys must use `capture`, not `discard`. Hand-written constructors can
 call `deepUnmodifiableJsonMap` to detach and recursively freeze direct map
 inputs without validating them.
+
+Ack validates a captured value before it builds the model. For a value that
+is not JSON-safe or is nested too deeply, `parse` throws `AckException` and
+`safeParse` returns the failure. `toJson()` throws `AckException` when the
+constructor received a value that is not JSON-safe.
 
 ### Reusing generated schemas
 
@@ -821,13 +843,47 @@ declaration. Generation fails if you annotate one class with both.
 
 ### `json_serializable`
 
-When a `@JsonSerializable()` class holds an Ack model, specify the converters
-on that field. For an Ack class with an `AccountSchema` facade, use
+When a `@JsonSerializable()` class holds an Ack class from the same package,
+write a `JsonConverter` for it. For an Ack class `Account` with an
+`AccountSchema` facade, use
+
+```dart compile=json-converter
+final class AccountConverter
+    implements JsonConverter<Account, Map<String, dynamic>> {
+  const AccountConverter();
+
+  @override
+  Account fromJson(Map<String, dynamic> json) => AccountSchema.fromJson(json);
+
+  @override
+  Map<String, dynamic> toJson(Account object) => object.toJson();
+}
+```
+
+Put the converter on the container field. It also works on an `Account?`
+field and on a `List<Account>` field.
 
 ```dart compile=json-key-field
-@JsonKey(fromJson: AccountSchema.fromJson, toJson: AccountSchema.encode)
+@AccountConverter()
 final Account account;
 ```
 
-Use `JsonKey` from `package:json_annotation/json_annotation.dart` on the
-container field.
+`JsonConverter` comes from `package:json_annotation/json_annotation.dart`. An
+invalid nested value fails with an `AckException`. Its text is the Ack error,
+for example
+`#/display_name: Constraints not met: Too short. Minimum 2 characters, got 1.`
+
+Two top-level functions work in place of the converter class. Write
+`_accountFromJson` to return `AccountSchema.fromJson(json)` and
+`_accountToJson` to return `account.toJson()`, then put
+`@JsonKey(fromJson: _accountFromJson, toJson: _accountToJson)` on the field.
+
+Inside the package that declares `Account`, `@JsonKey` cannot name the
+generated facade, as in `fromJson: AccountSchema.fromJson`. The facade is
+generated in the same build, so `json_serializable` does not see it and the
+build fails with "Could not generate `fromJson` code". This holds in the
+library that declares `Account` and in every other library of the package.
+The facade of an Ack class from another package is already generated when
+your build runs, so for that class
+`@JsonKey(fromJson: AccountSchema.fromJson, toJson: AccountSchema.encode)`
+works.

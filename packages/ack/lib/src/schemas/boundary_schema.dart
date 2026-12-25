@@ -79,14 +79,14 @@ final class BoundarySchema extends AckSchema<JsonMap, JsonMap>
   }
 
   @override
-  @protected
+  @internal
   SchemaResult<JsonMap> parseWithContext(
     Object? value,
     SchemaContext context,
   ) => _validateBoundary(value, context);
 
   @override
-  @protected
+  @internal
   SchemaResult<JsonMap> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,

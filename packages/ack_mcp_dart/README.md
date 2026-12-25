@@ -99,8 +99,10 @@ The helpers do not append input values, error causes, or stack traces.
 For errors with a cause, such as a codec throwing `FormatException`, the
 helpers use the generic message `Argument validation failed.`
 
-Map keys in paths and custom messages can still contain sensitive data
-or line breaks. Check them before you display or log an error.
+Map keys in paths and custom messages can still contain sensitive data.
+Check them before you display or log an error. Line breaks and other control
+characters in them and in the tool name are escaped, so each failure stays on
+one line.
 Pass `onInvalidArguments` to `registerAckTool` to customize Ack failures.
 The handler receives the full `SchemaError` and can inspect its `cause` for
 the original exception. Its returned `CallToolResult` is used unchanged.
@@ -128,8 +130,35 @@ Structural failures produce an error tool result on MCP 2025-11-25 and
 
 Native Ack schemas render Draft-7 keywords without a `$schema` declaration.
 `mcp_dart` uses 2020-12 when that declaration is absent. The tested Ack keyword
-subset works in both dialects. Imported schemas can carry their own dialects,
-which must be supported by `mcp_dart`.
+subset works in both dialects.
+
+`mcp_dart` compiles a tool's input schema on every call, before it looks at the
+arguments. A schema that it cannot evaluate would fail every call, so
+`registerAckTool` and `toMcpToolInputSchema()` ask `mcp_dart` to compile the
+schema first. When it refuses, they throw an `ArgumentError` that carries its
+message, followed by the same advice on the usual causes for every refusal. The
+two most common:
+
+- A `pattern` that is not valid in Unicode mode. `mcp_dart` compiles each
+  `pattern` and each `patternProperties` key with
+  `RegExp(source, unicode: true)`, while `matches()` uses Dart's default mode.
+  For example, write `^\d{3}-\d{4}$`, not `^\d{3}\-\d{4}$`.
+- A `$schema` other than JSON Schema 2020-12 or Draft 7. Imported schemas keep
+  their own `$schema`, at the root or nested inside a native object.
+
+`mcp_dart` 2.4 also refuses a schema with more than 1,024 subschemas or more
+than 64 levels of nesting. It reads a lazy schema through its `$ref`, so a JSON
+Pointer in its message can start at that `definitions` entry instead of the
+root.
+
+`Ack.fromJsonSchema(..., assertFormats: true)` exports the private dialect
+`urn:ack:json-schema:2020-12:format-assertion`, which `mcp_dart` does not
+evaluate. To keep asserting formats, advertise the schema imported without
+`assertFormats` with `registerTool`, and parse the arguments in its callback
+with the `assertFormats` import, as in
+[Bare conversion and parsing](#bare-conversion-and-parsing). Use
+`parseMcpToolArguments`, or `safeParse` when the import is the root.
+
 Recursive `definitions` and local `$ref` are retained, and annotated references
 are wrapped by Ack in `allOf`. Schema maps round-trip exactly; JSON object key
 order may change when `mcp_dart` serializes them.

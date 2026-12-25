@@ -7,6 +7,7 @@ import 'package:source_gen/source_gen.dart';
 
 import '../json/helper_names.dart';
 import '../models/schema_model_graph.dart';
+import '../utils/generation_error.dart';
 import 'model_graph_builder_base.dart';
 import 'schema_first_names.dart';
 
@@ -200,7 +201,7 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
       context: declaration.element,
     );
     if (metadata.nullable) {
-      throw InvalidGenerationSource(
+      throw generationError(
         '$path is a nullable root. Generated Ack models are non-nullable.',
         element: declaration.element,
         todo: 'Remove .nullable() from the annotated root schema.',
@@ -393,7 +394,7 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
       );
       _rejectTransform(fieldChain, fieldPath, declaration.element);
       if (fieldChain.base?.methodName.name == 'object') {
-        throw InvalidGenerationSource(
+        throw generationError(
           '$fieldPath uses an anonymous inline Ack.object(...).',
           element: declaration.element,
           todo: 'Extract it to a named @Schemable schema declaration.',
@@ -522,7 +523,7 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
         }
       }
       if (branch.unionId == declaration.id) {
-        throw InvalidGenerationSource(
+        throw generationError(
           '$path.$value reuses ${target.id.declarationName} from '
           '$path.${branch.discriminatorValue}. Each generated branch has '
           'one discriminator value.',
@@ -588,7 +589,7 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
           path: path,
           context: context,
         )).nullable) {
-      throw InvalidGenerationSource(
+      throw generationError(
         '$path uses nullable collection elements (${expression.toSource()}). '
         'Ack.list does not support '
         'nullable item schemas.',
@@ -1563,11 +1564,23 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
   }
 
   Never _rejectUnsupportedRoot(String? name, String path, Element element) {
+    if (name == null) {
+      throw generationError(
+        '$path uses an unresolvable dynamic schema factory. The generator '
+        'reads a schema from an Ack.* call chain, from a top-level variable '
+        'or getter that holds one, or from a static `schema` member, and not '
+        'from another expression such as a function call, a conditional, a '
+        'cascade or a cast.',
+        element: element,
+        todo:
+            'Write the Ack.* call chain in its place, or move it to a '
+            'top-level variable or getter and refer to that.',
+      );
+    }
     final label = switch (name) {
       'any' => 'Ack.any()',
       'anyOf' => 'Ack.anyOf()',
       'instance' => 'bare Ack.instance<T>()',
-      null => 'an unresolvable dynamic schema factory',
       _ => 'Ack.$name()',
     };
     throw InvalidGenerationSource(
@@ -1576,13 +1589,12 @@ final class SchemaModelGraphBuilder extends ModelGraphBuilderBase {
     );
   }
 
-  Never _rejectMapRoot(String path, Element element) =>
-      throw InvalidGenerationSource(
-        '$path uses an Ack.map() root. Generated models need an object or '
-        'value root.',
-        element: element,
-        todo: 'Use Ack.map(...) as a field of an Ack.object(...) model.',
-      );
+  Never _rejectMapRoot(String path, Element element) => throw generationError(
+    '$path uses an Ack.map() root. Generated models need an object or '
+    'value root.',
+    element: element,
+    todo: 'Use Ack.map(...) as a field of an Ack.object(...) model.',
+  );
 
   Future<void> _rejectObjectShapeChanges(
     Expression expression, {

@@ -15,7 +15,10 @@ String _emit(
     ..writeln('// ignore_for_file: type=lint')
     ..writeln('// coverage:ignore-file')
     ..writeln('//')
-    ..writeln('// Generated from $source by ack_generator:ack_json_schema.');
+    ..writeln(
+      '// Generated from ${_commentText(source)} by '
+      'ack_generator:ack_json_schema.',
+    );
   if (translator.widened.isNotEmpty) {
     buffer.writeln('// unknown_properties: preserve widened these objects:');
     for (final pointer in translator.widened) {
@@ -66,7 +69,7 @@ String _emitFallback(
               .map((word) => '${word[0].toUpperCase()}${word.substring(1)}')
               .join();
     if (RegExp(r'^[0-9]').hasMatch(base)) base = 'Definition$base';
-    if (_reservedModelNames.contains(base)) base = '${base}Model';
+    if (renamedCoreNames.contains(base)) base = '${base}Model';
     var name = base;
     var suffix = 2;
     while (!names.add(name)) {

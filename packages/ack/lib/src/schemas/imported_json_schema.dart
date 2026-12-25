@@ -335,14 +335,14 @@ final class ImportedJsonSchema extends AckSchema<Object, Object>
       !_root.applicatorVocabulary || !_root.validationVocabulary;
 
   @override
-  @protected
+  @internal
   SchemaResult<Object> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,
   ) => _processInstance(value, context, copy: false);
 
   @override
-  @protected
+  @internal
   SchemaResult<Object> parseWithContext(Object? value, SchemaContext context) =>
       _processInstance(value, context, copy: true);
 

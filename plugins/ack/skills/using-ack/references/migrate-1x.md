@@ -7,7 +7,7 @@ Upgrade only after the user confirms the target in [the version check](../SKILL.
 1. Set `ack` and its companion packages to the agreed 2.x constraint. Remove `ack_annotations`. Remove `json_serializable` / `json_annotation` unless non-Ack classes still use them. Check the target release's SDK requirements and tell the user if an SDK upgrade is needed.
 2. Replace the imports `package:ack_annotations/...` and `package:ack/format_annotations.dart` with `import 'package:ack/ack.dart';`.
 3. Replace every Ack part in a library (`part 'x.ack.dart';`, `part 'x.ack.g.dart';`, `part 'role.ack.dart';`, however many) with the single `part 'x.g.dart';` named after the library file. In `build.yaml`, change `ack_generator|ack_models` / `ack_model_json` to `ack_generator:ack_generator`.
-4. Add `with _$<Class>Ack` to every class you annotate with `@Schemable` (`class User with _$UserAck`); the generated `toJson`, `copyWith`, and `==` come from that mixin.
+4. Add `with _$<Class>Ack` to every class you annotate with `@Schemable` (`final class User with _$UserAck`); the generated `toJson`, `copyWith`, and `==` come from that mixin.
 5. Rename symbols with the tables below, then run `dart run build_runner build` and `dart analyze`.
 
 Done when `dart pub deps` shows the agreed 2.x release, the build writes one `.g.dart` per model library, `dart analyze` shows no Ack deprecations, and the existing tests pass.
@@ -55,7 +55,7 @@ For the 2.0 beta namespace, use the [validation annotation table](https://docs.p
 | `convertAckSchemaModelToBuilder(m)` | `schema.toJsonSchemaBuilder()` with `import 'package:ack_json_schema_builder/ack_json_schema_builder.dart';` |
 | `.trim()` as a one-way transform | `Ack.string().trim()` is now a two-way normalizer |
 | `ListSchema.minLength` / `maxLength` / `exactLength` / `nonEmpty` | `minItems` / `maxItems` / `length` / `notEmpty` |
-| `StringSchema.url()` | `uri()` (same validation and export) |
+| `StringSchema.url()` | `uri()` (same export; same validation, except that ASCII control characters are rejected) |
 | `StringSchema.contains(regex)` | `matches(regex)`; `contains(substring)` now takes a literal substring |
 | Code matching a built-in constraint key `list.unique`, `number.isFinite`, `integer.isSafe`, `string_format_time` | `list_unique_items`, `number_finite`, `number_safe_integer`, `string_time` (also `string.startsWith` / `string.endsWith` / `string.ip` -> `string_starts_with` / `string_ends_with` / `string_ip`) |
 | `withConstraint(c)` / `withConstraints([a, b])` | `constrain(c)`; chain `constrain(a).constrain(b)`. Each constraint must mix in `Validator<T>`. |
@@ -66,4 +66,5 @@ For the 2.0 beta namespace, use the [validation annotation table](https://docs.p
 - `withDefault` fills only an omitted key. A present `null` fails unless the field is `.nullable().withDefault(v)`.
 - `SchemaError.toString()` prints one `path: message` line per failure (root lines start with `#: `). Ack no longer adds input values or callback exception text, but custom messages can still contain input. Read `value`, `cause` or `toMap()` for those details; tests that match old message text need updating.
 - `Ack.fromJsonSchema` no longer asserts `format` by default; pass `assertFormats: true`.
+- An object with `additionalProperties: true` validates each unknown value like `Ack.any().nullable()`: a value that is not JSON-safe now fails, and the parsed value is an unmodifiable copy.
 - `toJsonSchema()` keeps imported 2020-12 documents; call `toJsonSchemaDraft7()` when a consumer needs Draft-7.

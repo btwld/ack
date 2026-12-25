@@ -255,12 +255,45 @@ void main() {
       });
     });
 
+    test('renders a boolean const literal', () {
+      for (final value in [true, false]) {
+        expect(AckBooleanSchemaModel(constValue: value).toJsonSchema(), {
+          'type': 'boolean',
+          'const': value,
+        });
+      }
+    });
+
+    test('renders object property counts', () {
+      const model = AckObjectSchemaModel(minProperties: 1, maxProperties: 10);
+
+      expect(model.toJsonSchema(), {
+        'type': 'object',
+        'minProperties': 1,
+        'maxProperties': 10,
+      });
+    });
+
     test('keeps number and integer as distinct variants', () {
       const integer = AckIntegerSchemaModel(minimum: 1);
       const number = AckNumberSchemaModel(minimum: 1.5);
 
       expect(integer.toJsonSchema(), {'type': 'integer', 'minimum': 1});
       expect(number.toJsonSchema(), {'type': 'number', 'minimum': 1.5});
+    });
+
+    test('renders the format of integers and numbers', () {
+      const integer = AckIntegerSchemaModel(format: 'int32');
+      const number = AckNumberSchemaModel(format: 'double');
+
+      expect(integer.toJsonSchema(), {'type': 'integer', 'format': 'int32'});
+      expect(number.toJsonSchema(), {'type': 'number', 'format': 'double'});
+    });
+
+    test('renders the title of a null model', () {
+      const model = AckNullSchemaModel(title: 'Nothing');
+
+      expect(model.toJsonSchema(), {'type': 'null', 'title': 'Nothing'});
     });
 
     test('wraps nullable primitive schemas without nullable keyword', () {

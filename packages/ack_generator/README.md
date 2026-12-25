@@ -125,6 +125,13 @@ calls `generateAckSchemaLibrary`, check `outputKind` before saving `source`.
 The [JSON Schema guide](https://docs.page/btwld/ack/guides/json-schema-integration#find-out-why-a-model-has-no-typed-fields)
 shows how to read `fallbackDiagnostics`.
 
+A typed model cannot have the name of a `dart:core` declaration. In `auto`
+mode, a definition named `Error`, or an inline object whose generated name is
+`StateError`, makes the file use validated value models. The model of
+`$defs.Error` keeps the name `Error`. In a library that imports the generated
+file, that name refers to the model and not to the SDK class; import the file
+with a prefix or `hide Error` to use the SDK class.
+
 String length bounds count Unicode code points in both typed output and
 imported schemas. One numeric edge case remains: `Ack.fromJsonSchema` can
 accept an integral JSON number beyond Dart's `int` range as an integral

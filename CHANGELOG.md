@@ -5,9 +5,43 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ## Unreleased
 
-* Speed up parsing and encoding nested values, looking up enum labels,
-  rendering validation errors and exporting deeply nested schemas.
+* **Breaking:** Validate the unknown values of an object that allows
+  additional properties. A value that is not JSON-safe, contains itself or is
+  nested too deeply fails, and a parsed unknown value is an unmodifiable copy.
+* **Breaking:** A generated model that captures unknown properties reports a
+  cyclic or too deeply nested value as an `AckException` from `parse`, where
+  it threw `ArgumentError`. A value that is not JSON-safe now fails too; it
+  was accepted before.
+* **Breaking:** `Ack.string().uri()` and `Ack.uri()` reject a string that
+  contains an ASCII control character, such as a trailing newline.
+* **Breaking:** The `ConstraintError` of a missing required property or
+  discriminator has no `context`, so a deeply nested body with a missing key
+  no longer overflows the stack.
+* **Breaking:** `SchemaError.toErrorString()` prints a line break as `\r` or
+  `\n`, so the text stays on one line.
+* **Breaking:** `registerAckTool` and `toMcpToolInputSchema()` throw
+  `ArgumentError` for an input schema that `mcp_dart` cannot evaluate, such
+  as a pattern that is invalid in Unicode mode or an import made with
+  `assertFormats: true`. Before, every call to the tool failed.
+* **Breaking:** Escape control characters and line separators in the error
+  text of `ack_mcp_dart`, so a tab prints as `\u0009`. This affects code that
+  matches the text of these errors.
+* Keep a schema description inside its generated doc comment, where a lone
+  carriage return could turn the text into code. Decode a class-first
+  default written as a conditional expression correctly.
+* Build a `.schema.json` file in `auto` mode when a definition is named after
+  a `dart:core` declaration such as `Error`, or an inline object would get
+  such a name, such as `StateError`. The build failed. The file now generates
+  validated value models, and the definition keeps its name.
+* Handle a map key named `hasOwnProperty` in JavaScript compiled by dart2js,
+  where the SDK's constant map made `safeParse` and `safeEncode` throw, or
+  return a map that threw on every lookup, for a schema, a default or an
+  input that used that name.
+* Speed up parsing and encoding nested values and discriminated unions,
+  checking string length rules, parsing dates and URIs, looking up enum
+  labels, rendering validation errors and exporting deeply nested schemas.
 * Resolve repeated model references faster during code generation.
+* Include the notes in each package's changelog.
 
 ## 2.0.0-beta.5
 

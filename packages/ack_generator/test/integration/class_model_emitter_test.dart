@@ -111,6 +111,67 @@ final class Tag with _$TagAck {
     },
   );
 
+  test('parenthesizes only a conditional constructor default', () async {
+    await _build(
+      {
+        'prefs.dart': r'''
+import 'package:ack/ack.dart';
+part 'prefs.g.dart';
+
+const kNarrow = bool.fromEnvironment('NARROW');
+const String? kMaybeTitle = null;
+
+enum Tone { calm, loud }
+
+@Schemable()
+final class Prefs with _$PrefsAck {
+  const Prefs({
+    this.wrap = kNarrow ? false : true,
+    this.columns = kNarrow ? 2 : 4,
+    this.caption = kNarrow ? 'narrow' : 'wide',
+    this.tone = kNarrow ? Tone.calm : Tone.loud,
+    this.parenWrap = (kNarrow ? false : true),
+    this.title = kMaybeTitle ?? 'untitled',
+    this.either = kNarrow || true,
+    this.role = 'member',
+  });
+
+  final bool wrap;
+  final int columns;
+  final String caption;
+  final Tone tone;
+  final bool parenWrap;
+  final String title;
+  final bool either;
+  final String role;
+}
+''',
+      },
+      outputs: {
+        'test_pkg|lib/prefs.g.dart': decodedMatches(
+          allOf([
+            // `??` binds tighter than `?:`, so a bare conditional default
+            // would take the decoded value as its condition.
+            _containsCode("['wrap'] as bool? ?? (kNarrow ? false : true)"),
+            _containsCode("['columns'] as int? ?? (kNarrow ? 2 : 4)"),
+            _containsCode(
+              "['caption'] as String? ?? (kNarrow ? 'narrow' : 'wide')",
+            ),
+            _containsCode(
+              "['tone'] as Tone? ?? (kNarrow ? Tone.calm : Tone.loud)",
+            ),
+            _containsCode("['parenWrap'] as bool? ?? (kNarrow ? false : true)"),
+            isNot(_containsCode('?? ((kNarrow')),
+            _containsCode("['title'] as String? ?? kMaybeTitle ?? 'untitled'"),
+            _containsCode("['either'] as bool? ?? kNarrow || true"),
+            _containsCode("['role'] as String? ?? 'member'"),
+            _containsCode('.withDefault(kNarrow ? false : true)'),
+          ]),
+        ),
+      },
+    );
+  });
+
   test(
     'prefixed constraint annotations sit beside same-named app types',
     () async {

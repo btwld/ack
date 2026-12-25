@@ -769,11 +769,20 @@ return $_runtimeMapLiteral{
 
   /// One doc-comment line per description line, so multi-line descriptions
   /// keep the generated declaration valid.
+  ///
+  /// A lone carriage return ends a Dart comment as a line feed does, so both
+  /// start a new doc line. Other control characters become a space.
   List<String> _descriptionDocs(String? description) => [
     if (description != null)
-      for (final line in description.split(RegExp(r'\r?\n')))
+      for (final line
+          in description.replaceAll(_otherControls, ' ').split(_lineBreak))
         line.trimRight().isEmpty ? '///' : '/// ${line.trimRight()}',
   ];
+
+  static final _lineBreak = RegExp(r'\r\n|\r|\n');
+
+  /// C0 controls and DEL, except line breaks and the tab of ordinary text.
+  static final _otherControls = RegExp(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]');
 
   AckDataClassEmitter get _dataClasses =>
       AckDataClassEmitter(ackPrefix: ackPrefix);

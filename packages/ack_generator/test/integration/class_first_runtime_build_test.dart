@@ -7,20 +7,9 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import '../test_utils/dart_process.dart';
 import 'helpers/presence_matrix.dart';
 import 'offline_build_versions.dart';
-
-Future<ProcessResult> _run(Directory directory, List<String> arguments) =>
-    Process.run('dart', arguments, workingDirectory: directory.path);
-
-void _expectSuccess(ProcessResult result, String command) {
-  expect(
-    result.exitCode,
-    0,
-    reason:
-        '$command failed\nSTDOUT:\n${result.stdout}\nSTDERR:\n${result.stderr}',
-  );
-}
 
 Map<String, String> _generatedFiles(Directory directory) => {
   for (final file
@@ -55,8 +44,8 @@ Future<void> _expectConsumerSafeParts(
         .writeAsStringSync(source.replaceAll(lintSuppression, ''));
   }
   try {
-    _expectSuccess(
-      await _run(project, ['analyze', '--fatal-infos']),
+    expectSuccess(
+      await runDart(project, ['analyze', '--fatal-infos']),
       'dart analyze --fatal-infos without the generated lint suppression',
     );
   } finally {
@@ -71,7 +60,7 @@ Future<void> _expectCopyWithRejects(Directory project, String misuse) async {
   final file = File(p.join(project.path, 'lib', 'copy_with_misuse.dart'))
     ..writeAsStringSync(misuse);
   try {
-    final result = await _run(project, [
+    final result = await runDart(project, [
       'analyze',
       p.join('lib', 'copy_with_misuse.dart'),
     ]);
@@ -281,6 +270,30 @@ final class NullDefault with _$NullDefaultAck {
 
   @IsNotNull()
   final String? note;
+}
+
+const narrowLayout = bool.fromEnvironment('ACK_NARROW_LAYOUT');
+const String? presetTitle = null;
+
+enum Tone { calm, loud }
+
+@Schemable()
+final class ConditionalDefaults with _$ConditionalDefaultsAck {
+  const ConditionalDefaults({
+    this.wrap = narrowLayout ? false : true,
+    this.columns = narrowLayout ? 2 : 4,
+    this.caption = narrowLayout ? 'narrow' : 'wide',
+    this.tone = narrowLayout ? Tone.calm : Tone.loud,
+    this.parenWrap = (narrowLayout ? false : true),
+    this.title = presetTitle ?? 'untitled',
+  });
+
+  final bool wrap;
+  final int columns;
+  final String caption;
+  final Tone tone;
+  final bool parenWrap;
+  final String title;
 }
 
 @Schemable(schemas: [alphaItemSchema, betaItemSchema])
@@ -932,6 +945,39 @@ void main() {
     expect(NullDefaultSchema.parse(nullDefault.toJson()), nullDefault);
   });
 
+  test('conditional constructor defaults decode absent and present values', () {
+    const defaults = ConditionalDefaults();
+    expect(defaults.wrap, isTrue);
+    expect(defaults.parenWrap, isTrue);
+    expect(defaults.columns, 4);
+    expect(defaults.caption, 'wide');
+    expect(defaults.tone, Tone.loud);
+    expect(defaults.title, 'untitled');
+    expect(ConditionalDefaultsSchema.parse({}), defaults);
+
+    for (final present in [true, false]) {
+      final parsed = ConditionalDefaultsSchema.parse({
+        'wrap': present,
+        'parenWrap': present,
+      });
+      expect(parsed.wrap, present);
+      expect(parsed.parenWrap, present);
+      expect(ConditionalDefaultsSchema.parse(parsed.toJson()), parsed);
+    }
+
+    final parsed = ConditionalDefaultsSchema.parse({
+      'columns': 2,
+      'caption': 'custom',
+      'tone': 'calm',
+      'title': 'named',
+    });
+    expect(parsed.columns, 2);
+    expect(parsed.caption, 'custom');
+    expect(parsed.tone, Tone.calm);
+    expect(parsed.title, 'named');
+    expect(parsed.wrap, isTrue);
+  });
+
   test('a null default rejected on the wire stays omitted on round trip', () {
     final missing = NullDefaultSchema.parse({});
     expect(missing.note, isNull);
@@ -1466,12 +1512,12 @@ void main() {
 }
 ''');
 
-        _expectSuccess(
-          await _run(temporary, ['pub', 'get', '--offline']),
+        expectSuccess(
+          await runDart(temporary, ['pub', 'get', '--offline']),
           'dart pub get --offline',
         );
-        _expectSuccess(
-          await _run(temporary, ['run', 'build_runner', 'build']),
+        expectSuccess(
+          await runDart(temporary, ['run', 'build_runner', 'build']),
           'build_runner build',
         );
         final generated = _generatedFiles(temporary);
@@ -1523,8 +1569,8 @@ void main() {
           isNot(contains('parameters as Map<String, ParameterEntry>?')),
         );
 
-        _expectSuccess(
-          await _run(temporary, ['analyze', '--fatal-infos']),
+        expectSuccess(
+          await runDart(temporary, ['analyze', '--fatal-infos']),
           'dart analyze --fatal-infos',
         );
         await _expectConsumerSafeParts(temporary, generated);
@@ -1533,7 +1579,7 @@ import 'models.dart';
 
 Profile misuse(Profile profile) => profile.copyWith(nickname: const Object());
 ''');
-        final matrix = await _run(temporary, [
+        final matrix = await runDart(temporary, [
           'test',
           'test/presence_matrix_test.dart',
           '--reporter=json',
@@ -1555,19 +1601,19 @@ Profile misuse(Profile profile) => profile.copyWith(nickname: const Object());
             .where((event) => event['result'] != 'success')
             .length;
         print('Presence matrix: $passed passed, $failed failed');
-        _expectSuccess(matrix, 'dart test presence matrix');
+        expectSuccess(matrix, 'dart test presence matrix');
         expect(passed, 144);
         expect(failed, 0);
-        _expectSuccess(
-          await _run(temporary, [
+        expectSuccess(
+          await runDart(temporary, [
             'test',
             'test/runtime_test.dart',
             '--concurrency=1',
           ]),
           'dart test runtime contract',
         );
-        _expectSuccess(
-          await _run(temporary, ['run', 'build_runner', 'build']),
+        expectSuccess(
+          await runDart(temporary, ['run', 'build_runner', 'build']),
           'outputs-present build_runner build',
         );
         expect(_generatedFiles(temporary), generated);

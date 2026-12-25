@@ -11,6 +11,7 @@ import '../inference/schema_inference.dart';
 import '../json/helper_names.dart';
 import '../models/schema_model_graph.dart';
 import '../utils/doc_comment_utils.dart';
+import '../utils/generation_error.dart';
 import '../utils/string_literal.dart';
 import 'custom_schema_resolver.dart';
 import 'model_graph_builder_base.dart';
@@ -182,7 +183,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
   void _validateAnnotatedClass(ClassElement element) {
     final name = element.name ?? '';
     if (name.startsWith('_')) {
-      throw InvalidGenerationSource(
+      throw generationError(
         '@Schemable requires a public class; received '
         '"$name".',
         element: element,
@@ -202,7 +203,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     _validateStaticFromJson(element);
     _requireFinalConcreteClass(element);
     if (_jsonSerializableChecker.hasAnnotationOfExact(element)) {
-      throw InvalidGenerationSource(
+      throw generationError(
         '$name cannot use @Schemable and @JsonSerializable '
         'together because both generate the same _\$$name JSON helpers.',
         element: element,
@@ -556,7 +557,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
     _rejectJsonConverters(element, fields.values);
     for (final field in fields.values) {
       if (field.isFinal) continue;
-      throw InvalidGenerationSource(
+      throw generationError(
         '${element.name}.${field.name} must be final because '
         '@Schemable generates immutable value semantics.',
         element: field,
@@ -1162,7 +1163,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
 
   void _requireFinalConcreteClass(ClassElement element) {
     if (element.isAbstract || element.isSealed || element.isFinal) return;
-    throw InvalidGenerationSource(
+    throw generationError(
       '${element.name} must be declared as a final class because '
       '@Schemable generates immutable value semantics.',
       element: element,
@@ -1289,7 +1290,7 @@ final class ClassModelGraphBuilder extends ModelGraphBuilderBase {
   void _requireMixin(ClassElement element) {
     final mixinName = ackClassMixinName(element.name!);
     if (_declaresMixin(element, mixinName)) return;
-    throw InvalidGenerationSource(
+    throw generationError(
       '${element.name} must apply mixin $mixinName.',
       element: element,
       todo: 'Add `with $mixinName` to ${element.name}.',

@@ -28,9 +28,10 @@ dart run melos run test
 ```
 
 The full test flow checks the agent skill manifests and compiles and exercises
-their Dart examples. It also checks every Dart fence in `docs/**/*.mdx` and
-`packages/*/README.md`. Public examples compile together, including generated
-model parts. The compilation check also runs selected offline assertions.
+their Dart examples. It also checks every Dart fence in the root `README.md`,
+`docs/**/*.mdx` and `packages/*/README.md`. Public examples compile together,
+including generated model parts. The compilation check also runs selected
+offline assertions.
 
 Public Dart fences must contain a standalone `main()`, declare a wrapper with
 `compile=<wrapper>` after the `dart` fence language, or have a visible

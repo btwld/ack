@@ -92,6 +92,85 @@ void main() {
     ]);
   });
 
+  test('escapes every control character and line separator', () {
+    final controls = [
+      for (var code = 0; code < 0x20; code++) code,
+      for (var code = 0x7f; code < 0xa0; code++) code,
+      0x2028,
+      0x2029,
+    ];
+    final raw = String.fromCharCodes(controls);
+    final escaped = [
+      for (final code in controls)
+        switch (code) {
+          0x0a => r'\n',
+          0x0d => r'\r',
+          _ => '\\u${code.toRadixString(16).padLeft(4, '0')}',
+        },
+    ].join();
+    // The documented form, spelled out at both ends of each range.
+    expect(
+      escaped,
+      allOf(
+        startsWith(r'\u0000\u0001'),
+        contains(r'\u0009\n\u000b\u000c\r\u000e'),
+        contains(r'\u001f\u007f\u0080'),
+        endsWith(r'\u009f\u2028\u2029'),
+      ),
+    );
+    final schema = Ack.object({
+      'labels': Ack.map(
+        Ack.string().refine((_) => false, message: 'Bad${raw}label'),
+      ),
+    });
+    final error = parseMcpToolArguments(schema, {
+      'labels': {'a${raw}b': 'x'},
+    }).getError();
+    expect(describeAckValidationError(error), [
+      '#/labels/a${escaped}b: Bad${escaped}label',
+    ]);
+  });
+
+  test('leaves the characters next to the escaped ranges as they are', () {
+    // U+0020, U+00A0, U+2027 and U+202A border the ranges, as U+007E does.
+    const text = ' \u00a0\u2027\u202a\u00e9\u4e16\u{1f600}';
+    final schema = Ack.object({
+      'labels': Ack.map(
+        Ack.string().refine((_) => false, message: 'Bad~${text}label'),
+      ),
+    });
+    final error = parseMcpToolArguments(schema, {
+      'labels': {'a${text}b': 'x'},
+    }).getError();
+    expect(describeAckValidationError(error), [
+      '#/labels/a${text}b: Bad~${text}label',
+    ]);
+  });
+
+  test('leaves a backslash as it is', () {
+    final schema = Ack.object({
+      'labels': Ack.map(
+        Ack.string().refine((_) => false, message: r'Bad\label'),
+      ),
+    });
+    final error = parseMcpToolArguments(schema, {
+      'labels': {r'a\nb': 'x'},
+    }).getError();
+    expect(describeAckValidationError(error), [r'#/labels/a\nb: Bad\label']);
+  });
+
+  test('escapes the name of the tool in the error of a call', () {
+    final error = parseMcpToolArguments(searchSchema(), {}).getError();
+    final result = ackValidationErrorToCallToolResult(
+      error,
+      toolName: 'bo\nok\x1b[31m',
+    );
+    expect((result.content.single as TextContent).text.split('\n'), [
+      r"Invalid arguments for tool 'bo\nok\u001b[31m':",
+      ...describeAckValidationError(error),
+    ]);
+  });
+
   test('never includes cause, stack trace or context value', () {
     final error = SchemaValidationError(
       message: 'Invalid input',

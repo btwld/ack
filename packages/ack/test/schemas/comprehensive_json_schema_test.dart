@@ -45,12 +45,6 @@ void main() {
           expect(schema.safeParse('not-a-uuid').isOk, isFalse);
         });
 
-        test('should validate literal values', () {
-          final schema = Ack.literal('exact');
-          expect(schema.safeParse('exact').isOk, isTrue);
-          expect(schema.safeParse('different').isOk, isFalse);
-        });
-
         test('should validate using Ack.literal factory', () {
           final schema = Ack.literal('exact');
           expect(schema.safeParse('exact').isOk, isTrue);

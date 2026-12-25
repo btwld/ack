@@ -165,6 +165,34 @@ sealed class AckSchemaModel {
   /// include warnings from definitions and descendants.
   final List<AckSchemaModelWarning> warnings;
   final List<AckSchemaModelWarning> _definitionWarnings;
+
+  /// JSON Schema keywords that have no typed field on this model.
+  /// [toJsonSchema] writes them into its output.
+  ///
+  /// An entry can change what the schema accepts, so an adapter that reads
+  /// only the typed fields must interpret the entries or reject a model
+  /// whose map is not empty. For a native schema, these entries do:
+  ///
+  /// - `definitions`, on the root model, holds the target of every
+  ///   [AckRefSchemaModel] as a rendered JSON Schema map, not as a model.
+  /// - `anyOf` holds `[{'format': 'ipv4'}, {'format': 'ipv6'}]` for
+  ///   `Ack.string().ip()` without a version. The typed `format` is null, so
+  ///   the rule exists only in this entry. `ip(version: 4)` and
+  ///   `ip(version: 6)` set the typed `format` and add no entry.
+  /// - `allOf` holds `{'not': {'type': 'null'}}` on a non-null model whose
+  ///   content still accepts null: a reference whose target accepts null, or
+  ///   a `CodecSchema.create` schema over a union with a nullable branch.
+  ///   [nullable] is false on that model, and the definition or the branch
+  ///   still accepts null.
+  /// - `allOf` holds each later, different value of a keyword that the
+  ///   schema sets more than once. For
+  ///   `Ack.string().minLength(2).minLength(5)` the typed `minLength` is 2,
+  ///   and this map is `{'allOf': [{'minLength': 5}]}`. Two rules that write
+  ///   the same keyword do the same: for
+  ///   `Ack.string().startsWith('a').endsWith('b')` the typed `pattern` is
+  ///   `^a`, and this map is `{'allOf': [{'pattern': 'b$'}]}`.
+  ///
+  /// A keyword from a custom `JsonSchemaSpec` constraint is stored here too.
   final Map<String, Object?> extensions;
 
   /// Export warnings in order from this node, its definitions, and then its

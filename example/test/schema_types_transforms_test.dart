@@ -8,13 +8,14 @@ void main() {
 
       expect(color, isA<ColorModel>());
       expect(color.value.value, '#12AB34');
+      expect(color.toJson(), '#12AB34');
     });
 
-    test('profile model exposes decoded codec values', () {
-      final profile = Profile.parse({
+    test('profile model decodes codec values and encodes them back', () {
+      final json = {
         'homepage': 'https://example.com',
         'birthday': '2025-06-15',
-        'lastLogin': '2025-06-15T10:30:00Z',
+        'lastLogin': '2025-06-15T10:30:00.000Z',
         'timeout': 1500,
         'links': ['https://example.com/a', 'https://example.com/b'],
         'favoriteColor': '#FF5733',
@@ -23,12 +24,11 @@ void main() {
         'colors': ['#111111', '#222222'],
         'customColors': ['#333333'],
         'tagList': ['alpha', 'beta'],
-      });
+      };
+      final profile = Profile.parse(json);
 
       expect(profile.homepage, Uri.parse('https://example.com'));
-      expect(profile.birthday.year, 2025);
-      expect(profile.birthday.month, 6);
-      expect(profile.birthday.day, 15);
+      expect(profile.birthday, DateTime(2025, 6, 15));
       expect(profile.lastLogin.toUtc(), DateTime.parse('2025-06-15T10:30:00Z'));
       expect(profile.timeout, const Duration(milliseconds: 1500));
       expect(profile.links, [
@@ -44,6 +44,7 @@ void main() {
       ]);
       expect(profile.customColors.map((color) => color.value), ['#333333']);
       expect(profile.tagList.value, ['alpha', 'beta']);
+      expect(profile.toJson(), json);
     });
   });
 }

@@ -42,6 +42,8 @@ The generator rejects:
 - union branches from another library;
 - object helpers such as `extend` / `pick` in a model root (write the property map out literally).
 
+Write `.nullable()` and `.optional()` in the schema expression or in a top-level variable it names. The generator reads them from the method names and does not follow a helper, such as an extension method, that hides them.
+
 Recursion uses named `Ack.lazy('Node', () => nodeSchema)`.
 
 Generated field names come from the schema keys in lowerCamelCase: `UserID` -> `userId`, `URLs` -> `urls`, `address_2` -> `address2`. The same tokenizer names inline type segments and the discriminator getter; branch labels keep their wire spelling. The generator rejects keys that contain non-ASCII letters (punctuation such as `—` only separates words) and keys that collide after conversion; use class-first with `@AckKey` for those wire names. A `Set<T>` field rejects duplicate JSON values and exports `uniqueItems: true`.
