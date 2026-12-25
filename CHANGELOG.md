@@ -3,7 +3,7 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
-## Unreleased
+## 2.0.0-beta.6
 
 * **Breaking:** Validate the unknown values of an object that allows
   additional properties. A value that is not JSON-safe, contains itself or is
@@ -41,7 +41,9 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   checking string length rules, parsing dates and URIs, looking up enum
   labels, rendering validation errors and exporting deeply nested schemas.
 * Resolve repeated model references faster during code generation.
-* Include the notes in each package's changelog.
+* Upgrade the Ack packages you use together. Regenerate models with
+  `dart run build_runner build` after updating `ack` and `ack_generator`.
+* Read each package's changelog for the details of its changes.
 
 ## 2.0.0-beta.5
 

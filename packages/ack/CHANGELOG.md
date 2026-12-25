@@ -1,4 +1,4 @@
-## Unreleased
+## 2.0.0-beta.6
 
 * **Breaking:** An object that allows additional properties validates each
   unknown value like a property declared `Ack.any().nullable()`. Parse and

@@ -5,7 +5,7 @@
 - [Ack documentation](https://docs.page/btwld/ack)
 - [Quickstart tutorial](https://docs.page/btwld/ack/getting-started/quickstart-tutorial)
 - [API quick reference](https://docs.page/btwld/ack/api-reference)
-- [Generated API documentation for 2.0.0-beta.5](https://pub.dev/documentation/ack/2.0.0-beta.5/ack/)
+- [Generated API documentation for 2.0.0-beta.6](https://pub.dev/documentation/ack/2.0.0-beta.6/ack/)
 
 Search existing [GitHub issues](https://github.com/btwld/ack/issues) before
 opening a new one; your question or bug may already have an answer.
