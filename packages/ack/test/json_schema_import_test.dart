@@ -1151,6 +1151,85 @@ void main() {
       );
     });
 
+    test('dynamicRef cycle through an outer dynamic anchor is rejected', () {
+      // Unlike its static target, the outer `$dynamicAnchor: a` is in the
+      // dynamic scope when the inner `$dynamicRef` runs, and `allOf` leads
+      // back to it on the same instance.
+      expect(
+        () => Ack.fromJsonSchema({
+          r'$id': 'https://example.test/root',
+          r'$dynamicAnchor': 'a',
+          'allOf': [
+            {r'$ref': 'inner'},
+          ],
+          r'$defs': {
+            'inner': {
+              r'$id': 'inner',
+              r'$dynamicRef': '#a',
+              r'$defs': {
+                't': {r'$dynamicAnchor': 'a'},
+              },
+            },
+          },
+        }),
+        throwsA(
+          isA<JsonSchemaImportException>().having(
+            (error) => error.diagnostics.single,
+            'diagnostic',
+            isA<JsonSchemaImportDiagnostic>()
+                .having((d) => d.code, 'code', 'nonproductive_reference_cycle')
+                .having((d) => d.keyword, 'keyword', r'$dynamicRef')
+                .having(
+                  (d) => d.pointer,
+                  'pointer',
+                  r'#/$defs/inner/$dynamicRef',
+                ),
+          ),
+        ),
+      );
+    });
+
+    test('dynamicRef that descends into an instance still imports', () {
+      final schema = Ack.fromJsonSchema({
+        r'$id': 'https://example.test/strict-tree',
+        r'$dynamicAnchor': 'node',
+        r'$ref': 'tree',
+        'unevaluatedProperties': false,
+        r'$defs': {
+          'tree': {
+            r'$id': 'tree',
+            r'$dynamicAnchor': 'node',
+            'type': 'object',
+            'properties': {
+              'data': true,
+              'children': {
+                'type': 'array',
+                'items': {r'$dynamicRef': '#node'},
+              },
+            },
+          },
+        },
+      });
+
+      expect(
+        schema.safeParse({
+          'data': 1,
+          'children': [
+            {'data': 2},
+          ],
+        }).isOk,
+        isTrue,
+      );
+      expect(
+        schema.safeParse({
+          'children': [
+            {'daat': 2},
+          ],
+        }).isFail,
+        isTrue,
+      );
+    });
+
     test('contains and then report their failure locations', () {
       final schema = Ack.fromJsonSchema({
         'properties': {

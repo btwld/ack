@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## Unreleased
+
+* Fail the import of a JSON Schema with a `JsonSchemaImportException`, not a
+  `StackOverflowError`, when a `$dynamicRef` cycle never descends into an
+  instance.
+
 ## 2.0.0-beta.6
 
 * **Breaking:** Validate the unknown values of an object that allows
