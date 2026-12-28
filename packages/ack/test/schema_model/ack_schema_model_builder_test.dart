@@ -553,6 +553,157 @@ void main() {
       expect(model.toJsonSchema()['x-test-marker'], isTrue);
     });
 
+    test('stores lazy definitions as rendered maps in root extensions', () {
+      late final AckSchema<Object, Object> node;
+      node = Ack.object({
+        'label': Ack.string(),
+        'next': Ack.lazy('Node', () => node).optional(),
+      });
+
+      final model = node.toSchemaModel() as AckObjectSchemaModel;
+
+      expect(
+        model.properties!['next'],
+        isA<AckRefSchemaModel>()
+            .having((ref) => ref.refName, 'refName', 'Node')
+            .having((ref) => ref.extensions, 'extensions', isEmpty),
+      );
+      expect(model.extensions.keys, ['definitions']);
+      final definitions = model.extensions['definitions']! as Map;
+      expect(definitions['Node'], isNot(isA<AckSchemaModel>()));
+      expect(definitions, {
+        'Node': {
+          'type': 'object',
+          'properties': {
+            'label': {'type': 'string'},
+            'next': {r'$ref': '#/definitions/Node'},
+          },
+          'required': ['label'],
+          'additionalProperties': false,
+        },
+      });
+    });
+
+    test('stores the null exclusion of a lazy reference in extensions', () {
+      final holder = Ack.object({
+        'value': Ack.lazy('MaybeText', () => Ack.string().nullable()),
+      });
+
+      final model = holder.toSchemaModel() as AckObjectSchemaModel;
+      final value = model.properties!['value']!;
+
+      expect(holder.safeParse({'value': null}).isFail, isTrue);
+      expect(value, isA<AckRefSchemaModel>());
+      expect(value.nullable, isFalse);
+      expect(value.extensions, {
+        'allOf': [
+          {
+            'not': {'type': 'null'},
+          },
+        ],
+      });
+      expect(model.extensions, {
+        'definitions': {
+          'MaybeText': {
+            'anyOf': [
+              {'type': 'string'},
+              {'type': 'null'},
+            ],
+          },
+        },
+      });
+    });
+
+    test('stores the ip rule without a version in extensions', () {
+      final schema = Ack.string().ip();
+
+      final model = schema.toSchemaModel() as AckStringSchemaModel;
+
+      expect(schema.safeParse('not an address').isFail, isTrue);
+      expect(model.format, isNull);
+      expect(model.pattern, isNull);
+      expect(model.extensions, {
+        'anyOf': [
+          {'format': 'ipv4'},
+          {'format': 'ipv6'},
+        ],
+      });
+      expect(model.toJsonSchema(), {
+        'type': 'string',
+        'anyOf': [
+          {'format': 'ipv4'},
+          {'format': 'ipv6'},
+        ],
+      });
+
+      for (final version in [4, 6]) {
+        final versioned =
+            Ack.string().ip(version: version).toSchemaModel()
+                as AckStringSchemaModel;
+
+        expect(versioned.format, 'ipv$version');
+        expect(versioned.extensions, isEmpty);
+      }
+    });
+
+    test('stores the null exclusion of a codec over a union in extensions', () {
+      final union = Ack.anyOf([Ack.string().nullable(), Ack.integer()]);
+      final schema = CodecSchema.create<Object, Object, Object>(
+        inputSchema: union,
+        outputSchema: Ack.any(),
+        decoder: (value) => value,
+        encoder: (value) => value,
+      );
+
+      final model = schema.toSchemaModel() as AckAnyOfSchemaModel;
+
+      expect(schema.safeParse(null).isFail, isTrue);
+      expect(model.nullable, isFalse);
+      expect(model.schemas.first.nullable, isTrue);
+      expect(model.extensions, {
+        'allOf': [
+          {
+            'not': {'type': 'null'},
+          },
+        ],
+      });
+    });
+
+    test('stores the second of two rules for one keyword in extensions', () {
+      final schema = Ack.string().startsWith('a').endsWith('b');
+
+      final model = schema.toSchemaModel() as AckStringSchemaModel;
+
+      expect(schema.safeParse('ac').isFail, isTrue);
+      expect(model.pattern, '^a');
+      expect(model.extensions, {
+        'allOf': [
+          {'pattern': r'b$'},
+        ],
+      });
+    });
+
+    test('stores a later value of a repeated keyword in extensions', () {
+      final schema = Ack.string().minLength(2).minLength(5);
+
+      final model = schema.toSchemaModel() as AckStringSchemaModel;
+
+      expect(schema.safeParse('abc').isFail, isTrue);
+      expect(model.minLength, 2);
+      expect(model.extensions, {
+        'allOf': [
+          {'minLength': 5},
+        ],
+      });
+      expect(model.toJsonSchema(), {
+        'type': 'string',
+        'minLength': 2,
+        'allOf': [
+          {'minLength': 5},
+        ],
+      });
+    });
+
     test('preserves malformed integer keywords instead of truncating', () {
       final model = Ack.string()
           .withConstraint(

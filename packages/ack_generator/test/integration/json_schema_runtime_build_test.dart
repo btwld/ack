@@ -7,18 +7,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import '../test_utils/dart_process.dart';
 import 'offline_build_versions.dart';
-
-Future<ProcessResult> _run(Directory project, List<String> args) =>
-    Process.run('dart', args, workingDirectory: project.path);
-
-void _succeeds(ProcessResult result, String command) {
-  expect(
-    result.exitCode,
-    0,
-    reason: '$command failed\n${result.stdout}\n${result.stderr}',
-  );
-}
 
 void main() {
   var repository = Directory.current;
@@ -62,26 +52,26 @@ targets:
       File(p.join(project.path, 'lib', 'host.schema.json'))
           .writeAsStringSync('{"type":"string","format":"idn-hostname"}');
 
-      _succeeds(
-        await _run(project, ['pub', 'get', '--offline']),
+      expectSuccess(
+        await runDart(project, ['pub', 'get', '--offline']),
         'dart pub get --offline',
       );
       const build = ['run', 'build_runner', 'build', '--force-jit'];
-      final missingDependency = await _run(project, build);
+      final missingDependency = await runDart(project, build);
       final output = '${missingDependency.stdout}\n${missingDependency.stderr}';
       expect(missingDependency.exitCode, isNot(0), reason: output);
       expect(output, contains('normalize_unicode: true requires unorm_dart'));
 
-      _succeeds(
-        await _run(project, ['pub', 'add', '--offline', 'unorm_dart']),
+      expectSuccess(
+        await runDart(project, ['pub', 'add', '--offline', 'unorm_dart']),
         'dart pub add --offline unorm_dart',
       );
-      _succeeds(
-        await _run(project, build),
+      expectSuccess(
+        await runDart(project, build),
         'build_runner build with unorm_dart',
       );
-      _succeeds(
-        await _run(project, ['analyze', '--fatal-infos']),
+      expectSuccess(
+        await runDart(project, ['analyze', '--fatal-infos']),
         'dart analyze --fatal-infos',
       );
     },
@@ -425,12 +415,12 @@ void main() {
 }
 ''');
 
-        _succeeds(
-          await _run(project, ['pub', 'get', '--offline']),
+        expectSuccess(
+          await runDart(project, ['pub', 'get', '--offline']),
           'dart pub get --offline',
         );
-        _succeeds(
-          await _run(project, ['run', 'build_runner', 'build']),
+        expectSuccess(
+          await runDart(project, ['run', 'build_runner', 'build']),
           'first build_runner build',
         );
         final outputs = {
@@ -446,13 +436,13 @@ void main() {
         expect(advancedOutput, contains('final class Node'));
         expect(advancedOutput, contains('final class Choice'));
         expect(advancedOutput, contains('final class Root'));
-        _succeeds(
-          await _run(project, ['analyze', '--fatal-infos']),
+        expectSuccess(
+          await runDart(project, ['analyze', '--fatal-infos']),
           'dart analyze --fatal-infos',
         );
-        _succeeds(await _run(project, ['test']), 'dart test');
-        _succeeds(
-          await _run(project, ['run', 'build_runner', 'build']),
+        expectSuccess(await runDart(project, ['test']), 'dart test');
+        expectSuccess(
+          await runDart(project, ['run', 'build_runner', 'build']),
           'second build_runner build',
         );
         expect({
@@ -469,7 +459,11 @@ void main() {
         schema.writeAsStringSync(r'''
 {"$defs":{"Broken":{"$ref":"#/$defs/Missing"}}}
 ''');
-        final rejected = await _run(project, ['run', 'build_runner', 'build']);
+        final rejected = await runDart(project, [
+          'run',
+          'build_runner',
+          'build',
+        ]);
         expect(rejected.exitCode, isNot(0));
         expect(
           '${rejected.stdout}\n${rejected.stderr}',

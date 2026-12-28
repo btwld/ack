@@ -1,17 +1,17 @@
 # Development and IDE files
-.claude/
-.idea/
-.vscode/
+/.claude/
+/.idea/
+/.vscode/
 
 # Build artifacts
-build/
-.dart_tool/
+/build/
+/.dart_tool/
 
 # Coverage files
-coverage/
+/coverage/
 
 # Local example files
-example/local/
+/example/local/
 
 # The shared lint config. Its `include: ../../analysis_options.yaml`
 # cannot resolve outside the workspace, so shipping it breaks

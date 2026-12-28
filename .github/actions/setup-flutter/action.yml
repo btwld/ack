@@ -81,6 +81,20 @@ runs:
         mkdir -p "$install_root"
         tar --extract --xz --file "$FLUTTER_ARCHIVE" \
           --directory "$install_root"
+        # The archive bundles packages in `.pub-preload-cache`. Flutter loads
+        # them into the pub cache during its first pub call, replaces the
+        # entries that are already there, and deletes the directory. Do the
+        # same here. Otherwise it happens during the tests, while other Dart
+        # processes read those cache entries. That is the probable cause of the
+        # rare test failures where a child Dart process exits with 254.
+        preload_cache="$install_root/flutter/.pub-preload-cache"
+        if [ -d "$preload_cache" ]; then
+          find "$preload_cache" -maxdepth 1 -name '*.tar.gz' -print0 \
+            | xargs -0 --no-run-if-empty \
+              "$install_root/flutter/bin/dart" pub --suppress-analytics \
+              cache preload
+          rm -rf "$preload_cache"
+        fi
         printf '%s\n' "$install_root/flutter/bin" >> "$GITHUB_PATH"
 
     - name: Confirm the installed SDK versions

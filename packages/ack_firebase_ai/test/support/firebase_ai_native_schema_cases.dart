@@ -321,9 +321,8 @@ FirebaseAiNativeSchemaCase _nativeSchemaCase(
       schemaCase,
       'Firebase Schema has no allOf composition builder.',
     ),
-    _ => _unsupported(
-      schemaCase,
-      'No Firebase Schema fixture mapping has been defined for ${schemaCase.id}.',
+    _ => throw StateError(
+      'No Firebase Schema mapping has been defined for ${schemaCase.id}.',
     ),
   };
 }
@@ -519,9 +518,8 @@ FirebaseAiNativeSchemaCase _nativeJsonSchemaCase(
       schemaCase,
       'Firebase JSONSchema has no allOf composition builder.',
     ),
-    _ => _unsupported(
-      schemaCase,
-      'No Firebase JSONSchema fixture mapping has been defined for ${schemaCase.id}.',
+    _ => throw StateError(
+      'No Firebase JSONSchema mapping has been defined for ${schemaCase.id}.',
     ),
   };
 }

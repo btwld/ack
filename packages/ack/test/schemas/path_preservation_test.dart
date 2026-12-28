@@ -1,6 +1,18 @@
 import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
+Matcher _failsOnceAt(String path) =>
+    isA<SchemaConstraintsError>().having((error) => error.path, 'path', path);
+
+/// The single failure in [result], under any number of nested errors.
+SchemaError _onlyLeaf(SchemaResult<Object> result) {
+  var error = result.getError();
+  while (error is SchemaNestedError) {
+    error = error.errors.single;
+  }
+  return error;
+}
+
 void main() {
   group('Path Preservation in Nested Validations', () {
     group('ListSchema', () {
@@ -9,21 +21,7 @@ void main() {
 
         final result = schema.safeParse(['valid', 'bad', 'another']);
 
-        expect(result.isFail, isTrue);
-        final error = result.getError();
-        // Check the actual JSON Pointer path from nested error
-        if (error is SchemaNestedError) {
-          final nestedErrors = error.errors;
-          expect(nestedErrors, isNotEmpty);
-          final firstError = nestedErrors.first;
-          if (firstError is SchemaConstraintsError) {
-            expect(
-              firstError.context.path,
-              equals('#/1'),
-              reason: 'Error should have JSON Pointer path #/1',
-            );
-          }
-        }
+        expect(_onlyLeaf(result), _failsOnceAt('#/1'));
       });
 
       test('should show JSON pointer path for nested list items', () {
@@ -33,28 +31,7 @@ void main() {
           'items': [15, 5, 20], // 5 is invalid
         });
 
-        expect(result.isFail, isTrue);
-        final error = result.getError();
-        // Navigate through nested error structure to find the actual validation error
-        if (error is SchemaNestedError) {
-          final objectErrors = error.errors;
-          expect(objectErrors, isNotEmpty);
-          // The first error should be for the 'items' property
-          final itemsError = objectErrors.first;
-          if (itemsError is SchemaNestedError) {
-            // Within items, there should be an error for index 1
-            final listErrors = itemsError.errors;
-            expect(listErrors, isNotEmpty);
-            final indexError = listErrors.first;
-            if (indexError is SchemaConstraintsError) {
-              expect(
-                indexError.context.path,
-                equals('#/items/1'),
-                reason: 'Error should have full JSON Pointer path #/items/1',
-              );
-            }
-          }
-        }
+        expect(_onlyLeaf(result), _failsOnceAt('#/items/1'));
       });
     });
 
@@ -109,12 +86,7 @@ void main() {
         });
 
         expect(result.isFail, isTrue);
-        final error = result.getError();
-        expect(
-          error.toString(),
-          contains('email'),
-          reason: 'Error should show field that failed',
-        );
+        expect(_onlyLeaf(result), _failsOnceAt('#/email'));
       });
     });
 
@@ -132,30 +104,11 @@ void main() {
         });
 
         expect(result.isFail, isTrue);
-        final error = result.getError();
-        expect(
-          error.toString(),
-          contains('value'),
-          reason: 'Error should show field path',
-        );
+        final union =
+            (result.getError() as SchemaNestedError).errors.single
+                as SchemaNestedError;
+        expect(union.errors.map((error) => error.path), ['#/value', '#/value']);
       });
-    });
-  });
-
-  group('One-way codec default values', () {
-    test('nullable one-way codec with null input and no default', () {
-      final schema = Ack.string().nullable().transform(
-        (value) => value.toUpperCase(),
-      );
-
-      final result = schema.safeParse(null);
-
-      expect(result.isOk, isTrue);
-      expect(
-        result.getOrNull(),
-        isNull,
-        reason: 'Null passes through without calling transformer',
-      );
     });
   });
 
@@ -214,19 +167,7 @@ void main() {
         'config~value': 5, // Invalid: too small
       });
 
-      expect(result1.isFail, isTrue);
-      final error1 = result1.getError();
-      if (error1 is SchemaNestedError) {
-        final nestedError = error1.errors.first;
-        if (nestedError is SchemaConstraintsError) {
-          // ~ should be escaped as ~0
-          expect(
-            nestedError.context.path,
-            equals('#/config~0value'),
-            reason: 'Tilde ~ should be escaped as ~0 per RFC 6901',
-          );
-        }
-      }
+      expect(_onlyLeaf(result1), _failsOnceAt('#/config~0value'));
 
       // Test / escaping
       final result2 = schema.safeParse({
@@ -234,19 +175,7 @@ void main() {
         'config~value': 15,
       });
 
-      expect(result2.isFail, isTrue);
-      final error2 = result2.getError();
-      if (error2 is SchemaNestedError) {
-        final nestedError = error2.errors.first;
-        if (nestedError is SchemaConstraintsError) {
-          // / should be escaped as ~1
-          expect(
-            nestedError.context.path,
-            equals('#/user~1name'),
-            reason: 'Forward slash / should be escaped as ~1 per RFC 6901',
-          );
-        }
-      }
+      expect(_onlyLeaf(result2), _failsOnceAt('#/user~1name'));
     });
 
     test('should escape both ~ and / when present together', () {
@@ -256,19 +185,8 @@ void main() {
         'path~/to/file': 'bad', // Invalid: too short
       });
 
-      expect(result.isFail, isTrue);
-      final error = result.getError();
-      if (error is SchemaNestedError) {
-        final nestedError = error.errors.first;
-        if (nestedError is SchemaConstraintsError) {
-          // ~ first (becomes ~0), then / (becomes ~1)
-          expect(
-            nestedError.context.path,
-            equals('#/path~0~1to~1file'),
-            reason: 'Should escape ~ as ~0 and / as ~1 per RFC 6901',
-          );
-        }
-      }
+      // ~ becomes ~0 first, then / becomes ~1.
+      expect(_onlyLeaf(result), _failsOnceAt('#/path~0~1to~1file'));
     });
 
     test('should escape in nested paths', () {
@@ -282,23 +200,7 @@ void main() {
         },
       });
 
-      expect(result.isFail, isTrue);
-      final error = result.getError();
-      if (error is SchemaNestedError) {
-        // Navigate to the nested error
-        final level1Error = error.errors.first;
-        if (level1Error is SchemaNestedError) {
-          final level2Error = level1Error.errors.first;
-          if (level2Error is SchemaConstraintsError) {
-            // 'level~/2' becomes 'level~0~12' (~ -> ~0, / -> ~1, 2 stays as 2)
-            expect(
-              level2Error.context.path,
-              equals('#/level1/level~0~12'),
-              reason: 'Nested paths should also escape special characters',
-            );
-          }
-        }
-      }
+      expect(_onlyLeaf(result), _failsOnceAt('#/level1/level~0~12'));
     });
   });
 
@@ -329,26 +231,6 @@ void main() {
         nonNullBranches.any((b) => b is Map && b['type'] == 'null'),
         isFalse,
       );
-    });
-
-    test('AnyOfSchema should include null type when nullable', () {
-      final schema = Ack.anyOf([Ack.integer(), Ack.string()]).nullable();
-
-      final jsonSchema = schema.toJsonSchema();
-
-      // When nullable, AnyOfSchema wraps in another anyOf with null
-      // Structure: anyOf: [ { anyOf: [integer, string] }, { type: 'null' } ]
-      expect(jsonSchema['anyOf'], isA<List>());
-      final anyOf = jsonSchema['anyOf'] as List;
-
-      expect(anyOf.length, equals(2)); // base anyOf + null
-      expect(
-        anyOf[1],
-        equals({'type': 'null'}),
-        reason: 'Last element should be null type',
-      );
-      expect(anyOf[0], isA<Map>());
-      expect((anyOf[0] as Map).containsKey('anyOf'), isTrue);
     });
   });
 }

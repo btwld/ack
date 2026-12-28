@@ -7,19 +7,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import '../test_utils/dart_process.dart';
 import 'offline_build_versions.dart';
-
-Future<ProcessResult> _run(Directory directory, List<String> arguments) =>
-    Process.run('dart', arguments, workingDirectory: directory.path);
-
-void _expectSuccess(ProcessResult result, String command) {
-  expect(
-    result.exitCode,
-    0,
-    reason:
-        '$command failed\nSTDOUT:\n${result.stdout}\nSTDERR:\n${result.stderr}',
-  );
-}
 
 /// Asserts generated parts suppress consumer lints and coverage, then
 /// analyzes them without the lint suppression so the harness rules still
@@ -36,8 +25,8 @@ Future<void> _expectConsumerSafeParts(
         .writeAsStringSync(source.replaceFirst(lintSuppression, ''));
   }
   try {
-    _expectSuccess(
-      await _run(project, ['analyze', '--fatal-infos']),
+    expectSuccess(
+      await runDart(project, ['analyze', '--fatal-infos']),
       'dart analyze --fatal-infos without the generated lint suppression',
     );
   } finally {
@@ -52,7 +41,7 @@ Future<void> _expectCopyWithRejects(Directory project, String misuse) async {
   final file = File(p.join(project.path, 'lib', 'copy_with_misuse.dart'))
     ..writeAsStringSync(misuse);
   try {
-    final result = await _run(project, [
+    final result = await runDart(project, [
       'analyze',
       p.join('lib', 'copy_with_misuse.dart'),
     ]);
@@ -1461,12 +1450,12 @@ void main() {
 }
 ''');
 
-      _expectSuccess(
-        await _run(temporary, ['pub', 'get', '--offline']),
+      expectSuccess(
+        await runDart(temporary, ['pub', 'get', '--offline']),
         'dart pub get --offline',
       );
-      _expectSuccess(
-        await _run(temporary, ['run', 'build_runner', 'build']),
+      expectSuccess(
+        await runDart(temporary, ['run', 'build_runner', 'build']),
         'build_runner build',
       );
 
@@ -1488,8 +1477,8 @@ void main() {
         contains('Map<String, Object?> _toAckRuntime()'),
       );
 
-      _expectSuccess(
-        await _run(temporary, ['analyze', '--fatal-infos']),
+      expectSuccess(
+        await runDart(temporary, ['analyze', '--fatal-infos']),
         'dart analyze --fatal-infos',
       );
       await _expectConsumerSafeParts(temporary, generated);
@@ -1498,9 +1487,9 @@ import 'models.dart';
 
 Extras misuse(Extras extras) => extras.copyWith(nickname: const Object());
 ''');
-      _expectSuccess(await _run(temporary, ['test']), 'dart test');
-      _expectSuccess(
-        await _run(temporary, ['run', 'build_runner', 'build']),
+      expectSuccess(await runDart(temporary, ['test']), 'dart test');
+      expectSuccess(
+        await runDart(temporary, ['run', 'build_runner', 'build']),
         'second build_runner build',
       );
       final rebuilt = {
@@ -1527,7 +1516,11 @@ final unionSchema = Ack.discriminated(
   schemas: {'branch': branchSchema},
 );
 ''');
-      final rejected = await _run(temporary, ['run', 'build_runner', 'build']);
+      final rejected = await runDart(temporary, [
+        'run',
+        'build_runner',
+        'build',
+      ]);
       final diagnostics = '${rejected.stdout}\n${rejected.stderr}';
       expect(rejected.exitCode, isNot(0), reason: diagnostics);
       expect(diagnostics, contains('unionSchema.branch'));

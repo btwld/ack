@@ -7,7 +7,7 @@ description: Ack 2.0 runtime schemas for Dart. Use when validating JSON or maps 
 
 ## 1. Check the installed version first
 
-Use `^2.0.0-beta.5` or any later 2.x constraint. Keep `ack` and the `ack_*` packages you use on the same release. The examples were checked against the release in the [tagged API index](https://github.com/btwld/ack/blob/v2.0.0-beta.5/llms.txt); for a newer install, use the docs and SDK requirements for the installed release. The baseline requires Dart >=3.13 (Flutter >=3.47 for Flutter apps).
+Use `^2.0.0-beta.6` or any later 2.x constraint. Keep `ack` and the `ack_*` packages you use on the same release. The examples were checked against the release in the [tagged API index](https://github.com/btwld/ack/blob/v2.0.0-beta.6/llms.txt); for a newer install, use the docs and SDK requirements for the installed release. The baseline requires Dart >=3.13 (Flutter >=3.47 for Flutter apps).
 
 Run `dart pub deps --style=compact | grep -E '^- ack'` (or read `pubspec.lock`).
 
@@ -22,9 +22,9 @@ Done when `dart pub deps` resolves to the baseline or a later 2.x release, or th
 `Ack` is a factory; every schema is `AckSchema<Boundary, Runtime>`: the wire value in, the Dart value out.
 
 - **Scalars:** `Ack.string()`, `integer()`, `double()`, `number()`, `boolean()`, `literal(v)`, `enumString([...])`, `enumValues(MyEnum.values)`. Primitives are strict: `'42'` is not an integer. `integer()` accepts a lossless `42.0` and returns `42`; `double()` accepts a JSON integer (`9` becomes `9.0`).
-- **Containers:** `Ack.object({...})` rejects unknown keys by default (`additionalProperties: true` to allow them); `Ack.list(item)`; `Ack.map(valueSchema)` for arbitrary string keys; `Ack.any()` for any non-null JSON value; `Ack.map(Ack.any().nullable())` for an object of anything.
+- **Containers:** `Ack.object({...})` rejects unknown keys by default (`additionalProperties: true` to allow them; each unknown value is then validated like `Ack.any().nullable()` and parsed into an unmodifiable copy); `Ack.list(item)`; `Ack.map(valueSchema)` for arbitrary string keys; `Ack.any()` for any non-null JSON value; `Ack.map(Ack.any().nullable())` for an object of anything.
 - **Constraints** chain on the schema: strings `minLength`, `maxLength`, `matches` (unanchored, so write `^...$`), `email`, `uri`, `uuid`, `date`, `datetime`, plus the two-way normalizers `trim`, `toLowerCase`; numbers `min`, `max`, `greaterThan`, `lessThan`, `positive`, `negative`, `multipleOf`; lists `minItems`, `maxItems`, `length`, `notEmpty`, `unique`. `.describe('...')` sets the exported description.
-- **Composition:** `Ack.anyOf([...])` (first matching branch wins); `Ack.discriminated(discriminatorKey: 'type', schemas: {'a': objA, 'b': objB})`, where the union owns the key and branches omit it; `Ack.lazy('Name', () => schema)` for recursion; `obj.extend({...})`, `pick`, `omit`, `partial()`.
+- **Composition:** `Ack.anyOf([...])` (first matching branch wins, on parse and on encode, so use `discriminated` for a union of objects); `Ack.discriminated(discriminatorKey: 'type', schemas: {'a': objA, 'b': objB})`, where the union owns the key and branches omit it; `Ack.lazy('Name', () => schema)` for recursion; `obj.extend({...})`, `pick`, `omit`, `partial()`.
 - **Custom rules:** `.refine((v) => ..., message: '...')` for a rule across fields; it runs after the shape passes. Use `.constrain(...)` for a reusable `Constraint`.
 
 ### Presence rules

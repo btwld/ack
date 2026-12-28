@@ -17,7 +17,7 @@ final class AnySchema extends AckSchema<Object, Object>
   });
 
   @override
-  @protected
+  @internal
   SchemaResult<Object> parseWithContext(Object? value, SchemaContext context) {
     // Rules observe the caller's value before it is copied. Without rules,
     // validation and the detached snapshot need only one traversal.
@@ -47,7 +47,7 @@ final class AnySchema extends AckSchema<Object, Object>
       'Expected a JSON-safe value composed of finite numbers, strings, booleans, lists, and string-keyed maps.';
 
   @override
-  @protected
+  @internal
   SchemaResult<Object> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,

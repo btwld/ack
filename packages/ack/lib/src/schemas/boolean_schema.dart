@@ -13,7 +13,7 @@ final class BooleanSchema extends AckSchema<bool, bool>
   });
 
   @override
-  @protected
+  @internal
   SchemaResult<bool> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,

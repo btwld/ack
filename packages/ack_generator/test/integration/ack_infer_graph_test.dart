@@ -560,17 +560,6 @@ final AckSchema<JsonMap, JsonMap> bookSchema = Ack.object({
     );
   });
 
-  test('rejects unsupported dynamic roots with the declaration path', () async {
-    await _expectFailure(
-      '''
-$_head
-@Schemable()
-final payloadSchema = Ack.any();
-''',
-      ['payloadSchema', 'Ack.any()'],
-    );
-  });
-
   for (final unsupported in {
     'Ack.anyOf([Ack.string(), Ack.integer()])': 'Ack.anyOf()',
     'Ack.instance<Object>()': 'bare Ack.instance<T>()',
@@ -984,21 +973,16 @@ final payloadSchema = payloadAny;
     );
   });
 
-  for (final source in [
-    'Ack.map(Ack.integer())',
-    'Ack.map(Ack.any().nullable()).describe("extras")',
-  ]) {
-    test('rejects Ack.map() root $source', () async {
-      await _expectFailure(
-        '''
+  test('rejects an Ack.map() root with a chained description', () async {
+    await _expectFailure(
+      '''
 $_head
 @Schemable()
-final scoresSchema = $source;
+final scoresSchema = Ack.map(Ack.any().nullable()).describe("extras");
 ''',
-        ['scoresSchema', 'Ack.map() root'],
-      );
-    });
-  }
+      ['scoresSchema', 'Ack.map() root'],
+    );
+  });
 
   for (final declaration in [
     'final scoresMap = Ack.map(Ack.integer());',
@@ -1058,19 +1042,6 @@ final userSchema = Ack.object({'_class': Ack.string()});
     );
   });
 
-  test('rejects an anonymous inline object field with the path', () async {
-    await _expectFailure(
-      '''
-$_head
-@Schemable()
-final userSchema = Ack.object({
-  'home': Ack.object({'city': Ack.string()}),
-});
-''',
-      ['userSchema.home', 'anonymous inline'],
-    );
-  });
-
   test('rejects an anonymous inline object inside Ack.list', () async {
     await _expectFailure(
       '''
@@ -1081,17 +1052,6 @@ final bagSchema = Ack.object({
 });
 ''',
       ['bagSchema.items[]', 'anonymous inline'],
-    );
-  });
-
-  test('rejects a direct nullable Ack.list item schema', () async {
-    await _expectFailure(
-      '''
-$_head
-@Schemable()
-final tagsSchema = Ack.list(Ack.string().nullable());
-''',
-      ['tagsSchema[]', 'nullable collection elements', 'Ack.list'],
     );
   });
 

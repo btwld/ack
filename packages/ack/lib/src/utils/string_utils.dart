@@ -1,5 +1,15 @@
 import 'dart:math';
 
+/// Whether [value] holds a code unit in U+0000..U+001F, or U+007F.
+bool hasAsciiControl(String value) {
+  for (var i = 0; i < value.length; i++) {
+    final unit = value.codeUnitAt(i);
+    if (unit < 0x20 || unit == 0x7f) return true;
+  }
+
+  return false;
+}
+
 /// Finds the closest string match from a list of allowed values.
 ///
 /// Uses a multi-pass approach: exact match, prefix match, contains match (short strings),

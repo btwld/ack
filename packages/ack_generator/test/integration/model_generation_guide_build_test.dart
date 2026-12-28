@@ -6,19 +6,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import '../test_utils/dart_process.dart';
 import 'offline_build_versions.dart';
-
-Future<ProcessResult> _run(Directory directory, List<String> arguments) =>
-    Process.run('dart', arguments, workingDirectory: directory.path);
-
-void _expectSuccess(ProcessResult result, String command) {
-  expect(
-    result.exitCode,
-    0,
-    reason:
-        '$command failed\nSTDOUT:\n${result.stdout}\nSTDERR:\n${result.stderr}',
-  );
-}
 
 void main() {
   test(
@@ -118,19 +107,19 @@ void main() {
 }
 ''');
 
-        _expectSuccess(
-          await _run(temporary, ['pub', 'get', '--offline']),
+        expectSuccess(
+          await runDart(temporary, ['pub', 'get', '--offline']),
           'dart pub get --offline',
         );
-        _expectSuccess(
-          await _run(temporary, ['run', 'build_runner', 'build']),
+        expectSuccess(
+          await runDart(temporary, ['run', 'build_runner', 'build']),
           'build_runner build',
         );
-        _expectSuccess(
-          await _run(temporary, ['analyze', '--fatal-infos']),
+        expectSuccess(
+          await runDart(temporary, ['analyze', '--fatal-infos']),
           'dart analyze --fatal-infos',
         );
-        _expectSuccess(await _run(temporary, ['test']), 'dart test');
+        expectSuccess(await runDart(temporary, ['test']), 'dart test');
       } finally {
         temporary.deleteSync(recursive: true);
       }

@@ -81,8 +81,12 @@ import 'package:pub_semver/pub_semver.dart';''',
   ),
   'other-file-order': SnippetWrapper.library(generated: true, stem: 'order'),
   'envelope': SnippetWrapper.library(generated: true, stem: 'envelope'),
-  'json-key-field': SnippetWrapper.library(
+  'json-converter': SnippetWrapper.library(
+    stem: 'account_converter',
     imports: "import 'package:json_annotation/json_annotation.dart';\nimport 'models.dart';",
+  ),
+  'json-key-field': SnippetWrapper.library(
+    imports: "import 'account_converter.dart';\nimport 'models.dart';",
     before: 'class Container {\n  Container(this.account);',
     after: '}',
   ),

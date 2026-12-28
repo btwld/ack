@@ -59,13 +59,20 @@ Ack.literal('admin')
 
 ### Number
 
-Numeric schemas follow JSON Schema value semantics so native and web builds
-agree. `Ack.integer()` accepts finite numbers with no fractional part and
-losslessly normalizes them to `int`. `Ack.double()` accepts finite numbers that
-can be represented exactly as `double` and normalizes them to `double`.
-`Ack.number()` accepts either representation and preserves it. Add `.safe()` to
-an integer schema when values must remain exact in JavaScript's portable integer
-range. All numeric schemas reject `NaN` and infinities.
+Numeric schemas follow JSON Schema value semantics, so `42` and `42.0`
+validate the same on native and web builds. `Ack.integer()` accepts finite
+numbers with no fractional part and losslessly normalizes them to `int`.
+`Ack.double()` accepts finite numbers that can be represented exactly as
+`double` and normalizes them to `double`. `Ack.number()` accepts either
+representation and preserves it. All numeric schemas reject `NaN` and
+infinities.
+
+A build compiled to JavaScript differs for large integers. There an integer
+beyond ±(2^53 − 1) may not be exact, and `Ack.integer()` accepts an integral
+value of magnitude 2^63 or more, such as `1e300`, that a native build
+rejects. Add `.safe()` to an integer schema when values must remain exact in
+JavaScript's portable integer range: it rejects a value beyond ±(2^53 − 1)
+on both.
 
 ```dart compile=library
 // Integer validation (42 and 42.0 both parse to int)
@@ -167,6 +174,10 @@ final shapeSchema = Ack.discriminated(
 
 The union owns the discriminator and injects the exact branch literal at
 parse/export boundaries. Branch schemas usually omit the discriminator field.
+
+`Ack.anyOf` parses and encodes through the first branch that accepts the
+value. For object branches that accept the same input, see
+[Object branches that overlap](./validation.mdx#object-branches-that-overlap).
 
 ### Recursive schemas
 
@@ -273,6 +284,11 @@ The position of the schema matters. These results use `Ack.string().withDefault(
 | Object field | Fails for a present null. A missing key gets `'x'`. | Writes `'x'` for a missing key or a null value. |
 | `Ack.map` value | Returns `'x'` | Fails |
 
+A default on one branch of `Ack.anyOf` is not the default of the union. As an
+object field, such a union fails for a missing key and returns the branch
+default for a present null. Put the default on the union, as in
+`Ack.anyOf([Ack.string(), Ack.integer()]).withDefault('x')`.
+
 ### When Ack validates a default
 
 Ack validates the default on first use and caches the result. An invalid
@@ -299,10 +315,12 @@ Ack compares collection defaults by their contents.
 
 If your default contains typed maps or lists, test the result of parsing
 an omitted key. For a map of roles, use `Ack.map(Ack.enumValues(Role.values))`.
-Read the validated default with `schema.parse(null)`. In beta.4, reading
-`schema.defaultValue` directly can throw a `TypeError` for a typed collection.
+Read the validated default with `schema.parse(null)`.
 An instance check such as `Ack.instance<Map<String, Role>>()` gives Ack
-no value schema to restore the enum type when it copies a map.
+no value schema to restore the enum type when it copies a map. With a default
+on that schema, parsing an omitted key fails with a `SchemaValidationError`
+(`Expected instance of Map<String, Role>, got UnmodifiableMapView<String, Object?>`),
+and reading `schema.defaultValue` throws `UnsupportedError`.
 
 ## Object schema operations
 
@@ -414,6 +432,13 @@ strict.safeParse({'id': '1', 'name': 'John', 'role': 'admin'}); // ❌ Fails
 final passthrough = baseSchema.passthrough();
 passthrough.safeParse({'id': '1', 'name': 'John', 'role': 'admin'}); // ✅ Passes
 ```
+
+An object that allows additional properties validates each unknown value like
+a property declared `Ack.any().nullable()`. The value must be `null` or
+JSON-safe, must not contain itself, and counts toward the
+[collection depth limit](#limits). A failure is reported under the property's
+path, such as `#/role`. Parsing returns a detached, unmodifiable copy of each
+unknown value. Encoding rejects the same values.
 
 **Common use cases:**
 

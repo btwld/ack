@@ -59,6 +59,17 @@ Ack.string()
 Ack.string().matches(r'[0-9]+')  // Matches "abc123xyz" ⚠️
 ```
 
+Write the pattern yourself and do not take it from a user. A pattern that
+backtracks heavily, such as `^(a+)+$`, can take over a second on a
+25-character string and many times longer on a slightly longer one. A length
+rule on the same schema does not prevent that.
+
+A pattern in a schema that you export to JSON Schema, for example as the
+input of an MCP tool, must also be valid in ECMA-262 Unicode mode.
+`Ack.fromJsonSchema` and `registerAckTool` from `ack_mcp_dart` reject one that
+is not, such as `^\d{3}\-\d{4}$`. See
+[Differences between native Ack and imported schemas](../guides/json-schema-integration.mdx#differences-between-native-ack-and-imported-schemas).
+
 ### `contains(String substring, {String? example, String? message})`
 Requires a literal substring. Use `matches` for regular expressions.
 
@@ -115,7 +126,10 @@ Ack.string().time()
 #### `uri()`
 Requires a valid absolute URI with a scheme and host. This is the network-URI
 subset Ack accepts, rather than every relative or non-host URI permitted by RFC
-3986.
+3986. A string that contains an ASCII control character (U+0000 to U+001F, or
+U+007F) is rejected, and so is a string that starts with a space. A space in
+the host, path, query or fragment, or at the end, is accepted. So is a
+non-ASCII character in the host, path or query.
 ```dart compile=expressions
 Ack.string().uri()
 ```
@@ -182,7 +196,9 @@ Ack.string().toUpperCase()
 
 Apply these to [`Ack.integer()`](./schemas.mdx#number), [`Ack.double()`](./schemas.mdx#number), or [`Ack.number()`](./schemas.mdx#number) schemas.
 
-### `min(num limit)`
+A `limit` or `factor` has the number type of the schema: `int` on `Ack.integer()`, `double` on `Ack.double()` and `num` on `Ack.number()`. For example, `Ack.integer().min(0.5)` does not compile.
+
+### `min(limit)`
 Requires a value `>= limit` (inclusive).
 ```dart compile=expressions
 Ack.integer().min(0) // >= 0
@@ -190,7 +206,7 @@ Ack.double().min(0.0) // >= 0.0
 Ack.number().min(0) // >= 0
 ```
 
-### `max(num limit)`
+### `max(limit)`
 Requires a value `<= limit` (inclusive).
 ```dart compile=expressions
 Ack.integer().max(100) // <= 100
@@ -198,7 +214,7 @@ Ack.double().max(100.0) // <= 100.0
 Ack.number().max(100) // <= 100
 ```
 
-### `greaterThan(num limit)`
+### `greaterThan(limit)`
 Requires a value strictly `> limit` (exclusive).
 ```dart compile=expressions
 Ack.integer().greaterThan(0) // > 0
@@ -206,7 +222,7 @@ Ack.double().greaterThan(0.0) // > 0.0
 Ack.number().greaterThan(0) // > 0
 ```
 
-### `lessThan(num limit)`
+### `lessThan(limit)`
 Requires a value strictly `< limit` (exclusive).
 ```dart compile=expressions
 Ack.integer().lessThan(100) // < 100
@@ -214,7 +230,7 @@ Ack.double().lessThan(100.0) // < 100.0
 Ack.number().lessThan(100) // < 100
 ```
 
-### `multipleOf(num factor)`
+### `multipleOf(factor)`
 Requires a value that is a multiple of `factor`. The check uses exact arithmetic on the decimal representation. Round accumulated floating-point sums or validate integer units such as cents.
 ```dart compile=expressions
 Ack.integer().multipleOf(5) // Must be divisible by 5
@@ -292,9 +308,12 @@ Ack.list(Ack.string()).unique()
 ## Primitive inputs and numeric normalization
 
 String and boolean schemas require the expected Dart runtime type. Numeric
-schemas require a `num`, but normalize by mathematical value so native and web
-builds behave identically. Non-numeric inputs surface as a `TypeMismatchError`
-rather than being silently coerced.
+schemas require a `num`, but normalize by mathematical value, so `42` and
+`42.0` give the same result on native and web builds. A build compiled to
+JavaScript differs for integers beyond the safe range: see
+[Number](./schemas.mdx#number).
+Non-numeric inputs surface as a `TypeMismatchError` rather than being silently
+coerced.
 
 | Schema          | Accepted boundary value                         | Runtime value                        |
 | --------------- | ----------------------------------------------- | ------------------------------------ |
@@ -344,6 +363,32 @@ final stringOrNumber = Ack.anyOf([
 stringOrNumber.safeParse('42');  // ✅ Matches string branch
 stringOrNumber.safeParse(42);    // ✅ Matches integer branch
 ```
+
+### Object branches that overlap
+
+Encoding also goes through the first branch that accepts the value, and an
+object encodes more leniently than it parses: a `null` field with a default is
+written as the default, and a `null` optional field is omitted. With
+overlapping object branches, an earlier branch can therefore encode a value
+that a later branch parsed.
+
+```dart compile=body
+final current = Ack.object({
+  'name': Ack.string(),
+  'role': Ack.string().withDefault('user'),
+});
+final legacy = Ack.object({
+  'name': Ack.string(),
+  'role': Ack.string().nullable(),
+});
+final account = Ack.anyOf([current, legacy]);
+
+final parsed = account.parse({'name': 'a', 'role': null}); // legacy branch
+account.encode(parsed); // {'name': 'a', 'role': 'user'} from the current branch
+```
+
+Use `Ack.discriminated` for a union of objects, or order overlapping branches
+so that the one that accepts `null` comes first.
 
 ### Converting boundary types
 

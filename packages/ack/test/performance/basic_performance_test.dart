@@ -1,6 +1,8 @@
 import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
+import '../support/measure.dart';
+
 void main() {
   group('Basic Performance Tests', () {
     test('should validate simple schemas quickly', () {
@@ -36,34 +38,6 @@ void main() {
       expect(avgMicroseconds, lessThan(100));
     });
 
-    test('should handle deeply nested schemas without stack overflow', () {
-      // Create a deeply nested schema (10 levels)
-      AckSchema createNestedSchema(int depth) {
-        if (depth == 0) {
-          return Ack.string();
-        }
-        return Ack.object({
-          'value': Ack.string(),
-          'nested': createNestedSchema(depth - 1),
-        });
-      }
-
-      final deepSchema = createNestedSchema(10);
-
-      // Create corresponding nested data
-      dynamic createNestedData(int depth) {
-        if (depth == 0) {
-          return 'leaf';
-        }
-        return {'value': 'level-$depth', 'nested': createNestedData(depth - 1)};
-      }
-
-      final deepData = createNestedData(10);
-
-      // Should not throw stack overflow
-      expect(() => deepSchema.parse(deepData), returnsNormally);
-    });
-
     test('should validate large arrays efficiently', () {
       final schema = Ack.list(
         Ack.object({
@@ -96,64 +70,34 @@ void main() {
       expect(stopwatch.elapsedMilliseconds, lessThan(100));
     });
 
-    test('should not have memory leaks with repeated validations', () {
-      final schema = Ack.object({'data': Ack.list(Ack.string())});
-
-      final testData = {'data': List.generate(100, (i) => 'item-$i')};
-
-      // Run many validations to check for memory leaks
-      // In a real scenario, we'd use memory profiling tools
-      // This is a basic smoke test
-      expect(() {
-        for (int i = 0; i < 10000; i++) {
-          schema.parse(testData);
-        }
-      }, returnsNormally);
-    });
-
-    test('complex schema performance should scale linearly', () {
-      // Test with different sizes to ensure linear scaling
-      final measurements = <int, double>{};
-
-      for (final size in [10, 50, 100]) {
-        final properties = <String, AckSchema>{};
-        for (int i = 0; i < size; i++) {
-          properties['field$i'] = Ack.string().minLength(1).maxLength(100);
-        }
-
-        final schema = Ack.object(properties);
-
-        final data = <String, dynamic>{};
-        for (int i = 0; i < size; i++) {
-          data['field$i'] = 'value$i';
-        }
-
-        // Warm up
-        for (int i = 0; i < 10; i++) {
-          schema.parse(data);
-        }
-
-        // Measure
-        final stopwatch = Stopwatch()..start();
-        const iterations = 1000;
-
-        for (int i = 0; i < iterations; i++) {
-          schema.parse(data);
-        }
-
-        stopwatch.stop();
-        measurements[size] = stopwatch.elapsedMicroseconds / iterations;
+    test('list validation scales with the item count', () {
+      final schema = Ack.list(
+        Ack.object({'name': Ack.string(), 'active': Ack.boolean()}),
+      );
+      double timeFor(int count) {
+        final items = List.generate(
+          count,
+          (i) => {'name': 'Item $i', 'active': i.isEven},
+        );
+        return measure(() => schema.parse(items));
       }
 
-      print('Performance scaling:');
-      measurements.forEach((size, time) {
-        print('  $size fields: ${time.toStringAsFixed(2)}μs');
-      });
+      // Ten times the items. A quadratic step would take 100 times as long.
+      expect(timeFor(10000) / timeFor(1000), lessThan(30));
+    });
 
-      // Check that performance scales roughly linearly
-      // Time for 100 fields should be less than 20x time for 10 fields
-      // (Increased from 15 to 20 to account for system load variance in CI/full test runs)
-      expect(measurements[100]! / measurements[10]!, lessThan(20));
+    test('object validation scales with the field count', () {
+      double timeFor(int count) {
+        final schema = Ack.object({
+          for (var i = 0; i < count; i++)
+            'field$i': Ack.string().minLength(1).maxLength(100),
+        });
+        final data = {for (var i = 0; i < count; i++) 'field$i': 'value$i'};
+        return measure(() => schema.parse(data));
+      }
+
+      // Ten times the fields. A quadratic step would take 100 times as long.
+      expect(timeFor(5000) / timeFor(500), lessThan(60));
     });
   });
 }

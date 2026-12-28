@@ -26,7 +26,7 @@ final class DiscriminatedObjectSchema<T extends Object>
     super.description,
     super.constraints,
     super.refinements,
-  }) : schemas = Map.unmodifiable(schemas) {
+  }) : schemas = unmodifiableMapCopy<String, AckSchema<JsonMap, T>>(schemas) {
     if (discriminatorKey.isEmpty) {
       throw ArgumentError.value(
         discriminatorKey,
@@ -87,13 +87,15 @@ final class DiscriminatedObjectSchema<T extends Object>
     SchemaContext context,
   ) {
     if (!mapValue.containsKey(discriminatorKey)) {
-      final constraintError = ObjectRequiredPropertiesConstraint(
-        missingPropertyKey: discriminatorKey,
-      ).validate(mapValue);
-
+      // No branch has validated the object yet, so the error must not carry
+      // the object.
       return SchemaResult.fail(
         SchemaConstraintsError(
-          constraints: constraintError != null ? [constraintError] : [],
+          constraints: [
+            ObjectRequiredPropertiesConstraint(
+              missingPropertyKey: discriminatorKey,
+            ).toError(),
+          ],
           context: context.createChild(
             name: discriminatorKey,
             schema: const StringSchema(),
@@ -170,15 +172,15 @@ final class DiscriminatedObjectSchema<T extends Object>
     // codec outputs consistently immutable (like object branches) so the
     // discriminator cannot be mutated post-parse into a different encode branch.
     final Object normalized = switch (parsed) {
-      Map<String, String>() => Map<String, String>.unmodifiable({
+      Map<String, String>() => UnmodifiableMapView<String, String>({
         discriminatorKey: discValue,
         ...parsed,
       }),
-      Map<String, Object>() => Map<String, Object>.unmodifiable({
+      Map<String, Object>() => UnmodifiableMapView<String, Object>({
         discriminatorKey: discValue,
         ...parsed,
       }),
-      _ => Map<String, Object?>.unmodifiable({
+      _ => UnmodifiableMapView<String, Object?>({
         discriminatorKey: discValue,
         ...mapValue,
       }),
@@ -196,10 +198,10 @@ final class DiscriminatedObjectSchema<T extends Object>
     );
   }
 
-  /// Encodes [runtime] through [encodeThrough], then writes the union-owned
-  /// discriminator onto the boundary. Rethrows a thrown `Error` with its
-  /// original stack trace, wraps a thrown `Exception` in
-  /// [SchemaEncodeError.encoderThrew], and rejects a branch that emitted a
+  /// Encodes [runtime] through [encodeThrough] and returns an unmodifiable
+  /// boundary that starts with the union-owned discriminator. Rethrows a
+  /// thrown `Error` with its original stack trace, wraps a thrown `Exception`
+  /// in [SchemaEncodeError.encoderThrew], and rejects a branch that emitted a
   /// conflicting discriminator value.
   SchemaResult<JsonMap> _encodeBranch(
     AckSchema<JsonMap, T> encodeThrough,
@@ -241,8 +243,17 @@ final class DiscriminatedObjectSchema<T extends Object>
         ),
       );
     }
+    // A plain object branch has just built this map. It is unmodifiable, and
+    // the discriminator, the first property of the effective branch, is its
+    // first key.
+    if (encodeThrough is ObjectSchema && existing != null) return encoded;
 
-    return SchemaResult.ok({discriminatorKey: discValue, ...boundary});
+    return SchemaResult.ok(
+      UnmodifiableMapView<String, Object?>({
+        discriminatorKey: discValue,
+        ...boundary,
+      }),
+    );
   }
 
   /// Returns the effective schema for [discriminatorValue].
@@ -351,7 +362,7 @@ final class DiscriminatedObjectSchema<T extends Object>
   }
 
   @override
-  @protected
+  @internal
   SchemaResult<T> parseWithContext(Object? value, SchemaContext context) {
     final nullResult = handleNullInput(value, context);
     if (nullResult != null) return nullResult;
@@ -390,11 +401,15 @@ final class DiscriminatedObjectSchema<T extends Object>
       return SchemaResult.fail(result.getError());
     }
 
-    final normalized = _normalizeParsedMapRuntime(
-      result.getOrThrow()!,
-      discValue,
-      context,
-    );
+    final parsed = result.getOrThrow()!;
+    // A plain object branch returns a new unmodifiable map that starts with
+    // the discriminator it has just validated, which is exactly what
+    // normalization would rebuild.
+    if (effective is ObjectSchema) {
+      return applyConstraintsAndRefinements(parsed, context);
+    }
+
+    final normalized = _normalizeParsedMapRuntime(parsed, discValue, context);
     if (normalized.isFail) {
       return SchemaResult.fail(normalized.getError());
     }
@@ -404,7 +419,7 @@ final class DiscriminatedObjectSchema<T extends Object>
   }
 
   @override
-  @protected
+  @internal
   SchemaResult<T> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,
@@ -520,10 +535,7 @@ final class DiscriminatedObjectSchema<T extends Object>
         checkRuntime: checkBranch,
       );
       if (encoded.isFail) return SchemaResult.fail(encoded.getError());
-      final boundary = encoded.getOrNull();
-      if (boundary != null) {
-        return SchemaResult.ok(Map.unmodifiable(boundary));
-      }
+      if (encoded.getOrNull() != null) return encoded;
 
       // Null boundary from a successful encode is not expected here; surface
       // a matching nested error to preserve the original fallback.
@@ -589,9 +601,7 @@ final class DiscriminatedObjectSchema<T extends Object>
       matchedDiscValue = discValue;
     }
 
-    if (matchedBoundary != null) {
-      return SchemaResult.ok(Map.unmodifiable(matchedBoundary));
-    }
+    if (matchedBoundary != null) return SchemaResult.ok(matchedBoundary);
 
     return SchemaResult.fail(
       SchemaNestedError(errors: errors, context: context),

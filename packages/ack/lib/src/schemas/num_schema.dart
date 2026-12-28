@@ -18,7 +18,7 @@ sealed class NumSchema<T extends num> extends AckSchema<T, T> {
   });
 
   @override
-  @protected
+  @internal
   SchemaResult<T> applyConstraintsAndRefinements(
     T value,
     SchemaContext context, {
@@ -65,7 +65,7 @@ final class IntegerSchema extends NumSchema<int>
   });
 
   @override
-  @protected
+  @internal
   SchemaResult<int> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,
@@ -150,7 +150,7 @@ final class DoubleSchema extends NumSchema<double>
   });
 
   @override
-  @protected
+  @internal
   SchemaResult<double> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,
@@ -231,7 +231,7 @@ final class NumberSchema extends NumSchema<num>
   });
 
   @override
-  @protected
+  @internal
   SchemaResult<num> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,

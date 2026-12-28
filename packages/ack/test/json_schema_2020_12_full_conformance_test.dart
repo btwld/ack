@@ -28,6 +28,11 @@ Future<void> main() async {
               reason: testCase['description'] as String,
             );
             expect(
+              schema.safeEncode(testCase['data']).isOk,
+              expected,
+              reason: 'encode: ${testCase['description']}',
+            );
+            expect(
               roundTrip.safeParse(testCase['data']).isOk,
               expected,
               reason: 'export: ${testCase['description']}',

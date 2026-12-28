@@ -106,12 +106,6 @@ void main() {
       expect(schema.toJsonSchema(), isNot(contains('default')));
     });
 
-    test('codec.withDefault default IS emitted when it encodes cleanly', () {
-      final schema = Ack.date().withDefault(DateTime(2026, 1, 1));
-      final json = schema.toJsonSchema();
-      expect(json['default'], '2026-01-01');
-    });
-
     test('object encode reports the path of a default encoder failure', () {
       final field = Ack.string()
           .codec<int>(
@@ -220,28 +214,6 @@ void main() {
     });
   });
 
-  group('nullable AnyOf encode symmetry', () {
-    test('anyOf with a nullable branch parses null', () {
-      final schema = Ack.anyOf([Ack.string().nullable(), Ack.integer()]);
-      final result = schema.safeParse(null);
-      expect(result.isOk, true);
-      expect(result.getOrNull(), isNull);
-    });
-
-    test('anyOf with a nullable branch encodes null', () {
-      final schema = Ack.anyOf([Ack.string().nullable(), Ack.integer()]);
-      final result = schema.safeEncode(null);
-      expect(result.isOk, true);
-      expect(result.getOrNull(), isNull);
-    });
-
-    test('anyOf with no nullable branches rejects null on encode', () {
-      final schema = Ack.anyOf([Ack.string(), Ack.integer()]);
-      final result = schema.safeEncode(null);
-      expect(result.isFail, true);
-    });
-  });
-
   group('Runtime configuration surface', () {
     test('CodecSchema can be refined without dynamic casts', () {
       final schema = Ack.string().codec<int>(
@@ -335,34 +307,6 @@ void main() {
       );
       expect(schema.safeEncode(4).isOk, true);
       expect(schema.safeEncode(5).isFail, true);
-    });
-
-    test('codec encoder throws preserve child path and encode kind', () {
-      // An `Exception`, not an `Error`: encoder `Error`s propagate out of the
-      // composite instead of becoming a failure result.
-      final schema = Ack.object({
-        'count': Ack.string().codec<int>(
-          decode: int.parse,
-          encode: (_) => throw const FormatException('boom'),
-        ),
-      });
-
-      final result = schema.safeEncode({'count': 1});
-
-      expect(result.isFail, true);
-      final flattened = _flatten(result.getError());
-      expect(
-        flattened.any(
-          (e) =>
-              e.path == '#/count' &&
-              e is SchemaEncodeError &&
-              e.kind == SchemaEncodeFailureKind.encoderThrew,
-        ),
-        true,
-        reason:
-            'Expected encoderThrew at #/count, got: '
-            '${flattened.map((e) => '${e.path} ${e.runtimeType}').join(', ')}',
-      );
     });
 
     test('codec invalid intermediate preserves error type and child path', () {

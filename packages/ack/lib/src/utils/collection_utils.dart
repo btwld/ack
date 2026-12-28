@@ -5,6 +5,16 @@ import '../common_types.dart';
 /// Maximum number of traversed collections on one path outside lazy recursion.
 const maxInputCollectionDepth = 100;
 
+/// Returns an unmodifiable `Map<K, V>` that holds a copy of [other]'s entries.
+///
+/// Use this instead of `Map<K, V>.unmodifiable(other)`, which does exactly
+/// this on the VM. Compiled to JavaScript, that constructor builds the SDK's
+/// constant map, which keeps string keys on a JavaScript object and asks that
+/// object `hasOwnProperty(key)`. A key named `hasOwnProperty` takes the
+/// method's place, and every later lookup on the map throws.
+Map<K, V> unmodifiableMapCopy<K, V>(Map<dynamic, dynamic> other) =>
+    UnmodifiableMapView<K, V>(Map<K, V>.from(other));
+
 /// Returns a detached, recursively unmodifiable snapshot of [value].
 ///
 /// Nested maps, lists, and sets are copied without validating their contents.
@@ -304,43 +314,31 @@ final class _CollectionWalker {
       }
     }
     return stringKeys
-        ? Map<String, Object?>.unmodifiable(entries.cast<String, Object?>())
-        : Map<Object?, Object?>.unmodifiable(entries);
+        ? unmodifiableMapCopy<String, Object?>(entries)
+        : unmodifiableMapCopy<Object?, Object?>(entries);
   }
 
   Map<K, Object?> _freezeDefaultMap<K>(
     Map<K, Object?> source,
     Map<Object?, Object?> entries,
   ) => switch (source) {
-    Map<K, int>() => Map<K, int>.unmodifiable(entries.cast<K, int>()),
-    Map<K, double>() => Map<K, double>.unmodifiable(entries.cast<K, double>()),
-    Map<K, num>() => Map<K, num>.unmodifiable(entries.cast<K, num>()),
-    Map<K, bool>() => Map<K, bool>.unmodifiable(entries.cast<K, bool>()),
-    Map<K, String>() => Map<K, String>.unmodifiable(entries.cast<K, String>()),
-    Map<K, DateTime>() => Map<K, DateTime>.unmodifiable(
-      entries.cast<K, DateTime>(),
-    ),
-    Map<K, Uri>() => Map<K, Uri>.unmodifiable(entries.cast<K, Uri>()),
-    Map<K, Duration>() => Map<K, Duration>.unmodifiable(
-      entries.cast<K, Duration>(),
-    ),
-    Map<K, int?>() => Map<K, int?>.unmodifiable(entries.cast<K, int?>()),
-    Map<K, double?>() => Map<K, double?>.unmodifiable(
-      entries.cast<K, double?>(),
-    ),
-    Map<K, num?>() => Map<K, num?>.unmodifiable(entries.cast<K, num?>()),
-    Map<K, bool?>() => Map<K, bool?>.unmodifiable(entries.cast<K, bool?>()),
-    Map<K, String?>() => Map<K, String?>.unmodifiable(
-      entries.cast<K, String?>(),
-    ),
-    Map<K, DateTime?>() => Map<K, DateTime?>.unmodifiable(
-      entries.cast<K, DateTime?>(),
-    ),
-    Map<K, Uri?>() => Map<K, Uri?>.unmodifiable(entries.cast<K, Uri?>()),
-    Map<K, Duration?>() => Map<K, Duration?>.unmodifiable(
-      entries.cast<K, Duration?>(),
-    ),
-    _ => Map<K, Object?>.unmodifiable(entries.cast<K, Object?>()),
+    Map<K, int>() => unmodifiableMapCopy<K, int>(entries),
+    Map<K, double>() => unmodifiableMapCopy<K, double>(entries),
+    Map<K, num>() => unmodifiableMapCopy<K, num>(entries),
+    Map<K, bool>() => unmodifiableMapCopy<K, bool>(entries),
+    Map<K, String>() => unmodifiableMapCopy<K, String>(entries),
+    Map<K, DateTime>() => unmodifiableMapCopy<K, DateTime>(entries),
+    Map<K, Uri>() => unmodifiableMapCopy<K, Uri>(entries),
+    Map<K, Duration>() => unmodifiableMapCopy<K, Duration>(entries),
+    Map<K, int?>() => unmodifiableMapCopy<K, int?>(entries),
+    Map<K, double?>() => unmodifiableMapCopy<K, double?>(entries),
+    Map<K, num?>() => unmodifiableMapCopy<K, num?>(entries),
+    Map<K, bool?>() => unmodifiableMapCopy<K, bool?>(entries),
+    Map<K, String?>() => unmodifiableMapCopy<K, String?>(entries),
+    Map<K, DateTime?>() => unmodifiableMapCopy<K, DateTime?>(entries),
+    Map<K, Uri?>() => unmodifiableMapCopy<K, Uri?>(entries),
+    Map<K, Duration?>() => unmodifiableMapCopy<K, Duration?>(entries),
+    _ => unmodifiableMapCopy<K, Object?>(entries),
   };
 }
 

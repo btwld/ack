@@ -169,3 +169,99 @@ schemaFixtures() => [
     ],
   ),
 ];
+
+/// Documents that declare a dialect `mcp_dart` does not evaluate inside a
+/// keyword that the dialect of their root does not define.
+///
+/// `mcp_dart` reads a whole document in the root's dialect, so it never reads
+/// that keyword and the tool can be called with `valid`. Nested in a native
+/// object the root is a 2020-12 one: `readNested` says whether `mcp_dart`
+/// then reads the keyword and refuses the declaration.
+const unreadDeclarationDocuments =
+    <
+      ({
+        String name,
+        Map<String, Object?> document,
+        JsonMap valid,
+        bool readNested,
+      })
+    >[
+      (
+        name: 'dependencies under a 2020-12 root',
+        document: {
+          'type': 'object',
+          'properties': {
+            'card': {'type': 'string'},
+            'billing': {'type': 'string'},
+          },
+          'dependencies': {
+            'card': {
+              r'$schema': 'http://json-schema.org/draft-06/schema#',
+              'required': ['billing'],
+            },
+          },
+        },
+        valid: {'card': '4111', 'billing': 'x'},
+        readNested: false,
+      ),
+      (
+        name: 'additionalItems under a 2020-12 root',
+        document: {
+          'type': 'object',
+          'properties': {
+            'tags': {
+              'type': 'array',
+              'items': {'type': 'string'},
+              'additionalItems': {
+                r'$schema': 'https://json-schema.org/draft/2019-09/schema',
+              },
+            },
+          },
+        },
+        valid: {
+          'tags': ['a'],
+        },
+        readNested: false,
+      ),
+      (
+        name: 'contentSchema under a Draft 7 root',
+        document: {
+          r'$schema': 'http://json-schema.org/draft-07/schema#',
+          'type': 'object',
+          'properties': {
+            'payload': {
+              'type': 'string',
+              'contentMediaType': 'application/json',
+              'contentSchema': {
+                r'$schema': 'https://json-schema.org/draft/2019-09/schema',
+                'type': 'object',
+              },
+            },
+          },
+        },
+        valid: {'payload': '{}'},
+        readNested: true,
+      ),
+    ];
+
+/// An object schema whose rendered root also carries [keywords].
+ObjectSchema rendering(Map<String, Object?> keywords) =>
+    Ack.object({}).constrain(Keywords(keywords));
+
+/// A user constraint that accepts every value and renders [keywords].
+final class Keywords<T extends Object> extends Constraint<T>
+    with Validator<T>, JsonSchemaSpec<T> {
+  Keywords(this.keywords)
+    : super(constraintKey: 'keywords', description: 'Renders keywords.');
+
+  final Map<String, Object?> keywords;
+
+  @override
+  bool isValid(T value) => true;
+
+  @override
+  String buildMessage(T value) => 'unused';
+
+  @override
+  Map<String, Object?> toJsonSchema() => keywords;
+}

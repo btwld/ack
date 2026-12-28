@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import '../test_utils/dart_process.dart';
 import 'offline_build_versions.dart';
 
 void _copyDirectory(
@@ -28,19 +29,6 @@ void _copyDirectory(
       entity.copySync(target);
     }
   }
-}
-
-Future<ProcessResult> _run(Directory directory, List<String> arguments) {
-  return Process.run('dart', arguments, workingDirectory: directory.path);
-}
-
-void _expectSuccess(ProcessResult result, String command) {
-  expect(
-    result.exitCode,
-    0,
-    reason:
-        '$command failed\nSTDOUT:\n${result.stdout}\nSTDERR:\n${result.stderr}',
-  );
 }
 
 Map<String, String> _generatedContents(Directory directory) => {
@@ -100,12 +88,12 @@ dependency_overrides:
     path: ${p.join(projectRoot.path, 'packages', 'ack')}
 ''');
 
-        _expectSuccess(
-          await _run(temporaryExample, ['pub', 'get', '--offline']),
+        expectSuccess(
+          await runDart(temporaryExample, ['pub', 'get', '--offline']),
           'dart pub get --offline',
         );
-        _expectSuccess(
-          await _run(temporaryExample, ['run', 'build_runner', 'build']),
+        expectSuccess(
+          await runDart(temporaryExample, ['run', 'build_runner', 'build']),
           'clean build_runner build',
         );
 
@@ -139,13 +127,13 @@ dependency_overrides:
           expect(entry.value, isNot(contains('toMap')));
         }
 
-        _expectSuccess(
-          await _run(temporaryExample, ['analyze', '--fatal-infos']),
+        expectSuccess(
+          await runDart(temporaryExample, ['analyze', '--fatal-infos']),
           'dart analyze --fatal-infos',
         );
-        _expectSuccess(await _run(temporaryExample, ['test']), 'dart test');
-        _expectSuccess(
-          await _run(temporaryExample, ['run', 'build_runner', 'build']),
+        expectSuccess(await runDart(temporaryExample, ['test']), 'dart test');
+        expectSuccess(
+          await runDart(temporaryExample, ['run', 'build_runner', 'build']),
           'second build_runner build',
         );
         expect(_generatedContents(temporaryExample), first);
@@ -196,8 +184,8 @@ dependency_overrides:
     path: ${p.join(projectRoot.path, 'packages', 'ack')}
 ''');
 
-      _expectSuccess(
-        await _run(temporaryExample, ['pub', 'get', '--offline']),
+      expectSuccess(
+        await runDart(temporaryExample, ['pub', 'get', '--offline']),
         'dart pub get --offline',
       );
 
@@ -215,19 +203,19 @@ dependency_overrides:
       );
       final before = generatedFile.readAsStringSync();
 
-      _expectSuccess(
-        await _run(temporaryExample, ['run', 'build_runner', 'build']),
+      expectSuccess(
+        await runDart(temporaryExample, ['run', 'build_runner', 'build']),
         'outputs-present build_runner build',
       );
 
       final after = generatedFile.readAsStringSync();
       expect(after, isNot(equals(before)));
       expect(after, contains('nickname'));
-      _expectSuccess(
-        await _run(temporaryExample, ['analyze', '--fatal-infos']),
+      expectSuccess(
+        await runDart(temporaryExample, ['analyze', '--fatal-infos']),
         'dart analyze --fatal-infos',
       );
-      _expectSuccess(await _run(temporaryExample, ['test']), 'dart test');
+      expectSuccess(await runDart(temporaryExample, ['test']), 'dart test');
     } finally {
       temporaryRoot.deleteSync(recursive: true);
     }

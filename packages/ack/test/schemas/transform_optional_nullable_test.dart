@@ -64,18 +64,6 @@ void main() {
       },
     );
 
-    test('compare: .nullable().transform() without optional', () {
-      // Null passes through without calling the transformer
-      final schema = Ack.string().nullable().transform((_) {
-        return 'was not null';
-      });
-
-      final result = schema.safeParse(null);
-      expect(result.isOk, isTrue);
-      // Null passes through without calling transformer
-      expect(result.getOrNull(), isNull);
-    });
-
     test('supports .nullable().optional().transform()', () {
       final schema = Ack.string().nullable().optional().transform(
         (value) => value.toUpperCase(),

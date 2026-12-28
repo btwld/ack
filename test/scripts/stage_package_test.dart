@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 
+import '../support/process.dart';
+
 void main() {
   late Directory output;
 
@@ -17,7 +19,7 @@ void main() {
   test('a staged package leaves the workspace and keeps the lint config', () {
     final result = _stage(['ack_firebase_ai', '${output.path}/staged']);
 
-    expect(result.exitCode, 0, reason: '${result.stderr}');
+    expect(result.exitCode, 0, reason: processOutput(result));
     final staged = '${result.stdout}'.trim();
     expect(staged, endsWith('packages/ack_firebase_ai'));
 
@@ -49,7 +51,7 @@ void main() {
       '--local-deps',
     ]);
 
-    expect(result.exitCode, 0, reason: '${result.stderr}');
+    expect(result.exitCode, 0, reason: processOutput(result));
     final staged = '${result.stdout}'.trim();
 
     final pubspec =
@@ -73,7 +75,7 @@ void main() {
   test('an unknown package reports the usage', () {
     final result = _stage(['not_an_ack_package', '${output.path}/staged']);
 
-    expect(result.exitCode, 64);
+    expect(result.exitCode, 64, reason: processOutput(result));
     expect(result.stderr, contains('Unknown package'));
   });
 }

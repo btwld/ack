@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 
 import '../helpers.dart';
+import '../utils/datetime_utils.dart';
 import 'constraint.dart';
 
 /// Type of pattern matching operation.
@@ -267,19 +268,48 @@ final _uuidPattern = RegExp(
   r'^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$',
 );
 
-/// Validates the URI format shared by native strings and JSON Schema.
-bool isValidUriFormat(String value) {
+/// Validates the format of `Ack.string().uri()` and `Ack.uri()`.
+///
+/// The value must contain no ASCII control character, and Dart's [Uri] must
+/// parse it with a scheme and a non-empty host. This is not an RFC 3986
+/// check: [Uri] parsing also accepts, for example, spaces and non-ASCII
+/// characters.
+///
+/// The JSON Schema importer does not use this function. It asserts an
+/// imported `format: uri` with its own, stricter check.
+bool isValidUriFormat(String value) => tryParseUriFormat(value) != null;
+
+/// The [Uri] of a [value] that [isValidUriFormat] accepts, or `null`.
+///
+/// `Ack.uri()` decodes with this, so a URI is parsed once.
+Uri? tryParseUriFormat(String value) {
+  if (hasAsciiControl(value)) return null;
   final u = Uri.tryParse(value);
-  return u != null && u.hasScheme && u.host.isNotEmpty;
+
+  return u != null && u.hasScheme && u.host.isNotEmpty ? u : null;
 }
 
-/// Validates the ISO 8601 date format (`YYYY-MM-DD`) shared by native strings
-/// and JSON Schema.
-bool isValidIso8601Date(String value) {
-  if (value.length != 10) return false;
-  final date = DateTime.tryParse(value);
-  if (date == null) return false;
-  return date.toIso8601String().startsWith(value);
+/// Validates the ISO 8601 date format (`YYYY-MM-DD`) of native strings.
+bool isValidIso8601Date(String value) => tryParseLocalDate(value) != null;
+
+/// The local [DateTime] of a [value] that [isValidIso8601Date] accepts, or
+/// `null`.
+///
+/// `Ack.date()` decodes with this, so a date is parsed once.
+DateTime? tryParseLocalDate(String value) {
+  // A full date has ten characters. Other lengths are refused without a
+  // pattern match.
+  if (value.length != 10) return null;
+  final fields = parseFullDate(value);
+  if (fields == null) return null;
+  final (year, month, day) = fields;
+  final date = DateTime(year, month, day);
+
+  // A time zone can skip a whole day, as Samoa did with 2011-12-30. Dart
+  // then returns the following day, and no local date has these fields.
+  return date.year == year && date.month == month && date.day == day
+      ? date
+      : null;
 }
 
 final _iso8601DateTimePattern = RegExp(
@@ -288,11 +318,16 @@ final _iso8601DateTimePattern = RegExp(
 
 /// Whether the seconds field in [value] can be represented by [DateTime].
 ///
+/// [value] must be a date-time that [isValidRfc3339DateTime] accepts, as it is
+/// for the codec, which asks only after that rule passed. The answer for any
+/// other string means nothing.
+///
 /// Dart normalizes an RFC 3339 leap second (`:60`) to the following minute,
 /// so a lossless datetime codec must reject it before decoding.
 bool isDateTimeSecondRepresentableByDart(String value) {
-  final match = _iso8601DateTimePattern.firstMatch(value);
-  return match != null && match[6] != '60';
+  // A valid date-time starts with `YYYY-MM-DDTHH:MM:SS`, so its seconds are
+  // at offset 17, and reading them there saves a second pattern match.
+  return value.length >= 19 && !value.startsWith('60', 17);
 }
 
 /// Validates the date-time format shared by native strings and JSON Schema.

@@ -4,14 +4,17 @@ import 'package:test/test.dart';
 
 void main() {
   group('Schema variable models', () {
-    test('User parses valid data', () {
-      final data = {'name': 'Alice', 'age': 30, 'active': true};
+    test('User parses valid data and omits an absent optional field', () {
+      final wire = {'name': 'Alice', 'age': 30, 'active': true};
 
-      final user = User.parse(data);
+      final user = User.parse(wire);
 
       expect(user.name, 'Alice');
       expect(user.age, 30);
       expect(user.active, true);
+      expect(user.accountId, isNull);
+      expect(user.toJson(), wire);
+      expect(User.safeParse(wire).getOrThrow(), user);
     });
 
     test('User exposes a lowerCamelCase field for a snake_case wire key', () {
@@ -26,46 +29,11 @@ void main() {
       expect(user.toJson(), wire);
     });
 
-    test('User validates data through schema', () {
-      final invalidData = {
-        'name': 'Alice',
-        'age': 'not a number', // Invalid type
-        'active': true,
-      };
+    test('User rejects a field of the wrong type', () {
+      final invalid = {'name': 'Alice', 'age': 'not a number', 'active': true};
 
-      expect(() => User.parse(invalidData), throwsA(isA<AckException>()));
-    });
-
-    test('User serializes to a JSON map', () {
-      final user = User.parse({'name': 'Alice', 'age': 30, 'active': true});
-
-      final json = user.toJson();
-
-      expect(json, {'name': 'Alice', 'age': 30, 'active': true});
-      expect(json['name'], 'Alice');
-      expect(json['age'], 30);
-    });
-
-    test('User safeParse returns success for valid data', () {
-      final result = User.safeParse({
-        'name': 'Alice',
-        'age': 30,
-        'active': true,
-      });
-
-      expect(result.isOk, true);
-      expect(result.getOrNull(), isA<User>());
-    });
-
-    test('User safeParse returns failure for invalid data', () {
-      final result = User.safeParse({
-        'name': 'Alice',
-        'age': 'not a number',
-        'active': true,
-      });
-
-      expect(result.isOk, false);
-      expect(result.isFail, true);
+      expect(() => User.parse(invalid), throwsA(isA<AckException>()));
+      expect(User.safeParse(invalid).isFail, isTrue);
     });
   });
 }

@@ -13,7 +13,7 @@ When keeping build_runner 2.16, use a compatible Analyzer 13.x release from
 ## Installation
 
 ```sh
-dart pub add ack:^2.0.0-beta.5 dev:ack_generator:^2.0.0-beta.5 dev:build_runner
+dart pub add ack:^2.0.0-beta.6 dev:ack_generator:^2.0.0-beta.6 dev:build_runner
 ```
 
 ## Schema-first
@@ -125,6 +125,13 @@ calls `generateAckSchemaLibrary`, check `outputKind` before saving `source`.
 The [JSON Schema guide](https://docs.page/btwld/ack/guides/json-schema-integration#find-out-why-a-model-has-no-typed-fields)
 shows how to read `fallbackDiagnostics`.
 
+A typed model cannot have the name of a `dart:core` declaration. In `auto`
+mode, a definition named `Error`, or an inline object whose generated name is
+`StateError`, makes the file use validated value models. The model of
+`$defs.Error` keeps the name `Error`. In a library that imports the generated
+file, that name refers to the model and not to the SDK class; import the file
+with a prefix or `hide Error` to use the SDK class.
+
 String length bounds count Unicode code points in both typed output and
 imported schemas. One numeric edge case remains: `Ack.fromJsonSchema` can
 accept an integral JSON number beyond Dart's `int` range as an integral
@@ -143,6 +150,6 @@ becomes schema data.
 
 ## Learn more
 
-- [Model Code Generation](https://concepta.dev/documentation/ack/core-concepts/typesafe-schemas): both directions, field inference, sealed unions, custom schema resolution, and build configuration.
-- [JSON Schema Integration](https://concepta.dev/documentation/ack/guides/json-schema-integration): generating models from `.schema.json` files.
-- [Migration guide](https://concepta.dev/documentation/ack/getting-started/migration-guide)
+- [Model Code Generation](https://docs.page/btwld/ack/core-concepts/typesafe-schemas): both directions, field inference, sealed unions, custom schema resolution, and build configuration.
+- [JSON Schema Integration](https://docs.page/btwld/ack/guides/json-schema-integration): generating models from `.schema.json` files.
+- [Migration guide](https://docs.page/btwld/ack/getting-started/migration-guide)

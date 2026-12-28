@@ -6,10 +6,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import '../test_utils/dart_process.dart';
 import 'offline_build_versions.dart';
-
-Future<ProcessResult> _run(Directory directory, List<String> arguments) =>
-    Process.run('dart', arguments, workingDirectory: directory.path);
 
 void main() {
   test(
@@ -71,14 +69,14 @@ final class Child with _$ChildAck {
 }
 ''');
 
-      final pubGet = await _run(temporary, ['pub', 'get', '--offline']);
+      final pubGet = await runDart(temporary, ['pub', 'get', '--offline']);
       expect(
         pubGet.exitCode,
         0,
         reason: 'dart pub get failed\n${pubGet.stdout}\n${pubGet.stderr}',
       );
 
-      final build = await _run(temporary, [
+      final build = await runDart(temporary, [
         'run',
         'build_runner',
         'build',

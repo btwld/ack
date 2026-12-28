@@ -1,6 +1,12 @@
 import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
+/// The message of each failing field of [result].
+Map<String, String> _fieldMessages(SchemaResult<Object> result) => {
+  for (final error in (result.getError() as SchemaNestedError).errors)
+    error.path: (error as SchemaConstraintsError).constraints.single.message,
+};
+
 void main() {
   group('Signup Schema with Password Confirmation', () {
     late AckSchema signupSchema;
@@ -140,14 +146,10 @@ void main() {
             reason: 'Should reject invalid email: $email',
           );
 
-          final error = result.getError();
-          if (error is SchemaConstraintsError) {
-            expect(
-              error.constraints.any((c) => c.message.contains('email')),
-              isTrue,
-              reason: 'Should have email validation error for: $email',
-            );
-          }
+          expect(_fieldMessages(result), {
+            '#/email':
+                'Invalid email format. Expected format like user@example.com.',
+          }, reason: email);
         }
       });
 
@@ -161,13 +163,10 @@ void main() {
           });
 
           expect(result.isFail, isTrue);
-          final error = result.getError();
-          if (error is SchemaConstraintsError) {
-            expect(
-              error.constraints.any((c) => c.message.contains('email')),
-              isTrue,
-            );
-          }
+          expect(_fieldMessages(result), {
+            '#/email':
+                'Invalid email format. Expected format like user@example.com.',
+          });
         },
       );
     });
@@ -181,13 +180,10 @@ void main() {
         });
 
         expect(result.isFail, isTrue);
-        final error = result.getError();
-        if (error is SchemaConstraintsError) {
-          expect(
-            error.constraints.any((c) => c.message.contains('Minimum 8')),
-            isTrue,
-          );
-        }
+        expect(_fieldMessages(result), {
+          '#/password': 'Too short. Minimum 8 characters, got 7.',
+          '#/confirmPassword': 'Too short. Minimum 8 characters, got 7.',
+        });
       });
 
       test('should fail when confirmPassword is too short', () {
@@ -198,13 +194,9 @@ void main() {
         });
 
         expect(result.isFail, isTrue);
-        final error = result.getError();
-        if (error is SchemaConstraintsError) {
-          expect(
-            error.constraints.any((c) => c.message.contains('Minimum 8')),
-            isTrue,
-          );
-        }
+        expect(_fieldMessages(result), {
+          '#/confirmPassword': 'Too short. Minimum 8 characters, got 7.',
+        });
       });
 
       test('should validate base constraints before refinement', () {
@@ -255,26 +247,21 @@ void main() {
         });
 
         expect(result.isFail, isTrue);
-        final error = result.getError();
-        if (error is SchemaConstraintsError) {
-          expect(
-            error.constraints.any((c) => c.message.contains('Minimum 8')),
-            isTrue,
-          );
-        }
+        expect(_fieldMessages(result), {
+          '#/password': 'Too short. Minimum 8 characters, got 0.',
+          '#/confirmPassword': 'Too short. Minimum 8 characters, got 0.',
+        });
       });
 
       test('should handle missing fields', () {
         final result = signupSchema.safeParse({'email': 'user@example.com'});
 
         expect(result.isFail, isTrue);
-        final error = result.getError();
-        if (error is SchemaConstraintsError) {
-          expect(
-            error.constraints.any((c) => c.message.contains('required')),
-            isTrue,
-          );
-        }
+        expect(_fieldMessages(result), {
+          '#/password': 'Required property "password" is missing.',
+          '#/confirmPassword':
+              'Required property "confirmPassword" is missing.',
+        });
       });
 
       test('should handle null values', () {

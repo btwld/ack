@@ -9,6 +9,7 @@ import 'package:source_gen/source_gen.dart';
 
 import '../json/helper_names.dart';
 import '../models/schema_model_graph.dart';
+import '../utils/generation_error.dart';
 import '../utils/string_literal.dart';
 import 'generated_companion_visibility.dart';
 
@@ -395,7 +396,7 @@ abstract base class ModelGraphBuilderBase {
       if (validateMapKey != null) {
         validateMapKey(type);
       } else if (!isSupportedMapKey(type)) {
-        throw InvalidGenerationSource(
+        throw generationError(
           'Generated Ack models support only Map<String, T> runtime types; '
           'received ${type.getDisplayString()}.',
           element: context,

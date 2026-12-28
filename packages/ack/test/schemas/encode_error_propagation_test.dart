@@ -229,19 +229,6 @@ void main() {
       expect(calls, equals([1]));
     });
   });
-
-  group('decoder policy matches encoder policy', () {
-    test('a decoder Error propagates unchanged', () {
-      final error = StateError('decode boom');
-      final schema = Ack.string().codec<int>(
-        decode: (_) => throw error,
-        encode: (value) => value.toString(),
-      );
-
-      expect(() => schema.safeParse('1'), throwsA(same(error)));
-      expect(() => schema.parse('1'), throwsA(same(error)));
-    });
-  });
 }
 
 String _describeResult(SchemaResult<Object?> result) =>

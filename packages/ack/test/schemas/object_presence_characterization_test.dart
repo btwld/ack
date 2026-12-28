@@ -43,7 +43,6 @@ void main() {
             };
             final Map<String, Object?> input = nested ? {'child': map} : map;
             // Exercise the runtime loop independently of parse and encode.
-            // ignore: invalid_use_of_protected_member
             final runtime = schema.validateRuntimeWithContext(
               input,
               SchemaContext(name: 'matrix', schema: schema, value: input),

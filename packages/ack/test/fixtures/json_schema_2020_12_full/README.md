@@ -10,8 +10,7 @@ The GitHub archive SHA-256 is
 The fixtures mirror upstream, except four trailing-space lines were normalized
 for diff hygiene. They are intended for fully offline validation: URLs under
 `http://localhost:1234/` identify files in
-`remotes/` and must never trigger network fetches. The historical selected
-subset in `../json_schema_import/` remains a separate regression corpus.
+`remotes/` and must never trigger network fetches.
 
 Do not count the presence of these files as a conformance pass. The conformance
 tests exercise every required group and the optional format-assertion groups

@@ -7,7 +7,8 @@ import 'package:ack/ack.dart';
 import 'package:test/test.dart';
 
 /// Pins the naming rule in ARCHITECTURE.md: identifier values are
-/// snake_case; field names in serialized maps are camelCase.
+/// snake_case; field names in serialized maps are camelCase. The same scan of
+/// the library sources keeps one SDK constructor out of them.
 void main() {
   final sources = {
     for (final file in Directory('lib').listSync(recursive: true))
@@ -163,6 +164,51 @@ void main() {
       }
     }
   });
+
+  // Compiled to JavaScript, the SDK's `Map.unmodifiable` builds a constant
+  // map whose lookups all throw once a key is named `hasOwnProperty`.
+  // `unmodifiableMapCopy` does what that constructor does on the VM.
+  test('library sources never use Map.unmodifiable', () {
+    expect(
+      _mapUnmodifiableUses(
+        _withoutComments('''
+      final a = Map.unmodifiable(b);
+      final c = Map<String, List<int>>.unmodifiable(d);
+      final e = Map<
+        String,
+        int
+      >.unmodifiable(f);
+      final g = Map<String, int>.unmodifiableOf(h);
+      final i = j.map(Map<String, int>.unmodifiable);
+      final k = List<Map<String, int>>.unmodifiable(l);
+      final m = Set<String>.unmodifiable(n);
+      final o = UnmodifiableMapView<String, int>(p);
+      final q = 'Map.unmodifiable(r)';
+      // Map.unmodifiable(s)
+      final t = u; // not Map.unmodifiable(v)
+      final w = 'https://a.example'; final x = Map.unmodifiable(y);
+    '''),
+      ),
+      [
+        'final a = Map.unmodifiable(b);',
+        'final c = Map<String, List<int>>.unmodifiable(d);',
+        '>.unmodifiable(f);',
+        'final g = Map<String, int>.unmodifiableOf(h);',
+        'final i = j.map(Map<String, int>.unmodifiable);',
+        "final w = 'https://a.example'; final x = Map.unmodifiable(y);",
+      ],
+    );
+    expect(
+      sources.values.where((source) => source.contains('unmodifiableMapCopy<')),
+      isNotEmpty,
+      reason: 'the scan did not see the sources that copy a map',
+    );
+
+    expect([
+      for (final MapEntry(key: path, value: source) in sources.entries)
+        for (final line in _mapUnmodifiableUses(source)) '$path: $line',
+    ], isEmpty);
+  });
 }
 
 /// The only constraint key built from a value: a user-named pattern.
@@ -231,11 +277,55 @@ Map<String, String> _identifierValues(
   return values;
 }
 
-/// [source] with `//` comment lines removed, keeping string contents intact.
-String _withoutComments(String source) => source
-    .split('\n')
-    .map((line) => line.trimLeft().startsWith('//') ? '' : line)
-    .join('\n');
+/// The lines of [source] that name `Map.unmodifiable` or
+/// `Map.unmodifiableOf`, with or without type arguments, called or torn off.
+List<String> _mapUnmodifiableUses(String source) {
+  final lines = <String>[];
+  for (final match in RegExp(
+    r'\.\s*unmodifiable(?:Of)?\b',
+  ).allMatches(source)) {
+    if (_insideString(source, match.start)) continue;
+    // Step back over the type arguments, if any, to the name they follow.
+    var end = match.start;
+    while (end > 0 && source[end - 1].trim().isEmpty) {
+      end--;
+    }
+    if (end > 0 && source[end - 1] == '>') {
+      var depth = 0;
+      do {
+        end--;
+        if (source[end] == '>') depth++;
+        if (source[end] == '<') depth--;
+      } while (depth > 0 && end > 0);
+      while (end > 0 && source[end - 1].trim().isEmpty) {
+        end--;
+      }
+    }
+    if (end == 0) continue;
+    final start = source.lastIndexOf(RegExp(r'[^\w$]'), end - 1) + 1;
+    if (source.substring(start, end) != 'Map') continue;
+
+    final lineStart = source.lastIndexOf('\n', match.start) + 1;
+    final lineEnd = source.indexOf('\n', match.start);
+    lines.add(
+      source.substring(lineStart, lineEnd < 0 ? source.length : lineEnd).trim(),
+    );
+  }
+  return lines;
+}
+
+/// [source] without its `//` comments, whether one takes a whole line or
+/// follows code. A `//` inside a string literal, as in a URL, is not a comment
+/// and stays.
+String _withoutComments(String source) =>
+    source.split('\n').map(_withoutComment).join('\n');
+
+String _withoutComment(String line) {
+  for (var at = line.indexOf('//'); at >= 0; at = line.indexOf('//', at + 1)) {
+    if (!_insideString(line, at)) return line.substring(0, at);
+  }
+  return line;
+}
 
 /// Whether [offset] in [source] falls inside a string literal on its line.
 bool _insideString(String source, int offset) {

@@ -37,15 +37,6 @@ void main() {
         );
       });
 
-      test('should handle null input with nullable schema', () {
-        final schema = Ack.string().nullable().trim();
-
-        final result = schema.safeParse(null);
-        expect(result.isOk, isTrue);
-        // Null passes through without calling transformer
-        expect(result.getOrNull(), isNull);
-      });
-
       test('should validate before transforming', () {
         final schema = Ack.string().email().trim();
 

@@ -16,6 +16,7 @@ import '../constraints/validators.dart';
 import '../context.dart';
 import '../helpers.dart';
 import '../schema_model/ack_schema_model_builder.dart';
+import '../utils/datetime_utils.dart';
 import '../validation/schema_error.dart';
 import '../validation/schema_result.dart';
 
@@ -151,7 +152,7 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   /// The default delegates to [validateRuntimeWithContext], which is correct
   /// for schemas whose parse is just runtime validation. Composite and codec
   /// schemas override this to implement boundary-shape-specific logic.
-  @protected
+  @internal
   SchemaResult<Runtime> parseWithContext(
     Object? value,
     SchemaContext context,
@@ -167,7 +168,7 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   /// MUST implement it; codecs call it on their output to validate decoded /
   /// pre-encode runtime values, and [encodeWithContext] uses it as a
   /// precondition.
-  @protected
+  @internal
   SchemaResult<Runtime> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,
@@ -177,7 +178,7 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   ///
   /// The base class strips `null` before calling this. Subclasses validate
   /// and coerce the non-null [value] to their runtime type as needed.
-  @protected
+  @internal
   SchemaResult<Boundary> encodeWithContext(
     Object value,
     SchemaContext context,
@@ -210,7 +211,7 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   // ---------------------------------------------------------------------------
 
   /// Applies constraints and refinements to a runtime value.
-  @protected
+  @internal
   SchemaResult<Runtime> applyConstraintsAndRefinements(
     Runtime value,
     SchemaContext context, {
@@ -298,7 +299,7 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   /// Validates [value] and returns the validated runtime as the boundary.
   ///
   /// Only safe to call when [Boundary] and [Runtime] are the same type.
-  @protected
+  @internal
   SchemaResult<Boundary> encodeAsBoundary(
     Object value,
     SchemaContext context,
@@ -310,7 +311,7 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   }
 
   /// Returns a runtime-side non-nullable failure.
-  @protected
+  @internal
   SchemaResult<Runtime> failNonNullable(SchemaContext context) {
     final constraintError = NonNullableConstraint().validate(null);
     return SchemaResult.fail(
@@ -322,7 +323,7 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   }
 
   /// Returns an encode-side non-nullable failure.
-  @protected
+  @internal
   SchemaResult<Boundary> failNonNullableEncode(SchemaContext context) {
     return SchemaResult.fail(SchemaEncodeError.nonNullable(context: context));
   }
@@ -332,7 +333,7 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   /// Returns `null` when [inputValue] is non-null; otherwise returns
   /// `SchemaResult.ok(null)` when [acceptsNull] is `true`, or a non-nullable
   /// failure.
-  @protected
+  @internal
   SchemaResult<Runtime>? handleNullInput(
     Object? inputValue,
     SchemaContext context,
@@ -351,11 +352,11 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   ///
   /// Defaults to [isNullable]; subclasses with branch-level null policies (such
   /// as [AnyOfSchema]) override this hook.
-  @protected
+  @internal
   bool get acceptsNull => isNullable;
 
   /// The schema type category for this schema.
-  @protected
+  @internal
   SchemaType get schemaType;
 
   /// Human-readable type name for error messages and debugging.
@@ -572,7 +573,7 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   Map<String, Object?> toJsonSchema() => toSchemaModel().toJsonSchema();
 
   /// Compares base schema fields for equality.
-  @protected
+  @internal
   bool baseFieldsEqual(AckSchema<dynamic, dynamic> other) {
     const iterableEq = IterableEquality<Object?>();
     return runtimeType == other.runtimeType &&
@@ -590,7 +591,7 @@ sealed class AckSchema<Boundary extends Object, Runtime extends Object> {
   }
 
   /// The hash code for the base schema fields.
-  @protected
+  @internal
   int get baseFieldsHashCode {
     const iterableEq = IterableEquality<Object?>();
     return Object.hash(

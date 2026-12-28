@@ -62,6 +62,68 @@ void main() {
       expect(schema.safeParse('APPLE').isFail, isTrue);
     });
 
+    test('enum value lookup names the closest value', () {
+      final schema = Ack.enumValues(_Status.values);
+      const allowed = 'Invalid enum value. Allowed: "active", "disabled".';
+
+      // A typo, another case and padding each get the name that was meant.
+      for (final MapEntry(key: value, value: closest) in {
+        'actve': 'active',
+        'ACTIVE': 'active',
+        ' disabled ': 'disabled',
+      }.entries) {
+        final error =
+            schema.safeParse(value).getError() as SchemaConstraintsError;
+        final violation = error.constraints.single;
+        expect(violation.message, '$allowed Did you mean "$closest"?');
+        expect(violation.context, {
+          'received': value,
+          'allowedValues': ['active', 'disabled'],
+          'closestMatchSuggestion': closest,
+        });
+      }
+
+      // Nothing is close to these: no hint, and no suggestion in the context.
+      for (final value in ['zzzz', '']) {
+        final error =
+            schema.safeParse(value).getError() as SchemaConstraintsError;
+        final violation = error.constraints.single;
+        expect(violation.message, allowed);
+        expect(violation.context, {
+          'received': value,
+          'allowedValues': ['active', 'disabled'],
+        });
+      }
+
+      // A value equal to a name is that value, so it is never a miss.
+      expect(schema.safeParse('active').getOrNull(), _Status.active);
+
+      expect(schema.safeParse('actve').getError().toMap(), {
+        'message':
+            'Constraints not met: Invalid enum value. Allowed: "active", '
+            '"disabled". Did you mean "active"?',
+        'name': 'enum',
+        'value': 'actve',
+        'cause': null,
+        'schemaType': 'enum',
+        'path': '#',
+        'constraintViolations': [
+          {
+            'message':
+                'Invalid enum value. Allowed: "active", "disabled". Did you '
+                'mean "active"?',
+            'constraintKey': 'enum_value',
+            'constraintDescription': 'Value must be one of: active, disabled',
+            'context': {
+              'received': 'actve',
+              'allowedValues': ['active', 'disabled'],
+              'closestMatchSuggestion': 'active',
+            },
+          },
+        ],
+      });
+    });
+
     test(
       'custom enum messages keep match details and run once per failure',
       () {

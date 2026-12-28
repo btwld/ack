@@ -83,11 +83,17 @@ final class InvalidTypeConstraint extends Constraint<Object?>
 }
 
 // --- Object Specific Constraints ---
-// These classes are used to create typed `ConstraintError` instances inside
-// `ObjectSchema`'s validation logic. They do not need a `Validator` mixin.
+// `ObjectSchema` and `DiscriminatedObjectSchema` detect these two violations
+// in their own code. They build one of the classes below for the key at fault
+// and report it in a `ConstraintError`, without calling `validate` on it.
 
-/// Placeholder: Constraint for when an object has properties not defined in its schema
-/// and `allowAdditionalProperties` is false.
+/// The violation of an object that has a property its schema does not declare
+/// while the schema does not allow additional properties.
+///
+/// `ObjectSchema` builds one for each such key when it parses or validates an
+/// object, and reports it in a `ConstraintError` with the message
+/// `Property "<key>" is not allowed.` When it encodes, it reports the key as
+/// a `SchemaEncodeError` and does not use this class.
 final class ObjectNoAdditionalPropertiesConstraint extends Constraint<JsonMap>
     with Validator<JsonMap> {
   final String unexpectedPropertyKey;
@@ -129,8 +135,14 @@ final class ObjectNoAdditionalPropertiesConstraint extends Constraint<JsonMap>
   );
 }
 
-/// Placeholder: Constraint for when an object is missing a required property.
-/// Logic is in ObjectSchema.
+/// The violation of an object that lacks a required property.
+///
+/// `ObjectSchema` builds one, and reports its [toError], for each property
+/// that is missing when it parses or validates an object, unless the property
+/// is optional or, when parsing, has a default. When it encodes, it reports a
+/// missing property as a `SchemaEncodeError` and does not use this class.
+/// `DiscriminatedObjectSchema` builds one for a map that lacks the
+/// discriminator key, whether it parses, validates or encodes.
 final class ObjectRequiredPropertiesConstraint extends Constraint<JsonMap>
     with Validator<JsonMap> {
   final String missingPropertyKey;
@@ -140,15 +152,24 @@ final class ObjectRequiredPropertiesConstraint extends Constraint<JsonMap>
         description: 'Object must contain all required properties.',
       );
 
+  /// The violation for [missingPropertyKey], with no error context.
+  ///
+  /// Schemas report a missing key with this instead of [validate], which
+  /// copies the checked object and its `toString()` into the error. At that
+  /// point the object is caller input that has not been validated, so it can
+  /// be nested arbitrarily deep.
+  ConstraintError toError() =>
+      ConstraintError(constraint: this, message: _message);
+
+  String get _message => 'Required property "$missingPropertyKey" is missing.';
+
   @override
   bool isValid(JsonMap value) {
     return value.containsKey(missingPropertyKey);
   }
 
   @override
-  String buildMessage(JsonMap value) {
-    return 'Required property "$missingPropertyKey" is missing.';
-  }
+  String buildMessage(JsonMap value) => _message;
 
   @override
   bool operator ==(Object other) {

@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 
+import '../support/process.dart';
 import 'public_snippet_wrappers.dart';
 
 final _fence = RegExp(r'^([ \t]*)(`{3,}|~{3,})[ \t]*(.*)$');
@@ -92,18 +93,24 @@ void main() {
       await file.create(recursive: true);
       await file.writeAsString(entry.value);
     }
-    await _run(project, 'flutter', ['pub', 'get', '--offline']);
-    await _run(project, Platform.resolvedExecutable, [
+    await runSuccessfully(project, 'flutter', ['pub', 'get', '--offline']);
+    await runSuccessfully(project, Platform.resolvedExecutable, [
       'run',
       'build_runner',
       'build',
     ]);
-    await _run(project, 'flutter', ['test', '--no-pub', 'test/docs_test.dart']);
+    await runSuccessfully(project, 'flutter', [
+      'test',
+      '--no-pub',
+      'test/docs_test.dart',
+    ]);
   }, timeout: const Timeout(Duration(minutes: 5)));
 }
 
 Iterable<_Snippet> _readSnippets() sync* {
   final files = [
+    // Not example/README.md: its example imports `package:ack_example`.
+    File('README.md'),
     ...Directory('docs')
         .listSync(recursive: true)
         .whereType<File>()
@@ -184,17 +191,4 @@ Map<String, String> _lockedVersions() {
     for (final entry in packages.entries)
       entry.key as String: (entry.value as YamlMap)['version'] as String,
   };
-}
-
-Future<void> _run(Directory project, String command, List<String> args) async {
-  final result = await Process.run(
-    command,
-    args,
-    workingDirectory: project.path,
-  );
-  expect(
-    result.exitCode,
-    0,
-    reason: '$command ${args.join(' ')}\n${result.stdout}\n${result.stderr}',
-  );
 }

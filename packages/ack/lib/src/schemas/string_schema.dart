@@ -81,7 +81,7 @@ final class StringSchema extends AckSchema<String, String>
   }
 
   @override
-  @protected
+  @internal
   SchemaResult<String> validateRuntimeWithContext(
     Object? value,
     SchemaContext context,

@@ -8,6 +8,8 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 
+import '../support/process.dart';
+
 const _skillsPath = 'plugins/ack/skills';
 const _models = 'build-data-classes-with-ack';
 const _providers = 'ack-provider-schemas/references';
@@ -22,13 +24,13 @@ void main() {
       );
       addTearDown(() => project.delete(recursive: true));
       await _writeProject(project);
-      await _run(project, 'flutter', ['pub', 'get', '--offline']);
-      await _run(project, Platform.resolvedExecutable, [
+      await runSuccessfully(project, 'flutter', ['pub', 'get', '--offline']);
+      await runSuccessfully(project, Platform.resolvedExecutable, [
         'run',
         'build_runner',
         'build',
       ]);
-      await _run(project, 'flutter', ['test', '--no-pub']);
+      await runSuccessfully(project, 'flutter', ['test', '--no-pub']);
     },
     timeout: const Timeout(Duration(minutes: 5)),
   );
@@ -165,16 +167,3 @@ String _local(String name) =>
 
 String _locked(YamlMap versions, String name) =>
     '$name: ${jsonEncode((versions[name] as YamlMap)['version'])}';
-
-Future<void> _run(Directory project, String command, List<String> args) async {
-  final result = await Process.run(
-    command,
-    args,
-    workingDirectory: project.path,
-  );
-  expect(
-    result.exitCode,
-    0,
-    reason: '$command ${args.join(' ')}\n${result.stdout}\n${result.stderr}',
-  );
-}
