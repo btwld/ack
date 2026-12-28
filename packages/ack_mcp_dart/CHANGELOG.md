@@ -1,3 +1,9 @@
+## 2.0.0-beta.7
+
+* Require `ack: ^2.0.0-beta.7`, which rejects at import a JSON Schema with a
+  `$dynamicRef` cycle that never descends into an instance. Its changelog
+  describes the change.
+
 ## 2.0.0-beta.6
 
 * **Breaking:** `registerAckTool` and `toMcpToolInputSchema()` throw

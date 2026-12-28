@@ -1,11 +1,16 @@
-## Unreleased
+## 2.0.0-beta.7
 
 * `Ack.fromJsonSchema` throws `JsonSchemaImportException` with the code
   `nonproductive_reference_cycle` for a `$dynamicRef` cycle that closes through
   a `$dynamicAnchor` of the same name in another schema resource. It used to
   throw `StackOverflowError`, which `on Exception` and
-  `on JsonSchemaImportException` handlers do not catch. Following every anchor
-  of that name also rejects such a cycle when an outer anchor would shadow it.
+  `on JsonSchemaImportException` handlers do not catch.
+* **Breaking:** The check follows every anchor of that name in the schema and
+  does not evaluate conditions, so it also rejects schemas that imported
+  before. In some, only certain values reached the cycle, for example behind
+  `if`/`then` or under an optional property, and those values threw
+  `StackOverflowError`. In others no value reached it, for example because an
+  outer anchor of the same name replaces the one that closes the cycle.
 
 ## 2.0.0-beta.6
 

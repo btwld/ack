@@ -261,7 +261,10 @@ lists the changes to nested encoding and to collection defaults.
 
 ### Beta.5 to 2.0
 
-These changes came after beta.5 and are in beta.6. The beta 6 sections of the
+These changes came after beta.5. The last row is in beta.7, and the
+[beta 7 section](https://github.com/btwld/ack/blob/main/packages/ack/CHANGELOG.md#200-beta7)
+of the `ack` changelog describes it. The others are in beta.6. The beta 6
+sections of the
 [`ack`](https://github.com/btwld/ack/blob/main/packages/ack/CHANGELOG.md#200-beta6),
 [`ack_generator`](https://github.com/btwld/ack/blob/main/packages/ack_generator/CHANGELOG.md#200-beta6)
 and
@@ -278,6 +281,7 @@ changelogs describe each one.
 | Code that splits `SchemaError.toErrorString()` into lines | `2.0.0` | The text is one line. A carriage return or line feed is printed as `\r` or `\n`. |
 | An MCP tool whose input schema `mcp_dart` cannot evaluate: a `matches()` pattern that is not valid in Unicode mode, such as `^\d{3}\-\d{4}$`, or an import made with `assertFormats: true` (`ack_mcp_dart`) | `2.0.0` | `registerAckTool` and `toMcpToolInputSchema()` throw `ArgumentError`. Before, the tool registered and every call failed. Write the pattern for Unicode mode (`^\d{3}-\d{4}$`). To keep asserting formats, advertise the schema imported without `assertFormats` with `registerTool`, and parse the arguments in its callback with the `assertFormats` import. |
 | Code that matches the text of an `ack_mcp_dart` error: the invalid-arguments error of a tool call or the registration error | `2.0.0` | Control characters and line separators in paths, messages and the tool name are escaped, so a tab prints as `\u0009`. `\r` and `\n` were already escaped in paths and messages. Match the escaped text, or pass `onInvalidArguments` to `registerAckTool` and read the path and the message from the `SchemaError`. |
+| A JSON Schema with a `$dynamicRef` that can lead back to itself on the same value through any `$dynamicAnchor` of the same name, also when only some values, or none, would reach the cycle | `2.0.0` | `Ack.fromJsonSchema` throws `JsonSchemaImportException` with the code `nonproductive_reference_cycle`, and a `.schema.json` build fails. Remove the cycle, or put the reference under a keyword that descends into the value, such as `properties` or `items`. |
 
 ### Beta.3 to 2.0: generated models
 

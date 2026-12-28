@@ -3,11 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
-## Unreleased
+## 2.0.0-beta.7
 
 * Fail the import of a JSON Schema with a `JsonSchemaImportException`, not a
   `StackOverflowError`, when a `$dynamicRef` cycle never descends into an
   instance.
+* **Breaking:** Reject such a cycle also when only some values, or none, would
+  reach it. These schemas imported before.
+* Upgrade the Ack packages you use together.
 
 ## 2.0.0-beta.6
 

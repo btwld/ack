@@ -64,8 +64,9 @@ import with a `JsonSchemaImportException` (`nonproductive_reference_cycle`), as
 a static `$ref` cycle does. A schema nested several thousand levels deep can
 throw `StackOverflowError` during import or validation
 ([tracked for 2.0.x in #279](https://github.com/btwld/ack/issues/279)).
-A cycle behind a condition such as `if`/`then` imports, and overflows when a
-value takes that branch.
+The cycle check does not evaluate conditions, and it counts every
+`$dynamicAnchor` of the same name in the schema as a possible target. It
+therefore also rejects a cycle that only some values, or none, would reach.
 
 ### Importing an existing export
 
