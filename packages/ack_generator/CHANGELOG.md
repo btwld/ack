@@ -1,3 +1,10 @@
+## 2.0.0-beta.7
+
+* **Breaking:** Require `ack: ^2.0.0-beta.7`. A `.schema.json` file with a
+  `$dynamicRef` cycle that never descends into an instance fails the build with
+  an import error, also when it built before. The `ack` changelog describes
+  which cycles it rejects.
+
 ## 2.0.0-beta.6
 
 * Build a `.schema.json` file in `auto` mode when a definition is named after

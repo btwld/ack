@@ -40,6 +40,9 @@ Public Dart fences must contain a standalone `main()`, declare a wrapper with
 context. Run `dart test test/documentation` after bootstrap with Flutter on
 `PATH`.
 
+CI also runs the whole `packages/ack` suite in Chrome. Start a test file that
+uses `dart:io` with `@TestOn('vm')` and `library;`, or the Chrome run fails.
+
 For code generation changes, also run:
 
 ```bash

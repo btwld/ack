@@ -42,8 +42,8 @@ Ack validates values you do not trust. The schema itself is trusted input:
   rule on the same schema does not prevent that, because Ack evaluates every
   constraint to report all violations.
 - A schema document passed to `Ack.fromJsonSchema` must come from a source
-  you trust. A `pattern` keyword costs as much as `matches()`, and a
-  `$dynamicRef` cycle or a deeply nested document can overflow the stack. The
+  you trust. A `pattern` keyword costs as much as `matches()`, and a deeply
+  nested document can overflow the stack. The
   [JSON Schema guide](docs/guides/json-schema-integration.mdx) lists the
   import limits.
 
