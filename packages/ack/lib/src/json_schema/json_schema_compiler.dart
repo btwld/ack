@@ -520,12 +520,24 @@ final class _JsonSchemaCompiler {
   }
 
   void _checkProductiveCycles(List<_ImportedNode> nodes) {
+    // A `$dynamicRef` resolves at run time to the outermost schema resource in
+    // the dynamic scope that declares the same `$dynamicAnchor`. Its static
+    // target is only the fallback, so a cycle can close through any anchor of
+    // that name in a compiled resource. Following all of them rejects every
+    // such cycle at import, and also a schema where an outer anchor of the same
+    // name would shadow the one that closes the cycle.
+    final dynamicTargets = <String, List<_ImportedNode>>{};
+    for (final resource in {for (final node in nodes) node.baseUri}) {
+      for (final entry in resources[resource]!.dynamicAnchors.entries) {
+        (dynamicTargets[entry.key] ??= []).add(entry.value);
+      }
+    }
     final visited = <_ImportedNode>{};
     final active = <_ImportedNode>{};
     void checkCycle(_ImportedNode node) {
       if (!visited.add(node)) return;
       active.add(node);
-      for (final (keyword, child) in node.inPlaceDependencies) {
+      void follow(String keyword, _ImportedNode child) {
         // The re-entered schema is the target of this edge. The keyword
         // that closes the cycle lives on [node], not on that target.
         if (active.contains(child)) {
@@ -537,6 +549,15 @@ final class _JsonSchemaCompiler {
           );
         }
         checkCycle(child);
+      }
+
+      for (final (keyword, child) in node.inPlaceDependencies) {
+        follow(keyword, child);
+      }
+      if (node.dynamicReferenceName case final name?) {
+        for (final child in dynamicTargets[name] ?? const <_ImportedNode>[]) {
+          follow(r'$dynamicRef', child);
+        }
       }
       active.remove(node);
     }
