@@ -58,41 +58,7 @@ jobs:
 
       - name: Test Ack runtime in Chrome
         working-directory: packages/ack
-        run: |
-          tests=()
-          for path in test/*_test.dart test/*/*_test.dart test/schemas/extensions/*_test.dart; do
-            case "$path" in
-              # JSON Schema suites run separately below.
-              test/json_schema_*) continue ;;
-              # These suites read local files or run a Dart subprocess.
-              test/naming_conventions_test.dart|\
-              test/runtime_dependencies_test.dart|\
-              test/schemas/local_date_timezone_test.dart|\
-              test/schemas/object_presence_characterization_test.dart|\
-              test/documentation/core_concepts_json_serialization_examples_test.dart|\
-              test/documentation/documentation_source_integrity_test.dart|\
-              test/documentation/getting_started_installation_examples_test.dart|\
-              test/documentation/overview_doc_examples_test.dart) continue ;;
-            esac
-            tests+=("$path")
-          done
-          dart test --platform chrome "${tests[@]}"
-
-      - name: Test JSON Schema imports, conformance, and formats in Chrome
-        working-directory: packages/ack
-        run: |
-          tests=()
-          for path in test/json_schema_*_test.dart; do
-            case "$path" in
-              # These suites use the file system or external validators.
-              test/json_schema_conformance_test.dart|\
-              test/json_schema_fixture_corpus_test.dart|\
-              test/json_schema_import_a2ui_test.dart|\
-              test/json_schema_import_public_api_test.dart) continue ;;
-            esac
-            tests+=("$path")
-          done
-          dart test --platform chrome "${tests[@]}"
+        run: dart test --platform chrome
 
       - name: Test the JSON Schema builder adapter in Chrome
         working-directory: packages/ack_json_schema_builder
